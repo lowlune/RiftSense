@@ -14,7 +14,9 @@
     "scope": "Three role-specific conditional exploits; no player habits, live ability observations, or patch-specific numeric claims."
   },
   "sources": [
-    "https://mobalytics.gg/lol/champions/renekton/guide/top"
+    "https://mobalytics.gg/lol/champions/renekton/build/top",
+    "https://mobalytics.gg/lol/champions/renekton/guide/top",
+    "https://www.onetricks.gg/champions/builds/Renekton"
   ],
   "Mechanics": [],
   "Decision_Rules": [],
