@@ -10,74 +10,25 @@
   "patch": "NOT_PATCH_VERIFIED",
   "retrieved": "2026-12-31",
   "review": {
-    "status": "STRATEGIC_SYNTHESIS_UNVALIDATED",
-    "scope": "Conditional matchup heuristics only; no patch-specific numeric or cooldown claims certified."
+    "status": "RESEARCHED_CONDITIONAL_UNVERIFIED",
+    "scope": "Three role-specific conditional exploits; no player habits, live ability observations, or patch-specific numeric claims."
   },
   "sources": [
-    "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-    "https://mobalytics.gg/lol/guides/mobalytics-beginners-guide"
+    "https://mobalytics.gg/lol/champions/shyvana/guide?_lang=en_us&lane=jungle",
+    "https://mobalytics.gg/lol/guides/how-to-play-shyvana",
+    "https://www.skill-capped.com/lol/guides/builds/shyvana/jungle"
   ],
   "Mechanics": [],
-  "Decision_Rules": [
-    {
-      "rule": "PROTECT full-clear tempo until level 6 - avoid low-setup gank detours.",
-      "preconditions": [
-        "Champion and role match this pack",
-        "Ability/resource and ally follow-up are available",
-        "Enemy position and relevant cooldowns are player-observed or conditional"
-      ],
-      "triggers": [],
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-      "verified": false
-    },
-    {
-      "rule": "INVADE farming junglers after opposite-side reveal - steal their next resource cycle.",
-      "preconditions": [
-        "Champion and role match this pack",
-        "Ability/resource and ally follow-up are available",
-        "Enemy position and relevant cooldowns are player-observed or conditional"
-      ],
-      "triggers": [],
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-      "verified": false
-    },
-    {
-      "rule": "FIGHT with Dragon's Descent when allies follow - don't ult isolated targets.",
-      "preconditions": [
-        "Champion and role match this pack",
-        "Ability/resource and ally follow-up are available",
-        "Enemy position and relevant cooldowns are player-observed or conditional"
-      ],
-      "triggers": [],
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-      "verified": false
-    }
-  ],
-  "Heuristics": [
-    {
-      "name": "Tactical heuristic 1",
-      "note": "Convert level-six access into objective or structure pressure - not random ganks.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
-    },
-    {
-      "name": "Tactical heuristic 2",
-      "note": "Compare dragon value against cross-map camps - don't force every spawn.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
-    },
-    {
-      "name": "Tactical heuristic 3",
-      "note": "Behind: use ultimate to peel or counter-engage rather than dive alone.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
-    }
-  ],
+  "Decision_Rules": [],
+  "Heuristics": [],
   "Statistics": [],
   "Derived_Maths": [],
   "Patch_Validation": [
     {
       "status": "NOT_VALIDATED",
-      "scope": "All numerical mechanics, cooldowns, matchup rates and exact level/timing thresholds.",
+      "scope": "Patch-sensitive mechanics, numeric breakpoints, matchup rates and exact timings.",
       "checkedOn": "2026-12-31",
-      "notes": "Strategic prior only. Patch-specific mechanics and exact matchup thresholds require verification."
+      "notes": "Conditional strategy only; validate patch-sensitive claims before promoting."
     }
   ],
   "Abstentions": [
@@ -99,78 +50,28 @@
   ],
   "counters": [
     {
-      "name": "Lee Sin",
-      "note": "AVOID pre-6 river duels - trade camps unless lane priority supports fight.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "name": "Early-ganking junglers",
+      "note": "**FULL-CLEAR** away from pressure — reach six before forcing weak duels.",
+      "source": "https://mobalytics.gg/lol/champions/shyvana/guide?_lang=en_us&lane=jungle",
       "verified": false
     },
     {
-      "name": "Kindred",
-      "note": "CONTEST marks only with lane movement - deny tempo, not your life.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "name": "Enemy jungler shows opposite side",
+      "note": "**INVADE** the vacated quadrant — convert clear speed into resource denial.",
+      "source": "https://mobalytics.gg/lol/champions/shyvana/guide?_lang=en_us&lane=jungle",
       "verified": false
     },
     {
-      "name": "POKE COMPS",
-      "note": "FLANK after poke commits - bypass frontline with ultimate.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "name": "Grouped carries",
+      "note": "**FLANK** with Dragon's Descent — land empowered E across clustered targets.",
+      "source": "https://mobalytics.gg/lol/champions/shyvana/guide?_lang=en_us&lane=jungle",
       "verified": false
     }
   ],
   "itemNotes": [],
   "mechanics": [],
-  "decisionRules": [
-    {
-      "rule": "PROTECT full-clear tempo until level 6 - avoid low-setup gank detours.",
-      "preconditions": [
-        "Champion and role match this pack",
-        "Ability/resource and ally follow-up are available",
-        "Enemy position and relevant cooldowns are player-observed or conditional"
-      ],
-      "triggers": [],
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-      "verified": false
-    },
-    {
-      "rule": "INVADE farming junglers after opposite-side reveal - steal their next resource cycle.",
-      "preconditions": [
-        "Champion and role match this pack",
-        "Ability/resource and ally follow-up are available",
-        "Enemy position and relevant cooldowns are player-observed or conditional"
-      ],
-      "triggers": [],
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-      "verified": false
-    },
-    {
-      "rule": "FIGHT with Dragon's Descent when allies follow - don't ult isolated targets.",
-      "preconditions": [
-        "Champion and role match this pack",
-        "Ability/resource and ally follow-up are available",
-        "Enemy position and relevant cooldowns are player-observed or conditional"
-      ],
-      "triggers": [],
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-      "verified": false
-    }
-  ],
-  "heuristics": [
-    {
-      "name": "Tactical heuristic 1",
-      "note": "Convert level-six access into objective or structure pressure - not random ganks.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
-    },
-    {
-      "name": "Tactical heuristic 2",
-      "note": "Compare dragon value against cross-map camps - don't force every spawn.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
-    },
-    {
-      "name": "Tactical heuristic 3",
-      "note": "Behind: use ultimate to peel or counter-engage rather than dive alone.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
-    }
-  ],
+  "decisionRules": [],
+  "heuristics": [],
   "statistics": [],
   "derived": [],
   "abstentions": [
