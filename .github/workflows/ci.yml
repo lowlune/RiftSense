@@ -46,3 +46,44 @@ jobs:
               throw ('PowerShell parse failed: ' + $file)
             }
           }
+
+  portable-preview:
+    name: portable source preview
+    needs: [python-tests, powershell-parse]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and verify portable ZIP from tracked files
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          git archive --format=zip --prefix=RiftSense/ HEAD -o dist/RiftSense-Advanced-preview.zip
+          python3 - <<'PY'
+          import zipfile
+          path = "dist/RiftSense-Advanced-preview.zip"
+          with zipfile.ZipFile(path) as archive:
+              names = set(archive.namelist())
+              required = [
+                  "RiftSense/AutoCoach.ps1",
+                  "RiftSense/agent/lol-coach.md",
+                  "RiftSense/knowledge/decision/DECISION_ENGINE.md",
+                  "RiftSense/knowledge/mid/ADVANCED_MID_LANE.md",
+                  "RiftSense/knowledge/jungle/ADVANCED_JUNGLE.md",
+                  "RiftSense/coach_model.txt",
+                  "RiftSense/Start-Ui.cmd",
+                  "RiftSense/Start-AutoCoach.cmd",
+              ]
+              missing = [name for name in required if name not in names]
+              if missing:
+                  raise SystemExit("portable ZIP missing: " + ", ".join(missing))
+              forbidden = [name for name in names if name.endswith(("/coach_latest.txt", "/coach_latest.json", "/champion.json", "/items.json"))]
+              if forbidden:
+                  raise SystemExit("runtime data leaked into ZIP: " + ", ".join(forbidden))
+              print("Portable preview verified:", len(names), "tracked entries")
+          PY
+      - name: Upload portable preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: RiftSense-Advanced-preview
+          path: dist/RiftSense-Advanced-preview.zip
+          if-no-files-found: error
