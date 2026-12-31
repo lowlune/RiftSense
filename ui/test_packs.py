@@ -177,6 +177,22 @@ class SelectPackTests(unittest.TestCase):
         self.assertIsNone(packs.select_pack('Warwick', require_role=True))
         self.assertIsNotNone(packs.select_pack('Warwick', 'jungle', require_role=True))
 
+    def test_advanced_champion_pool_profiles_select_by_role(self):
+        expected = {
+            'Graves': 'jungle', 'Taliyah': 'jungle', 'Kindred': 'jungle',
+            'Ezreal': 'middle', 'Sylas': 'middle', 'Zyra': 'jungle',
+            'Shyvana': 'jungle', 'Kayn': 'jungle', 'Ahri': 'middle',
+            'Dr. Mundo': 'top', 'Renekton': 'top', 'Volibear': 'top',
+        }
+        for champion, role in expected.items():
+            with self.subTest(champion=champion, role=role):
+                pack = packs.select_pack(champion, role, require_role=True)
+                self.assertIsNotNone(pack)
+                self.assertEqual(pack['_violations'], [])
+                self.assertEqual(pack['Patch_Validation'][0]['status'], 'NOT_VALIDATED')
+                self.assertTrue(all(entry.get('verified') is False
+                                    for entry in pack['decisionRules']))
+
 
 class PackPromptTests(unittest.TestCase):
     def setUp(self):
