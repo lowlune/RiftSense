@@ -8,7 +8,7 @@ set "HEALTH=http://127.0.0.1:7777/api/highlight"
 call :ready
 if not errorlevel 1 goto open
 
-echo Starting RiftSense UI server...
+echo Starting LeagueHelper UI server...
 start "lolcoach-ui" /min python server.py
 
 set /a tries=0
@@ -22,7 +22,7 @@ goto wait
 
 :failed
 echo.
-echo ERROR: RiftSense UI did not answer %HEALTH% within ~180 seconds.
+echo ERROR: LeagueHelper UI did not answer %HEALTH% within ~180 seconds.
 echo The first run may still be downloading champion/item data, or Python failed to start.
 echo Close this window, run "python server.py" in the ui folder to see the error, then try again.
 pause

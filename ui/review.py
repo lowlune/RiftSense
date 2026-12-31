@@ -1,4 +1,4 @@
-"""Deterministic post-game review built from the RiftSense timeline database.
+"""Deterministic post-game review built from the LeagueHelper timeline database.
 
 Every statement in the review is derived from recorded rows (games, events,
 advice, inference). Fields that were never observed are reported in

@@ -1,35 +1,35 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Installs or updates RiftSense for the current user. No admin required.
+    Installs or updates LeagueHelper for the current user. No admin required.
 
 .DESCRIPTION
     Resolves the latest stable release tag from the GitHub releases Atom feed
     (not subject to the unauthenticated REST rate limit), downloads the stable
-    RiftSense-win-x64.zip asset, verifies its SHA-256 against the GitHub release
+    LeagueHelper-win-x64.zip asset, verifies its SHA-256 against the GitHub release
     asset digest (falling back to the release's SHA256SUMS.txt), checks the
-    archive for unsafe paths, and extracts it to %LOCALAPPDATA%\RiftSense,
+    archive for unsafe paths, and extracts it to %LOCALAPPDATA%\LeagueHelper,
     preserving an existing build_intent.txt.
 
     This script never uses Invoke-Expression and never executes anything from
     the downloaded archive.
 
 .PARAMETER InstallDir
-    Target directory. Defaults to %LOCALAPPDATA%\RiftSense.
+    Target directory. Defaults to %LOCALAPPDATA%\LeagueHelper.
 
 .PARAMETER Force
     Allow installing over an existing directory that does not look like a
-    RiftSense install.
+    LeagueHelper install.
 
 .EXAMPLE
     powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 
 .EXAMPLE
-    irm https://github.com/lowlune/RiftSense/releases/latest/download/install.ps1 | iex
+    irm https://github.com/leaguebuilderguy/LeagueHelper/releases/latest/download/install.ps1 | iex
 #>
 [CmdletBinding()]
 param(
-    [string]$InstallDir = (Join-Path $env:LOCALAPPDATA 'RiftSense'),
+    [string]$InstallDir = (Join-Path $env:LOCALAPPDATA 'LeagueHelper'),
     [switch]$Force
 )
 
@@ -37,11 +37,11 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$Repository = 'lowlune/RiftSense'
-$AssetName = 'RiftSense-win-x64.zip'
+$Repository = 'leaguebuilderguy/LeagueHelper'
+$AssetName = 'LeagueHelper-win-x64.zip'
 $AtomUrl = "https://github.com/$Repository/releases.atom"
 $DownloadUrl = "https://github.com/$Repository/releases/latest/download/$AssetName"
-$UserAgent = 'RiftSense-installer'
+$UserAgent = 'LeagueHelper-installer'
 
 function Get-LatestStableTag {
     $response = Invoke-WebRequest -Uri $AtomUrl -UseBasicParsing -Headers @{ 'User-Agent' = $UserAgent }
@@ -104,7 +104,7 @@ function Assert-SafeArchive([string]$ZipPath) {
             }
             $names += $name
         }
-        foreach ($required in @('RiftSense/VERSION', 'RiftSense/ui/server.py', 'RiftSense/Start-Ui.cmd')) {
+        foreach ($required in @('LeagueHelper/VERSION', 'LeagueHelper/ui/server.py', 'LeagueHelper/Start-Ui.cmd')) {
             if ($names -notcontains $required) {
                 throw "The downloaded archive is missing $required; refusing to install."
             }
@@ -120,7 +120,7 @@ Write-Host "Latest stable release: $tag"
 
 $expected = Get-ExpectedSha256 -Tag $tag
 
-$tempRoot = Join-Path $env:TEMP ("RiftSense-install-" + [guid]::NewGuid().ToString('N'))
+$tempRoot = Join-Path $env:TEMP ("LeagueHelper-install-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $tempRoot | Out-Null
 try {
     $zipPath = Join-Path $tempRoot $AssetName
@@ -140,9 +140,9 @@ try {
     }
     $staging = Join-Path $tempRoot 'staging'
     [System.IO.Compression.ZipFile]::ExtractToDirectory($zipPath, $staging)
-    $payload = Join-Path $staging 'RiftSense'
+    $payload = Join-Path $staging 'LeagueHelper'
     if (-not (Test-Path -LiteralPath $payload)) {
-        throw 'The archive did not contain the expected RiftSense folder; nothing was installed.'
+        throw 'The archive did not contain the expected LeagueHelper folder; nothing was installed.'
     }
     $newVersion = (Get-Content -LiteralPath (Join-Path $payload 'VERSION') -Raw).Trim()
 
@@ -155,7 +155,7 @@ try {
 
     if ((Test-Path -LiteralPath $InstallDir) -and (-not $Force)) {
         if (-not (Test-Path -LiteralPath (Join-Path $InstallDir 'ui\server.py'))) {
-            throw "'$InstallDir' exists but does not look like a RiftSense install. Re-run with -Force to install anyway, or pass a different -InstallDir."
+            throw "'$InstallDir' exists but does not look like a LeagueHelper install. Re-run with -Force to install anyway, or pass a different -InstallDir."
         }
     }
 
@@ -169,7 +169,7 @@ try {
     }
 
     Write-Host ''
-    Write-Host "RiftSense $newVersion installed to $InstallDir"
+    Write-Host "LeagueHelper $newVersion installed to $InstallDir"
     Write-Host ''
     Write-Host 'Next steps:'
     Write-Host "  1. Copy the coach agent into opencode: $InstallDir\agent\lol-coach.md  ->  $env:USERPROFILE\.config\opencode\agent\lol-coach.md"

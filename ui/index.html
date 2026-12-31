@@ -581,7 +581,7 @@
           <button class="mbtn" id="geminiTestBtn" hidden>Test saved key</button>
         </div>
         <div class="statusline" id="geminiStatus" role="status" aria-live="polite">Checking Gemini setup…</div>
-        <p class="note">AutoCoach uses Gemini when a key is connected. The key is never displayed again or sent to RiftSense servers.</p>
+        <p class="note">AutoCoach uses Gemini when a key is connected. The key is never displayed again or sent to LeagueHelper servers.</p>
       </section>
 
       <section class="setupcard" aria-labelledby="setupHealthTitle">
@@ -1596,7 +1596,7 @@ async function postJson(url, body, timeoutMs){
   const ac = new AbortController();
   const to = setTimeout(() => { try { ac.abort(); } catch (e) {} }, timeoutMs || 8000);
   const headers = { 'Content-Type': 'application/json' };
-  if (writeToken) headers['X-RiftSense-Token'] = writeToken;
+  if (writeToken) headers['X-LeagueHelper-Token'] = writeToken;
   try {
     const r = await fetch(url, { method: 'POST', cache: 'no-store', signal: ac.signal,
       headers: headers, body: JSON.stringify(body) });
@@ -2985,16 +2985,16 @@ function loadUpdatePrefs(){
   let channel = 'stable';
   let auto = true;
   try {
-    const c = localStorage.getItem('riftsenseUpdateChannel');
+    const c = localStorage.getItem('leaguehelperUpdateChannel');
     if (c === 'beta' || c === 'stable') channel = c;
-    if (localStorage.getItem('riftsenseUpdateAutoCheck') === '0') auto = false;
+    if (localStorage.getItem('leaguehelperUpdateAutoCheck') === '0') auto = false;
   } catch (e) {}
   return { channel: channel, auto: auto };
 }
 function saveUpdatePrefs(){
   try {
-    localStorage.setItem('riftsenseUpdateChannel', updatePrefs.channel);
-    localStorage.setItem('riftsenseUpdateAutoCheck', updatePrefs.auto ? '1' : '0');
+    localStorage.setItem('leaguehelperUpdateChannel', updatePrefs.channel);
+    localStorage.setItem('leaguehelperUpdateAutoCheck', updatePrefs.auto ? '1' : '0');
   } catch (e) {}
 }
 function updateStateIs(info, names){
@@ -3134,7 +3134,7 @@ function renderUpdate(){
   if (applyBtn) {
     applyBtn.hidden = !((ready || updateStateIs(info, ['restart_required', 'restart-required'])) && !managed);
     applyBtn.disabled = updateBusy || inGame;
-    applyBtn.title = inGame ? 'wait until the game ends' : 'install the downloaded update and restart RiftSense';
+    applyBtn.title = inGame ? 'wait until the game ends' : 'install the downloaded update and restart LeagueHelper';
   }
   const notesToggle = document.getElementById('updateNotesToggle');
   const notesBody = document.getElementById('updateNotes');
@@ -3203,7 +3203,7 @@ async function updateApply(){
     else if (isObj(r.json)) { updateInfo = r.json; updateEndpointsAvailable = true; }
   } catch (e) {}
   updateBusy = false;
-  announce('Update installer started. RiftSense will restart.');
+  announce('Update installer started. LeagueHelper will restart.');
   renderUpdate();
 }
 function updateBannerLater(){
@@ -3422,7 +3422,7 @@ if (testBtn) testBtn.addEventListener('click', () => {
   refreshVoiceState();
   ttsCancel();
   ttsQueue = [];
-  ttsStart({ kind: 'coach', text: 'RiftSense voice test. Death, objective, then coach priority.', priority: 1, seq: ++ttsSeq, sessionId: null, expiresMs: Date.now() + 60000 });
+  ttsStart({ kind: 'coach', text: 'LeagueHelper voice test. Death, objective, then coach priority.', priority: 1, seq: ++ttsSeq, sessionId: null, expiresMs: Date.now() + 60000 });
 });
 if (ttsSupported) {
   refreshVoiceList();

@@ -50,7 +50,7 @@ $script:clock = [System.Diagnostics.Stopwatch]::StartNew()
 $ownsMutex = $false
 $script:InstanceMutex = $null
 try {
-    $script:InstanceMutex = New-Object -TypeName System.Threading.Mutex -ArgumentList @($false, 'Local\RiftSenseAutoCoach')
+    $script:InstanceMutex = New-Object -TypeName System.Threading.Mutex -ArgumentList @($false, 'Local\LeagueHelperAutoCoach')
     try { $ownsMutex = $script:InstanceMutex.WaitOne(0, $false) }
     catch [System.Threading.AbandonedMutexException] { $ownsMutex = $true }
 } catch {
@@ -58,7 +58,7 @@ try {
     $ownsMutex = $true
 }
 if (-not $ownsMutex) {
-    Write-Host 'Another RiftSense AutoCoach instance is already running. Aborting.' -ForegroundColor Red
+    Write-Host 'Another LeagueHelper AutoCoach instance is already running. Aborting.' -ForegroundColor Red
     exit 1
 }
 
@@ -146,10 +146,10 @@ function Get-UpdateCheckStatePath {
     $base = $env:TEMP
     if (-not $base) { $base = $script:dir }
     if (-not $base) { $base = [System.IO.Path]::GetTempPath() }
-    return (Join-Path $base 'riftsense_update_check_state.json')
+    return (Join-Path $base 'leaguehelper_update_check_state.json')
 }
 
-function Test-RiftSenseUpdate {
+function Test-LeagueHelperUpdate {
     # Best-effort, non-blocking update check. Never applies anything, never runs
     # during a live game, ignores every error, and throttles itself via a small
     # state file. Errors must never affect the coaching loop.
@@ -245,7 +245,7 @@ function Publish-Record {
         }
     }
     $obj = [ordered]@{
-        schema = 'riftsense.v1'
+        schema = 'leaguehelper.v1'
         kind = $Kind
         session = $script:sessionId
         sessionId = $script:sessionId
@@ -1325,7 +1325,7 @@ function New-CoachPrompt {
     }
     $modeBlock = [Environment]::NewLine + '=== OPTIONAL COACH MODES ===' + [Environment]::NewLine + "TRIAGE=$triageMode; EXPERIMENTAL=$experimentalMode; PRESSURE=$pressureMode." + [Environment]::NewLine + 'TRIAGE adds one compact WIN PATH / LEVER / FLIP CHECK line. EXPERIMENTAL permits one labelled speculative line only when valuable. PRESSURE seeks evidence-backed repeat pressure and resource denial; never infer tilt, history or habits. Modes never relax evidence or abstention rules.'
     if ($scoutNotes) { $modeBlock += [Environment]::NewLine + '=== USER-SUPPLIED THIRD-PARTY SCOUTING (unverified unless source/sample stated) ===' + [Environment]::NewLine + $scoutNotes }
-    $coachModel = "$env:RIFTSENSE_MODEL".Trim()
+    $coachModel = "$env:LEAGUEHELPER_MODEL".Trim()
     if (-not $coachModel) {
         $modelFile = Join-Path $script:dir 'coach_model.txt'
         if (Test-Path -LiteralPath $modelFile) {
@@ -1338,7 +1338,7 @@ function New-CoachPrompt {
     }
     if (-not $coachModel) { $coachModel = 'opencode-go/deepseek-v4.1-flash' }
     if ($coachModel -notmatch '^[A-Za-z0-9][A-Za-z0-9._:/-]*$') {
-        Write-Host "[$script:ts] Invalid RIFTSENSE_MODEL/coach_model.txt value; using default model." -ForegroundColor Yellow
+        Write-Host "[$script:ts] Invalid LEAGUEHELPER_MODEL/coach_model.txt value; using default model." -ForegroundColor Yellow
         $coachModel = 'opencode-go/deepseek-v4.1-flash'
     }
     $packBlock = Get-ChampionPackBlock -Champ $Champ -Role $Role
@@ -1357,7 +1357,7 @@ function New-CoachPrompt {
     }
     $tempoBlock = Get-JungleTempoBlock
     $full = $BasePrompt + $decisionBlock + $playbookBlock + $modeBlock + $macroBlock + $packBlock + $jungleBlock + $midBlock + $tempoBlock + "`r`n`r`n=== GAME DATA (live) ===`r`n" + $data + "`r`n=== BUILD INTENT (current champion only) ===`r`n" + $intent + "`r`n=== PREVIOUS READOUT ===`r`n" + $prev
-    $geminiKeyFile = Join-Path $env:LOCALAPPDATA 'RiftSense\gemini_api_key.dpapi'
+    $geminiKeyFile = Join-Path $env:LOCALAPPDATA 'LeagueHelper\gemini_api_key.dpapi'
     if ($env:LOCALAPPDATA -and (Test-Path -LiteralPath $geminiKeyFile)) {
         $pythonCmd = Get-Command python -ErrorAction SilentlyContinue
         if (-not $pythonCmd) { $pythonCmd = Get-Command py -ErrorAction SilentlyContinue }
@@ -1365,7 +1365,7 @@ function New-CoachPrompt {
         if (-not $pythonCmd -or -not (Test-Path -LiteralPath $worker)) {
             return [pscustomobject]@{ Ok = $false; Error = 'Gemini key is saved, but Python or the Gemini worker is unavailable.'; Prompt = ''; ArgLine = '' }
         }
-        $promptFile = Join-Path $env:TEMP ('riftsense_gemini_' + $script:RunId + '_prompt.txt')
+        $promptFile = Join-Path $env:TEMP ('leaguehelper_gemini_' + $script:RunId + '_prompt.txt')
         [System.IO.File]::WriteAllText($promptFile, $full, (New-Object System.Text.UTF8Encoding($false)))
         $script:coachExe = $pythonCmd.Source
         $argLine = '"' + $worker + '" --prompt-file "' + $promptFile + '"'
@@ -1421,7 +1421,7 @@ try {
     Write-Host 'Checking Data Dragon assets...' -ForegroundColor DarkGray
     try { Update-DdragonAsset -Names @('item', 'champion') } catch { }
     Close-Session -Reason 'startup'
-    $geminiKeyFile = Join-Path $env:LOCALAPPDATA 'RiftSense\gemini_api_key.dpapi'
+    $geminiKeyFile = Join-Path $env:LOCALAPPDATA 'LeagueHelper\gemini_api_key.dpapi'
     $geminiConfigured = ($env:LOCALAPPDATA -and (Test-Path -LiteralPath $geminiKeyFile))
     if (-not $ocExe -and -not $geminiConfigured) {
         Write-Host 'Connect Gemini in Dashboard > Setup, or install OpenCode. No inference provider is configured.' -ForegroundColor Red
@@ -1472,7 +1472,7 @@ try {
             if (-not $script:sessionActive) {
                 if (-not $NoUpdateCheck -and ((Get-ElapsedSeconds) -ge $script:nextUpdateCheckSec)) {
                     $script:nextUpdateCheckSec = (Get-ElapsedSeconds) + ([double]$UpdateCheckHours * 3600.0)
-                    try { Test-RiftSenseUpdate } catch { }
+                    try { Test-LeagueHelperUpdate } catch { }
                 }
             }
             Start-Sleep -Seconds $IdleSeconds

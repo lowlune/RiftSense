@@ -16,7 +16,7 @@ def atom_feed(entries):
     """entries: list of (tag, updated-iso)."""
     parts = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<feed xmlns="%s">' % updater.ATOM_NS,
-             '<title>Release notes from RiftSense</title>']
+             '<title>Release notes from LeagueHelper</title>']
     for tag, updated in entries:
         parts.append('<entry>')
         parts.append('<id>tag:github.com,2008:Repository/1/%s</id>' % tag)
@@ -35,7 +35,7 @@ def release_payload(tag='v1.2.0', digest=None, body='notes', prerelease=False):
         digest = 'sha256:' + hashlib.sha256(data).hexdigest()
     return data, {
         'tag_name': tag,
-        'name': 'RiftSense %s' % tag,
+        'name': 'LeagueHelper %s' % tag,
         'draft': False,
         'prerelease': prerelease,
         'body': body,
@@ -131,7 +131,7 @@ class AtomTests(unittest.TestCase):
                          'v1.2.3')
         self.assertEqual(updater.release_tag('v1.2.3'), 'v1.2.3')
         self.assertEqual(updater.release_tag('1.2.3'), '1.2.3')
-        self.assertEqual(updater.release_tag('RiftSense v1.2.3 is out'), 'v1.2.3')
+        self.assertEqual(updater.release_tag('LeagueHelper v1.2.3 is out'), 'v1.2.3')
         self.assertIsNone(updater.release_tag('no version here'))
 
 
@@ -582,9 +582,9 @@ class StagedExtractionTests(unittest.TestCase):
 
     def test_extract_strips_single_top_level_prefix(self):
         archive = self._zip({
-            'RiftSense/VERSION': '1.2.0\n',
-            'RiftSense/ui/server.py': 'x',
-            'RiftSense/README.md': 'r',
+            'LeagueHelper/VERSION': '1.2.0\n',
+            'LeagueHelper/ui/server.py': 'x',
+            'LeagueHelper/README.md': 'r',
         })
         payload, version = updater._extract_staged(archive)
         self.assertEqual(version, '1.2.0')
@@ -599,8 +599,8 @@ class StagedExtractionTests(unittest.TestCase):
 
     def test_extract_mixed_archive_still_finds_prefixed_version(self):
         archive = self._zip({'SHA256SUMS.txt': 'x',
-                             'RiftSense/VERSION': '2.1.0',
-                             'RiftSense/ui/server.py': 'x'})
+                             'LeagueHelper/VERSION': '2.1.0',
+                             'LeagueHelper/ui/server.py': 'x'})
         payload, version = updater._extract_staged(archive)
         self.assertEqual(version, '2.1.0')
         self.assertTrue(os.path.isfile(os.path.join(payload, 'ui', 'server.py')))
@@ -612,8 +612,8 @@ class StagedExtractionTests(unittest.TestCase):
         self.assertTrue(os.path.isfile(os.path.join(payload, 'AutoCoach.ps1')))
 
     def test_rejects_path_traversal(self):
-        archive = self._zip({'RiftSense/VERSION': '1.0.0',
-                             'RiftSense/../evil.txt': 'x'})
+        archive = self._zip({'LeagueHelper/VERSION': '1.0.0',
+                             'LeagueHelper/../evil.txt': 'x'})
         with self.assertRaises(updater.UpdateError):
             updater._extract_staged(archive)
 
@@ -633,7 +633,7 @@ class StagedExtractionTests(unittest.TestCase):
             updater._extract_staged(path)
 
     def test_rejects_missing_version(self):
-        archive = self._zip({'RiftSense/README.md': 'x'})
+        archive = self._zip({'LeagueHelper/README.md': 'x'})
         with self.assertRaises(updater.UpdateError):
             updater._extract_staged(archive)
 
@@ -674,8 +674,8 @@ class StagedExtractionTests(unittest.TestCase):
         self.assertEqual(lines, ['python line 2', 'helper line 1', 'helper line 2'])
 
     def test_apply_extracts_zip_before_spawning_helper(self):
-        archive = self._zip({'RiftSense/VERSION': '9.9.9',
-                             'RiftSense/ui/server.py': 'x'})
+        archive = self._zip({'LeagueHelper/VERSION': '9.9.9',
+                             'LeagueHelper/ui/server.py': 'x'})
         with open(updater.HELPER_FILE, 'w', encoding='utf-8') as f:
             f.write('# fake helper')
         with mock.patch.object(updater, 'app_version', return_value='1.0.0'), \

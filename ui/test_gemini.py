@@ -11,14 +11,14 @@ class GeminiClientTests(unittest.TestCase):
     def test_extracts_interactions_model_output(self):
         response = {
             "status": "completed",
-            "steps": [{"type": "model_output", "content": [{"type": "text", "text": "RIFTSENSE_GEMINI_OK"}]}],
+            "steps": [{"type": "model_output", "content": [{"type": "text", "text": "LEAGUEHELPER_GEMINI_OK"}]}],
         }
-        self.assertEqual(gemini._extract_text(response), "RIFTSENSE_GEMINI_OK")
+        self.assertEqual(gemini._extract_text(response), "LEAGUEHELPER_GEMINI_OK")
 
     def test_test_connection_requires_expected_response(self):
         with mock.patch.object(gemini, "_request", return_value={
             "status": "completed",
-            "steps": [{"type": "model_output", "content": [{"type": "text", "text": "RIFTSENSE_GEMINI_OK"}]}],
+            "steps": [{"type": "model_output", "content": [{"type": "text", "text": "LEAGUEHELPER_GEMINI_OK"}]}],
         }) as request:
             result = gemini.test_connection(api_key="test-key-value-123456789")
         self.assertTrue(result["ok"])

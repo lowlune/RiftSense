@@ -1,6 +1,6 @@
 {
-  "schema": "riftsense.pack.v2",
-  "authoringSchema": "riftsense.champion-role.v1",
+  "schema": "leaguehelper.pack.v2",
+  "authoringSchema": "leaguehelper.champion-role.v1",
   "packId": "ezreal_mid",
   "champion": "Ezreal",
   "aliases": [],

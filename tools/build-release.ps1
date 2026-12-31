@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Builds the RiftSense release ZIP locally from tracked files only.
+    Builds the LeagueHelper release ZIP locally from tracked files only.
 
 .DESCRIPTION
     Local equivalent of the CI `build` job. Archives the current HEAD commit
@@ -52,8 +52,8 @@ if ($Version -notmatch '^\d+\.\d+\.\d+') {
     throw "Version '$Version' does not look like MAJOR.MINOR.PATCH."
 }
 
-$stableName = 'RiftSense-win-x64.zip'
-$versionedName = "RiftSense-win-x64-v$Version.zip"
+$stableName = 'LeagueHelper-win-x64.zip'
+$versionedName = "LeagueHelper-win-x64-v$Version.zip"
 $zipPath = Join-Path $OutputDirectory $versionedName
 
 New-Item -ItemType Directory -Force -Path $OutputDirectory | Out-Null
@@ -68,7 +68,7 @@ try {
     if (Test-Path -LiteralPath $zipPath) {
         Remove-Item -LiteralPath $zipPath -Force
     }
-    git archive --format=zip --prefix=RiftSense/ -o $zipPath HEAD
+    git archive --format=zip --prefix=LeagueHelper/ -o $zipPath HEAD
     if ($LASTEXITCODE -ne 0) {
         throw "git archive failed with exit code $LASTEXITCODE."
     }
@@ -83,12 +83,12 @@ if (-not ('System.IO.Compression.ZipFile' -as [type])) {
 }
 $archive = [System.IO.Compression.ZipFile]::Open($zipPath, [System.IO.Compression.ZipArchiveMode]::Update)
 try {
-    $entry = $archive.GetEntry('RiftSense/VERSION')
+    $entry = $archive.GetEntry('LeagueHelper/VERSION')
     if (-not $entry) {
-        throw 'git archive produced no RiftSense/VERSION entry; is VERSION tracked?'
+        throw 'git archive produced no LeagueHelper/VERSION entry; is VERSION tracked?'
     }
     $entry.Delete()
-    $newEntry = $archive.CreateEntry('RiftSense/VERSION')
+    $newEntry = $archive.CreateEntry('LeagueHelper/VERSION')
     $writer = New-Object -TypeName System.IO.StreamWriter -ArgumentList @($newEntry.Open(), (New-Object -TypeName System.Text.UTF8Encoding -ArgumentList $false))
     try {
         $writer.WriteLine($Version)
@@ -121,15 +121,15 @@ $sumsPath = Join-Path $OutputDirectory 'SHA256SUMS.txt'
 [System.IO.File]::WriteAllText($sumsPath, (($sumLines -join "`n") + "`n"), (New-Object -TypeName System.Text.UTF8Encoding -ArgumentList $false))
 
 Write-Host ''
-Write-Host "Built RiftSense $Version"
+Write-Host "Built LeagueHelper $Version"
 Write-Host "  $zipPath"
 Write-Host "  $(Join-Path $OutputDirectory $stableName)"
 Write-Host "  $sumsPath"
 Write-Host ''
 Write-Host 'Next steps:'
 Write-Host "  1. Inspect dist\SHA256SUMS.txt and smoke-test the extracted ZIP."
-Write-Host "  2. git tag -a v$Version -m `"RiftSense v$Version`""
+Write-Host "  2. git tag -a v$Version -m `"LeagueHelper v$Version`""
 Write-Host "  3. git push origin v$Version   # CI runs tests, builds, attests and publishes"
 Write-Host "  4. After the release: powershell -File tools\update-scoop.ps1"
 Write-Host ''
-Write-Host "Manual fallback: gh release create v$Version dist\RiftSense-win-x64-v$Version.zip dist\SHA256SUMS.txt --title `"RiftSense v$Version`""
+Write-Host "Manual fallback: gh release create v$Version dist\LeagueHelper-win-x64-v$Version.zip dist\SHA256SUMS.txt --title `"LeagueHelper v$Version`""

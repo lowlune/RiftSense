@@ -1,4 +1,4 @@
-# Releasing RiftSense
+# Releasing LeagueHelper
 
 Release flow: tag `v*` -> GitHub Actions runs tests, checks PowerShell syntax,
 builds the ZIP from tracked files, attests provenance, and publishes a GitHub
@@ -42,11 +42,11 @@ release. This document is the human checklist around that automation.
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-release.ps1
    ```
-   This writes `dist/RiftSense-win-x64.zip`,
-   `dist/RiftSense-win-x64-v<version>.zip` and `dist/SHA256SUMS.txt`.
+   This writes `dist/LeagueHelper-win-x64.zip`,
+   `dist/LeagueHelper-win-x64-v<version>.zip` and `dist/SHA256SUMS.txt`.
 4. [ ] Tag and push the tag:
    ```sh
-   git tag -a v1.2.3 -m "RiftSense v1.2.3"
+   git tag -a v1.2.3 -m "LeagueHelper v1.2.3"
    git push origin v1.2.3
    ```
 5. [ ] Watch CI. The `release` workflow has these jobs:
@@ -56,7 +56,7 @@ release. This document is the human checklist around that automation.
    - `ps-syntax` (windows): every tracked `*.ps1` is parsed with
      `System.Management.Automation.Language.Parser`; missing `*.cmd`/`*.iss`
      release files fail the job.
-   - `build` (ubuntu): `git archive --format=zip --prefix=RiftSense/` of the
+   - `build` (ubuntu): `git archive --format=zip --prefix=LeagueHelper/` of the
      tag, `VERSION` overwritten inside the zip with the tag (leading `v`
      stripped), `SHA256SUMS.txt` generated, artifacts uploaded.
    - `attest`: `actions/attest-build-provenance@v2` for the ZIPs,
@@ -67,8 +67,8 @@ release. This document is the human checklist around that automation.
 7. [ ] Update the Scoop manifest baseline and commit it:
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File tools\update-scoop.ps1
-   git add packaging/scoop/riftsense.json
-   git commit -m "scoop: riftsense 1.2.3"
+   git add packaging/scoop/leaguehelper.json
+   git commit -m "scoop: leaguehelper 1.2.3"
    ```
    The manifest's `checkver: "github"` / `autoupdate` keep later releases
    flowing to Scoop users automatically; the committed baseline just has to be
@@ -78,24 +78,24 @@ release. This document is the human checklist around that automation.
 
 | Asset | Purpose |
 |---|---|
-| `RiftSense-win-x64.zip` | Stable name used by `/releases/latest/download/RiftSense-win-x64.zip` and `install.ps1`. |
-| `RiftSense-win-x64-v<ver>.zip` | Same payload under the versioned name referenced by the Scoop manifest. |
+| `LeagueHelper-win-x64.zip` | Stable name used by `/releases/latest/download/LeagueHelper-win-x64.zip` and `install.ps1`. |
+| `LeagueHelper-win-x64-v<ver>.zip` | Same payload under the versioned name referenced by the Scoop manifest. |
 | `SHA256SUMS.txt` | SHA-256 of every asset in the release. |
 | `install.ps1` | Per-user bootstrap installer for the latest stable release. |
 
 `install.ps1` is fetched at
-`https://github.com/lowlune/RiftSense/releases/latest/download/install.ps1`;
+`https://github.com/leaguebuilderguy/LeagueHelper/releases/latest/download/install.ps1`;
 the ZIP is fetched at
-`https://github.com/lowlune/RiftSense/releases/latest/download/RiftSense-win-x64.zip`.
+`https://github.com/leaguebuilderguy/LeagueHelper/releases/latest/download/LeagueHelper-win-x64.zip`.
 
 ## Verifying a release
 
 Requires the GitHub CLI (`gh`):
 
 ```sh
-gh release verify v1.2.3 --repo lowlune/RiftSense
-gh release verify-asset v1.2.3 RiftSense-win-x64.zip --repo lowlune/RiftSense
-gh attestation verify RiftSense-win-x64.zip --repo lowlune/RiftSense
+gh release verify v1.2.3 --repo leaguebuilderguy/LeagueHelper
+gh release verify-asset v1.2.3 LeagueHelper-win-x64.zip --repo leaguebuilderguy/LeagueHelper
+gh attestation verify LeagueHelper-win-x64.zip --repo leaguebuilderguy/LeagueHelper
 sha256sum -c SHA256SUMS.txt
 ```
 
@@ -115,24 +115,24 @@ assets added/removed after publication.
 - Because releases are immutable, you cannot replace an asset. If a release is
   broken, fix forward: bump `VERSION` to the next patch, tag, and publish.
 - The previous stable release remains downloadable by tag, e.g.
-  `https://github.com/lowlune/RiftSense/releases/download/v1.2.2/RiftSense-win-x64-v1.2.2.zip`.
+  `https://github.com/leaguebuilderguy/LeagueHelper/releases/download/v1.2.2/LeagueHelper-win-x64-v1.2.2.zip`.
 - Users can still roll back manually: download the older ZIP by tag and extract
   it over the install directory. `install.ps1` always installs the latest
   stable release, so it is not a rollback tool.
 
 ## Optional: Inno Setup (per-user EXE)
 
-`packaging/inno/riftsense.iss` builds a per-user installer (no UAC) once the
+`packaging/inno/leaguehelper.iss` builds a per-user installer (no UAC) once the
 payload is staged:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\build-release.ps1
-Expand-Archive dist\RiftSense-win-x64-v<version>.zip -DestinationPath dist\payload
-Move-Item dist\payload\RiftSense dist\RiftSense
-iscc packaging\inno\riftsense.iss /DAppVersion=<version>
+Expand-Archive dist\LeagueHelper-win-x64-v<version>.zip -DestinationPath dist\payload
+Move-Item dist\payload\LeagueHelper dist\LeagueHelper
+iscc packaging\inno\leaguehelper.iss /DAppVersion=<version>
 ```
 
-The result is `dist/RiftSense-Setup-<version>.exe`. Attach it to the release
+The result is `dist/LeagueHelper-Setup-<version>.exe`. Attach it to the release
 manually only if the pipeline is updated to build it in CI (it is not today).
 
 > Note: the CI workflow template currently lives at `packaging/github-workflows/release.yml` (inactive) because the push token lacks the `workflow` scope. See `packaging/github-workflows/README.md` for activation steps.

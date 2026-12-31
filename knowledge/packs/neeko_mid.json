@@ -1,6 +1,6 @@
 {
-  "schema": "riftsense.pack.v2",
-  "authoringSchema": "riftsense.champion-profile.v1",
+  "schema": "leaguehelper.pack.v2",
+  "authoringSchema": "leaguehelper.champion-profile.v1",
   "packId": "neeko_mid",
   "champion": "Neeko",
   "aliases": [],

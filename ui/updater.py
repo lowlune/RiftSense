@@ -1,4 +1,4 @@
-"""RiftSense update checker, downloader, and apply launcher (stdlib only).
+"""LeagueHelper update checker, downloader, and apply launcher (stdlib only).
 
 Public interface (stable; ui/server.py and AutoCoach code against it):
 
@@ -42,8 +42,8 @@ LOG_FILE = os.path.join(LOG_DIR, 'update.log')
 STATE_FILE = os.path.join(ROOT, 'update_state.json')
 HELPER_FILE = os.path.join(BASE, 'update_apply.ps1')
 
-REPO = 'lowlune/RiftSense'
-ASSET_NAME = 'RiftSense-win-x64.zip'
+REPO = 'leaguebuilderguy/LeagueHelper'
+ASSET_NAME = 'LeagueHelper-win-x64.zip'
 SUMS_NAME = 'SHA256SUMS.txt'
 ATOM_URL = 'https://github.com/%s/releases.atom' % REPO
 REST_LATEST_URL = 'https://api.github.com/repos/%s/releases/latest' % REPO
@@ -251,7 +251,7 @@ def _http_get(url, headers=None, timeout=10, max_bytes=None):
 
 
 def _user_agent():
-    return 'RiftSense/%s' % app_version()
+    return 'LeagueHelper/%s' % app_version()
 
 
 # ----------------------------------------------------------------- awa atom
@@ -860,7 +860,7 @@ def _apply(staged_path):
                 'error': 'refusing to apply version %s (current %s)'
                          % (version or 'unknown', app_version())}
     os.makedirs(LOG_DIR, exist_ok=True)
-    helper_dir = tempfile.mkdtemp(prefix='riftsense-apply-')
+    helper_dir = tempfile.mkdtemp(prefix='leaguehelper-apply-')
     helper = os.path.join(helper_dir, os.path.basename(HELPER_FILE))
     shutil.copy2(HELPER_FILE, helper)
     args = [

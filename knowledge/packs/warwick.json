@@ -1,5 +1,5 @@
 {
-  "schema": "riftsense.pack.v2",
+  "schema": "leaguehelper.pack.v2",
   "champion": "Warwick",
   "aliases": ["WW", "Warwick the Uncaged Wrath"],
   "roles": ["jungle"],
@@ -7,7 +7,7 @@
   "retrieved": "2026-09-25",
   "review": {
     "reviewed": "2026-09-25",
-    "reviewer": "RiftSense audit fix pass 2 (packs/docs)",
+    "reviewer": "LeagueHelper audit fix pass 2 (packs/docs)",
     "scope": "Cleanse and tap-Q refund claims re-fetched from the live wiki on 2026-09-25; both were wrong or conditional, corrected and left unverified for runtime behavior; categories separated"
   },
   "sources": [
@@ -18,7 +18,7 @@
     "https://wiki.leagueoflegends.com/en-us/Template:Data_Warwick/Primal_Howl",
     "https://wiki.leagueoflegends.com/en-us/Template:Data_Warwick/Infinite_Duress",
     "https://wiki.leagueoflegends.com/en-us/Warwick/Patch_history",
-    "Data Dragon 16.19.1 items.json (SR map 11 catalog shipped with RiftSense)"
+    "Data Dragon 16.19.1 items.json (SR map 11 catalog shipped with LeagueHelper)"
   ],
   "mechanics": [
     {

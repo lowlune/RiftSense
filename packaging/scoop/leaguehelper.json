@@ -1,0 +1,35 @@
+{
+    "version": "1.0.0",
+    "description": "Local League of Legends coaching dashboard (portable).",
+    "homepage": "https://github.com/leaguebuilderguy/LeagueHelper",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/leaguebuilderguy/LeagueHelper/releases/download/v1.0.0/LeagueHelper-win-x64-v1.0.0.zip",
+            "hash": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+    },
+    "extract_dir": "LeagueHelper",
+    "shortcuts": [
+        [
+            "Start-Ui.cmd",
+            "LeagueHelper UI"
+        ],
+        [
+            "Start-AutoCoach.cmd",
+            "LeagueHelper AutoCoach"
+        ]
+    ],
+    "checkver": "github",
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/leaguebuilderguy/LeagueHelper/releases/download/v$version/LeagueHelper-win-x64-v$version.zip",
+                "hash": {
+                    "url": "https://api.github.com/repos/leaguebuilderguy/LeagueHelper/releases/tags/v$version",
+                    "jsonpath": "$.assets[?(@.name == 'LeagueHelper-win-x64-v$version.zip')].digest"
+                }
+            }
+        }
+    }
+}

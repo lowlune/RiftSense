@@ -1,4 +1,4 @@
-# RiftSense Decision Engine — high-leverage solo-queue policy
+# LeagueHelper Decision Engine — high-leverage solo-queue policy
 
 Shared action-selection policy for every role/champion. This is a decision aid, not a rigid scoring formula. Compare candidate actions qualitatively; never invent numeric weights, win probabilities or confidence scores.
 
