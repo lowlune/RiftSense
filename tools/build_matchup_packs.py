@@ -121,7 +121,6 @@ def compile_all(check_only=False):
         }]
         if record.get("experimental"):
             pack["roleStatus"] = "EXPERIMENTAL_OFF_META"
-        if record.get("experimental"):
             abstentions = pack.get("Abstentions") or []
             marker = "the role's early clear, gank or duel is unsupported by live evidence"
             if not any(isinstance(item, dict) and item.get("when") == marker for item in abstentions):
