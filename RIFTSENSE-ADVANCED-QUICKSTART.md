@@ -10,7 +10,8 @@ automatically selected when AutoCoach sees Neeko and the Live Client reports MID
 2. Extract it to a normal folder, for example `C:\RiftSense-Advanced`.
 3. Ensure Python 3 and opencode are installed and on PATH. The default agent model is
    `opencode-go/deepseek-v4.1-flash`; configure your opencode provider/key once if
-   it is not already configured.
+   it is not already configured. Change the model ID in `coach_model.txt`, or set
+   `RIFTSENSE_MODEL` before starting AutoCoach to override it.
 4. Start the dashboard by double-clicking `Start-Ui.cmd`.
 5. Start coaching by double-clicking `Start-AutoCoach.cmd`.
 6. Enter a live Summoner's Rift game. Neeko Mid selects the Neeko prototype pack; any Jungler receives role-wide Advanced Jungle Intelligence; any Mid player receives role-wide Advanced Mid Lane Intelligence automatically.
@@ -21,7 +22,8 @@ read game memory, inspect the minimap or automate gameplay.
 ## What is included
 
 - Existing RiftSense dashboard, local Live Client API reader and AutoCoach loop.
-- Champion profiles for Graves, Taliyah, Kindred, Ezreal, Sylas, Zyra, Shyvana, Kayn, Ahri, Dr. Mundo, Renekton and Volibear, selected automatically by champion and declared role. Profiles are strategy-only until patch-specific mechanics are verified.\n- Neeko Mid knowledge pack injected through the existing `knowledge/packs/` pipeline.
+- Champion profiles for Graves, Taliyah, Kindred, Ezreal, Sylas, Zyra, Shyvana, Kayn, Ahri, Dr. Mundo, Renekton and Volibear, selected automatically by champion and declared role. Profiles are strategy-only until patch-specific mechanics are verified.
+- Neeko Mid knowledge pack injected through the existing `knowledge/packs/` pipeline.
 - Role-wide Mid lane intelligence for every mid laner: conditional wave/tempo decisions, roam checks, jungle-mid coordination, reset timing, midgame assignments and late-game role clarity. Wave states remain conditional because the Live Client API does not expose minion positions.\n- Role-wide jungle intelligence for every jungler: T-75 Dragon/Grubs/Herald/Baron setup alerts, matchup-based clear archetype priors, enemy-jungle CS/level deltas, and event-driven kill/inventory/gold-spike coaching.
 - Shared decision engine: compares win-condition fit, tempo, conversion, risk and opportunity cost before selecting one action.\n- Shared macro intelligence for EVERY role: midgame map conversion, late-game objective setup, side-lane assignments, teamfight job clarity, safe resets and role-independent win-condition decisions. This is especially important for filled Mid games and for late game when the player's job is less obvious.
 - Concise Diamond+ tactical output and evidence labels.
