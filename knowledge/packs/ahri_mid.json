@@ -20,7 +20,7 @@
   "Mechanics": [],
   "Decision_Rules": [
     {
-      "rule": "HOLD E until enemy mobility is spent — charm converts commitment into pick.",
+      "rule": "HOLD E until enemy mobility is spent - charm converts commitment into pick.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -31,7 +31,7 @@
       "verified": false
     },
     {
-      "rule": "USE R to reposition through skillshots — preserve exit when follow-up is absent.",
+      "rule": "USE R to reposition through skillshots - preserve exit when follow-up is absent.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -42,7 +42,7 @@
       "verified": false
     },
     {
-      "rule": "PUNISH missed key CC with R entry — trade before cooldown returns.",
+      "rule": "PUNISH missed key CC with R entry - trade before cooldown returns.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -56,7 +56,7 @@
   "Heuristics": [
     {
       "name": "Tactical heuristic 1",
-      "note": "Convert charm pick into objective or reset — don't chase beyond catch.",
+      "note": "Convert charm pick into objective or reset - don't chase beyond catch.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
@@ -100,19 +100,19 @@
   "counters": [
     {
       "name": "Sylas",
-      "note": "BAIT E2 before charm — deny chain engage.",
+      "note": "BAIT E2 before charm - deny chain engage.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "Fizz",
-      "note": "HOLD charm for Q/R commitment — don't throw into untargetability.",
+      "note": "HOLD charm for Q/R commitment - don't throw into untargetability.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "DIVE COMPS",
-      "note": "PEEL with charm before re-engage — protect carry access.",
+      "note": "PEEL with charm before re-engage - protect carry access.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     }
@@ -121,7 +121,7 @@
   "mechanics": [],
   "decisionRules": [
     {
-      "rule": "HOLD E until enemy mobility is spent — charm converts commitment into pick.",
+      "rule": "HOLD E until enemy mobility is spent - charm converts commitment into pick.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -132,7 +132,7 @@
       "verified": false
     },
     {
-      "rule": "USE R to reposition through skillshots — preserve exit when follow-up is absent.",
+      "rule": "USE R to reposition through skillshots - preserve exit when follow-up is absent.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -143,7 +143,7 @@
       "verified": false
     },
     {
-      "rule": "PUNISH missed key CC with R entry — trade before cooldown returns.",
+      "rule": "PUNISH missed key CC with R entry - trade before cooldown returns.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -157,7 +157,7 @@
   "heuristics": [
     {
       "name": "Tactical heuristic 1",
-      "note": "Convert charm pick into objective or reset — don't chase beyond catch.",
+      "note": "Convert charm pick into objective or reset - don't chase beyond catch.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {

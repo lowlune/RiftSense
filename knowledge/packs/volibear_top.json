@@ -20,7 +20,7 @@
   "Mechanics": [],
   "Decision_Rules": [
     {
-      "rule": "BAIT opponent escape before Q engage — convert stun into empowered trade.",
+      "rule": "BAIT opponent escape before Q engage - convert stun into empowered trade.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -31,7 +31,7 @@
       "verified": false
     },
     {
-      "rule": "TRADE around E landing and passive stacks — don't chase beyond storm access.",
+      "rule": "TRADE around E landing and passive stacks - don't chase beyond storm access.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -42,7 +42,7 @@
       "verified": false
     },
     {
-      "rule": "DIVE only with confirmed wave, health and jungle location — convert into plates.",
+      "rule": "DIVE only with confirmed wave, health and jungle location - convert into plates.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -56,12 +56,12 @@
   "Heuristics": [
     {
       "name": "Tactical heuristic 1",
-      "note": "Use ultimate to change turret/fight geometry — require ally follow-up.",
+      "note": "Use ultimate to change turret/fight geometry - require ally follow-up.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
       "name": "Tactical heuristic 2",
-      "note": "After winning side pressure, rotate first to objective — don't chase second kill.",
+      "note": "After winning side pressure, rotate first to objective - don't chase second kill.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
@@ -100,19 +100,19 @@
   "counters": [
     {
       "name": "Jax",
-      "note": "HOLD Q until Counter Strike resolves — punish defensive cooldown.",
+      "note": "HOLD Q until Counter Strike resolves - punish defensive cooldown.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "Vayne",
-      "note": "USE brush and wave cover to approach — avoid open-lane chase.",
+      "note": "USE brush and wave cover to approach - avoid open-lane chase.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "RANGED COMPS",
-      "note": "FLANK after disengage is used — avoid running through poke.",
+      "note": "FLANK after disengage is used - avoid running through poke.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     }
@@ -121,7 +121,7 @@
   "mechanics": [],
   "decisionRules": [
     {
-      "rule": "BAIT opponent escape before Q engage — convert stun into empowered trade.",
+      "rule": "BAIT opponent escape before Q engage - convert stun into empowered trade.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -132,7 +132,7 @@
       "verified": false
     },
     {
-      "rule": "TRADE around E landing and passive stacks — don't chase beyond storm access.",
+      "rule": "TRADE around E landing and passive stacks - don't chase beyond storm access.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -143,7 +143,7 @@
       "verified": false
     },
     {
-      "rule": "DIVE only with confirmed wave, health and jungle location — convert into plates.",
+      "rule": "DIVE only with confirmed wave, health and jungle location - convert into plates.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -157,12 +157,12 @@
   "heuristics": [
     {
       "name": "Tactical heuristic 1",
-      "note": "Use ultimate to change turret/fight geometry — require ally follow-up.",
+      "note": "Use ultimate to change turret/fight geometry - require ally follow-up.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
       "name": "Tactical heuristic 2",
-      "note": "After winning side pressure, rotate first to objective — don't chase second kill.",
+      "note": "After winning side pressure, rotate first to objective - don't chase second kill.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {

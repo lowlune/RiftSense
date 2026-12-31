@@ -20,7 +20,7 @@
   "Mechanics": [],
   "Decision_Rules": [
     {
-      "rule": "PATH toward reliable form orbs without sacrificing camps — tempo funds transformation.",
+      "rule": "PATH toward reliable form orbs without sacrificing camps - tempo funds transformation.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -31,7 +31,7 @@
       "verified": false
     },
     {
-      "rule": "AVOID pre-form duels against stronger early junglers — trade opposite quadrant.",
+      "rule": "AVOID pre-form duels against stronger early junglers - trade opposite quadrant.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -42,7 +42,7 @@
       "verified": false
     },
     {
-      "rule": "CHOOSE form for enemy composition — weigh durable threats and target access.",
+      "rule": "CHOOSE form for enemy composition - weigh durable threats and target access.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -100,13 +100,13 @@
   "counters": [
     {
       "name": "Kindred",
-      "note": "AVOID contested mark/orb fight without lane support — don't feed tempo.",
+      "note": "AVOID contested mark/orb fight without lane support - don't feed tempo.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "Lee Sin",
-      "note": "CROSS-MAP early pressure — reach form through safe resource trades.",
+      "note": "CROSS-MAP early pressure - reach form through safe resource trades.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
@@ -121,7 +121,7 @@
   "mechanics": [],
   "decisionRules": [
     {
-      "rule": "PATH toward reliable form orbs without sacrificing camps — tempo funds transformation.",
+      "rule": "PATH toward reliable form orbs without sacrificing camps - tempo funds transformation.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -132,7 +132,7 @@
       "verified": false
     },
     {
-      "rule": "AVOID pre-form duels against stronger early junglers — trade opposite quadrant.",
+      "rule": "AVOID pre-form duels against stronger early junglers - trade opposite quadrant.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -143,7 +143,7 @@
       "verified": false
     },
     {
-      "rule": "CHOOSE form for enemy composition — weigh durable threats and target access.",
+      "rule": "CHOOSE form for enemy composition - weigh durable threats and target access.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",

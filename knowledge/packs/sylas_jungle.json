@@ -20,7 +20,7 @@
   "Mechanics": [],
   "Decision_Rules": [
     {
-      "rule": "AVOID early invade into ranged duelist — reach level 3 with healthy clear.",
+      "rule": "AVOID early invade into ranged duelist - reach level 3 with healthy clear.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -31,7 +31,7 @@
       "verified": false
     },
     {
-      "rule": "GANK lanes with setup — E2 follow-up beats blind max-range engage.",
+      "rule": "GANK lanes with setup - E2 follow-up beats blind max-range engage.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -42,7 +42,7 @@
       "verified": false
     },
     {
-      "rule": "STEAL high-impact engage or counter-dive ultimate — draft shapes gank value.",
+      "rule": "STEAL high-impact engage or counter-dive ultimate - draft shapes gank value.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -56,7 +56,7 @@
   "Heuristics": [
     {
       "name": "Tactical heuristic 1",
-      "note": "Path toward lanes whose ultimates create valuable gank setups — reassess post-6.",
+      "note": "Path toward lanes whose ultimates create valuable gank setups - reassess post-6.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
@@ -100,19 +100,19 @@
   "counters": [
     {
       "name": "Kindred",
-      "note": "AVOID isolated mark skirmish — force fights near allied CC.",
+      "note": "AVOID isolated mark skirmish - force fights near allied CC.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "Graves",
-      "note": "CLOSE distance only with setup — don't chase into kiting space.",
+      "note": "CLOSE distance only with setup - don't chase into kiting space.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "DIVE COMPS",
-      "note": "STEAL counter-engage ultimate — turn their dive into initiation.",
+      "note": "STEAL counter-engage ultimate - turn their dive into initiation.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     }
@@ -121,7 +121,7 @@
   "mechanics": [],
   "decisionRules": [
     {
-      "rule": "AVOID early invade into ranged duelist — reach level 3 with healthy clear.",
+      "rule": "AVOID early invade into ranged duelist - reach level 3 with healthy clear.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -132,7 +132,7 @@
       "verified": false
     },
     {
-      "rule": "GANK lanes with setup — E2 follow-up beats blind max-range engage.",
+      "rule": "GANK lanes with setup - E2 follow-up beats blind max-range engage.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -143,7 +143,7 @@
       "verified": false
     },
     {
-      "rule": "STEAL high-impact engage or counter-dive ultimate — draft shapes gank value.",
+      "rule": "STEAL high-impact engage or counter-dive ultimate - draft shapes gank value.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -157,7 +157,7 @@
   "heuristics": [
     {
       "name": "Tactical heuristic 1",
-      "note": "Path toward lanes whose ultimates create valuable gank setups — reassess post-6.",
+      "note": "Path toward lanes whose ultimates create valuable gank setups - reassess post-6.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {

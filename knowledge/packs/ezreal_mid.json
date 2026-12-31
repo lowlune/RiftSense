@@ -20,7 +20,7 @@
   "Mechanics": [],
   "Decision_Rules": [
     {
-      "rule": "HOLD E against hard engage — spend escape only after gap-close commits.",
+      "rule": "HOLD E against hard engage - spend escape only after gap-close commits.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -31,7 +31,7 @@
       "verified": false
     },
     {
-      "rule": "PUNISH missed engage with Q/W trade — preserve safe spacing.",
+      "rule": "PUNISH missed engage with Q/W trade - preserve safe spacing.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -42,7 +42,7 @@
       "verified": false
     },
     {
-      "rule": "ROAM only after wave departure is confirmed — avoid donating plate and XP.",
+      "rule": "ROAM only after wave departure is confirmed - avoid donating plate and XP.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -56,7 +56,7 @@
   "Heuristics": [
     {
       "name": "Tactical heuristic 1",
-      "note": "Pressure objective approaches with Q — force enemy choice without face-checking.",
+      "note": "Pressure objective approaches with Q - force enemy choice without face-checking.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
@@ -100,19 +100,19 @@
   "counters": [
     {
       "name": "Yasuo",
-      "note": "HOLD E for dash chain — kite after wind wall ends.",
+      "note": "HOLD E for dash chain - kite after wind wall ends.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "Zed",
-      "note": "SAVE E for shadow commitment — don't spend escape to poke.",
+      "note": "SAVE E for shadow commitment - don't spend escape to poke.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "DIVE COMPS",
-      "note": "PLAY range and kite — don't E forward before divers commit.",
+      "note": "PLAY range and kite - don't E forward before divers commit.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     }
@@ -121,7 +121,7 @@
   "mechanics": [],
   "decisionRules": [
     {
-      "rule": "HOLD E against hard engage — spend escape only after gap-close commits.",
+      "rule": "HOLD E against hard engage - spend escape only after gap-close commits.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -132,7 +132,7 @@
       "verified": false
     },
     {
-      "rule": "PUNISH missed engage with Q/W trade — preserve safe spacing.",
+      "rule": "PUNISH missed engage with Q/W trade - preserve safe spacing.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -143,7 +143,7 @@
       "verified": false
     },
     {
-      "rule": "ROAM only after wave departure is confirmed — avoid donating plate and XP.",
+      "rule": "ROAM only after wave departure is confirmed - avoid donating plate and XP.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -157,7 +157,7 @@
   "heuristics": [
     {
       "name": "Tactical heuristic 1",
-      "note": "Pressure objective approaches with Q — force enemy choice without face-checking.",
+      "note": "Pressure objective approaches with Q - force enemy choice without face-checking.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {

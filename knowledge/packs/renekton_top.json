@@ -20,7 +20,7 @@
   "Mechanics": [],
   "Decision_Rules": [
     {
-      "rule": "TRADE with empowered W after defense commits — cash fury into burst.",
+      "rule": "TRADE with empowered W after defense commits - cash fury into burst.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -31,7 +31,7 @@
       "verified": false
     },
     {
-      "rule": "HOLD E2 for disengage or confirmed kill access — don't spend both entering.",
+      "rule": "HOLD E2 for disengage or confirmed kill access - don't spend both entering.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -56,12 +56,12 @@
   "Heuristics": [
     {
       "name": "Tactical heuristic 1",
-      "note": "Convert lane lead into plates or jungle access — cash before scaling.",
+      "note": "Convert lane lead into plates or jungle access - cash before scaling.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
       "name": "Tactical heuristic 2",
-      "note": "Fight: flank carries after frontline cooldowns commit — avoid predictable entry.",
+      "note": "Fight: flank carries after frontline cooldowns commit - avoid predictable entry.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
@@ -100,19 +100,19 @@
   "counters": [
     {
       "name": "Jax",
-      "note": "BAIT Counter Strike before empowered W — avoid donating stun window.",
+      "note": "BAIT Counter Strike before empowered W - avoid donating stun window.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "Gnar",
-      "note": "USE E through minions after transform — punish ranged downtime.",
+      "note": "USE E through minions after transform - punish ranged downtime.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "TANK COMPS",
-      "note": "SPLIT for pressure or flank carries — don't front-to-back burn tanks.",
+      "note": "SPLIT for pressure or flank carries - don't front-to-back burn tanks.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     }
@@ -121,7 +121,7 @@
   "mechanics": [],
   "decisionRules": [
     {
-      "rule": "TRADE with empowered W after defense commits — cash fury into burst.",
+      "rule": "TRADE with empowered W after defense commits - cash fury into burst.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -132,7 +132,7 @@
       "verified": false
     },
     {
-      "rule": "HOLD E2 for disengage or confirmed kill access — don't spend both entering.",
+      "rule": "HOLD E2 for disengage or confirmed kill access - don't spend both entering.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -157,12 +157,12 @@
   "heuristics": [
     {
       "name": "Tactical heuristic 1",
-      "note": "Convert lane lead into plates or jungle access — cash before scaling.",
+      "note": "Convert lane lead into plates or jungle access - cash before scaling.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
       "name": "Tactical heuristic 2",
-      "note": "Fight: flank carries after frontline cooldowns commit — avoid predictable entry.",
+      "note": "Fight: flank carries after frontline cooldowns commit - avoid predictable entry.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {

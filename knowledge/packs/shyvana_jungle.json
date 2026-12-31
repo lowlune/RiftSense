@@ -20,7 +20,7 @@
   "Mechanics": [],
   "Decision_Rules": [
     {
-      "rule": "PROTECT full-clear tempo until level 6 — avoid low-setup gank detours.",
+      "rule": "PROTECT full-clear tempo until level 6 - avoid low-setup gank detours.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -31,7 +31,7 @@
       "verified": false
     },
     {
-      "rule": "INVADE farming junglers after opposite-side reveal — steal their next resource cycle.",
+      "rule": "INVADE farming junglers after opposite-side reveal - steal their next resource cycle.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -42,7 +42,7 @@
       "verified": false
     },
     {
-      "rule": "FIGHT with Dragon's Descent when allies follow — don't ult isolated targets.",
+      "rule": "FIGHT with Dragon's Descent when allies follow - don't ult isolated targets.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -56,12 +56,12 @@
   "Heuristics": [
     {
       "name": "Tactical heuristic 1",
-      "note": "Convert level-six access into objective or structure pressure — not random ganks.",
+      "note": "Convert level-six access into objective or structure pressure - not random ganks.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
       "name": "Tactical heuristic 2",
-      "note": "Compare dragon value against cross-map camps — don't force every spawn.",
+      "note": "Compare dragon value against cross-map camps - don't force every spawn.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
@@ -100,19 +100,19 @@
   "counters": [
     {
       "name": "Lee Sin",
-      "note": "AVOID pre-6 river duels — trade camps unless lane priority supports fight.",
+      "note": "AVOID pre-6 river duels - trade camps unless lane priority supports fight.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "Kindred",
-      "note": "CONTEST marks only with lane movement — deny tempo, not your life.",
+      "note": "CONTEST marks only with lane movement - deny tempo, not your life.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "POKE COMPS",
-      "note": "FLANK after poke commits — bypass frontline with ultimate.",
+      "note": "FLANK after poke commits - bypass frontline with ultimate.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     }
@@ -121,7 +121,7 @@
   "mechanics": [],
   "decisionRules": [
     {
-      "rule": "PROTECT full-clear tempo until level 6 — avoid low-setup gank detours.",
+      "rule": "PROTECT full-clear tempo until level 6 - avoid low-setup gank detours.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -132,7 +132,7 @@
       "verified": false
     },
     {
-      "rule": "INVADE farming junglers after opposite-side reveal — steal their next resource cycle.",
+      "rule": "INVADE farming junglers after opposite-side reveal - steal their next resource cycle.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -143,7 +143,7 @@
       "verified": false
     },
     {
-      "rule": "FIGHT with Dragon's Descent when allies follow — don't ult isolated targets.",
+      "rule": "FIGHT with Dragon's Descent when allies follow - don't ult isolated targets.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -157,12 +157,12 @@
   "heuristics": [
     {
       "name": "Tactical heuristic 1",
-      "note": "Convert level-six access into objective or structure pressure — not random ganks.",
+      "note": "Convert level-six access into objective or structure pressure - not random ganks.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
       "name": "Tactical heuristic 2",
-      "note": "Compare dragon value against cross-map camps — don't force every spawn.",
+      "note": "Compare dragon value against cross-map camps - don't force every spawn.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {

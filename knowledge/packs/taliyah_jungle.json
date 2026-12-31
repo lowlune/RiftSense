@@ -20,7 +20,7 @@
   "Mechanics": [],
   "Decision_Rules": [
     {
-      "rule": "HOLD E across dash routes — punish committed mobility, not pre-emptive poke.",
+      "rule": "HOLD E across dash routes - punish committed mobility, not pre-emptive poke.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -31,7 +31,7 @@
       "verified": false
     },
     {
-      "rule": "COUNTERGANK with W displacement — interrupt entry and reverse numbers.",
+      "rule": "COUNTERGANK with W displacement - interrupt entry and reverse numbers.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -42,7 +42,7 @@
       "verified": false
     },
     {
-      "rule": "PATH toward reliable setup lanes — convert allied CC into long-range follow-up.",
+      "rule": "PATH toward reliable setup lanes - convert allied CC into long-range follow-up.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -56,12 +56,12 @@
   "Heuristics": [
     {
       "name": "Tactical heuristic 1",
-      "note": "Use R to cut rotations only when allies exploit separation — don't isolate yourself.",
+      "note": "Use R to cut rotations only when allies exploit separation - don't isolate yourself.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
       "name": "Tactical heuristic 2",
-      "note": "Control objective choke with E before engage — make entry costly.",
+      "note": "Control objective choke with E before engage - make entry costly.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
@@ -100,19 +100,19 @@
   "counters": [
     {
       "name": "Lee Sin",
-      "note": "SAVE E for Q2/W entry — punish committed mobility.",
+      "note": "SAVE E for Q2/W entry - punish committed mobility.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "Jarvan IV",
-      "note": "PLACE E across flag-drag route — disrupt predictable engage.",
+      "note": "PLACE E across flag-drag route - disrupt predictable engage.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "DIVE COMPS",
-      "note": "PEEL with W/E before R flank — deny access to carries.",
+      "note": "PEEL with W/E before R flank - deny access to carries.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     }
@@ -121,7 +121,7 @@
   "mechanics": [],
   "decisionRules": [
     {
-      "rule": "HOLD E across dash routes — punish committed mobility, not pre-emptive poke.",
+      "rule": "HOLD E across dash routes - punish committed mobility, not pre-emptive poke.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -132,7 +132,7 @@
       "verified": false
     },
     {
-      "rule": "COUNTERGANK with W displacement — interrupt entry and reverse numbers.",
+      "rule": "COUNTERGANK with W displacement - interrupt entry and reverse numbers.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -143,7 +143,7 @@
       "verified": false
     },
     {
-      "rule": "PATH toward reliable setup lanes — convert allied CC into long-range follow-up.",
+      "rule": "PATH toward reliable setup lanes - convert allied CC into long-range follow-up.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -157,12 +157,12 @@
   "heuristics": [
     {
       "name": "Tactical heuristic 1",
-      "note": "Use R to cut rotations only when allies exploit separation — don't isolate yourself.",
+      "note": "Use R to cut rotations only when allies exploit separation - don't isolate yourself.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
       "name": "Tactical heuristic 2",
-      "note": "Control objective choke with E before engage — make entry costly.",
+      "note": "Control objective choke with E before engage - make entry costly.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {

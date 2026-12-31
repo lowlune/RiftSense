@@ -20,7 +20,7 @@
   "Mechanics": [],
   "Decision_Rules": [
     {
-      "rule": "HOLD E2 until dash or key CC is spent — land chain engage.",
+      "rule": "HOLD E2 until dash or key CC is spent - land chain engage.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -31,7 +31,7 @@
       "verified": false
     },
     {
-      "rule": "TRADE around passive-enhanced rotation — disengage before opponent cooldown returns.",
+      "rule": "TRADE around passive-enhanced rotation - disengage before opponent cooldown returns.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -42,7 +42,7 @@
       "verified": false
     },
     {
-      "rule": "STEAL the ultimate that changes fight access — don't choose damage alone.",
+      "rule": "STEAL the ultimate that changes fight access - don't choose damage alone.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -61,7 +61,7 @@
     },
     {
       "name": "Tactical heuristic 2",
-      "note": "Convert side-lane pick into objective access — reset after conversion.",
+      "note": "Convert side-lane pick into objective access - reset after conversion.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
@@ -100,19 +100,19 @@
   "counters": [
     {
       "name": "Syndra",
-      "note": "BAIT E before E2 engage — avoid walking into stun range.",
+      "note": "BAIT E before E2 engage - avoid walking into stun range.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "Ahri",
-      "note": "DODGE charm before E2 — one catch reverses trade.",
+      "note": "DODGE charm before E2 - one catch reverses trade.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "RANGED COMPS",
-      "note": "FLANK with stolen engage ult — bypass range instead of front-to-back.",
+      "note": "FLANK with stolen engage ult - bypass range instead of front-to-back.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     }
@@ -121,7 +121,7 @@
   "mechanics": [],
   "decisionRules": [
     {
-      "rule": "HOLD E2 until dash or key CC is spent — land chain engage.",
+      "rule": "HOLD E2 until dash or key CC is spent - land chain engage.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -132,7 +132,7 @@
       "verified": false
     },
     {
-      "rule": "TRADE around passive-enhanced rotation — disengage before opponent cooldown returns.",
+      "rule": "TRADE around passive-enhanced rotation - disengage before opponent cooldown returns.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -143,7 +143,7 @@
       "verified": false
     },
     {
-      "rule": "STEAL the ultimate that changes fight access — don't choose damage alone.",
+      "rule": "STEAL the ultimate that changes fight access - don't choose damage alone.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -162,7 +162,7 @@
     },
     {
       "name": "Tactical heuristic 2",
-      "note": "Convert side-lane pick into objective access — reset after conversion.",
+      "note": "Convert side-lane pick into objective access - reset after conversion.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {

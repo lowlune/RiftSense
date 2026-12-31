@@ -20,7 +20,7 @@
   "Mechanics": [],
   "Decision_Rules": [
     {
-      "rule": "KITE melee invades through plants — never accept isolated range collapse.",
+      "rule": "KITE melee invades through plants - never accept isolated range collapse.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -31,7 +31,7 @@
       "verified": false
     },
     {
-      "rule": "HOLD E for committed divers — root creates disengage window.",
+      "rule": "HOLD E for committed divers - root creates disengage window.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -42,7 +42,7 @@
       "verified": false
     },
     {
-      "rule": "GANK with allied setup — convert root into layered crowd control.",
+      "rule": "GANK with allied setup - convert root into layered crowd control.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -56,12 +56,12 @@
   "Heuristics": [
     {
       "name": "Tactical heuristic 1",
-      "note": "Use plants to control choke entries — force enemies to reveal approach.",
+      "note": "Use plants to control choke entries - force enemies to reveal approach.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
       "name": "Tactical heuristic 2",
-      "note": "Do not start Baron into engage threats — zone with team first.",
+      "note": "Do not start Baron into engage threats - zone with team first.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
@@ -100,19 +100,19 @@
   "counters": [
     {
       "name": "Lee Sin",
-      "note": "SAVE E for Q2 entry — root his committed dash path.",
+      "note": "SAVE E for Q2 entry - root his committed dash path.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "Kha'Zix",
-      "note": "GROUP near allies before objectives — deny isolated burst access.",
+      "note": "GROUP near allies before objectives - deny isolated burst access.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "DIVE COMPS",
-      "note": "PEEL with E/R after dive commits — protect carries first.",
+      "note": "PEEL with E/R after dive commits - protect carries first.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     }
@@ -121,7 +121,7 @@
   "mechanics": [],
   "decisionRules": [
     {
-      "rule": "KITE melee invades through plants — never accept isolated range collapse.",
+      "rule": "KITE melee invades through plants - never accept isolated range collapse.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -132,7 +132,7 @@
       "verified": false
     },
     {
-      "rule": "HOLD E for committed divers — root creates disengage window.",
+      "rule": "HOLD E for committed divers - root creates disengage window.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -143,7 +143,7 @@
       "verified": false
     },
     {
-      "rule": "GANK with allied setup — convert root into layered crowd control.",
+      "rule": "GANK with allied setup - convert root into layered crowd control.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -157,12 +157,12 @@
   "heuristics": [
     {
       "name": "Tactical heuristic 1",
-      "note": "Use plants to control choke entries — force enemies to reveal approach.",
+      "note": "Use plants to control choke entries - force enemies to reveal approach.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
       "name": "Tactical heuristic 2",
-      "note": "Do not start Baron into engage threats — zone with team first.",
+      "note": "Do not start Baron into engage threats - zone with team first.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {

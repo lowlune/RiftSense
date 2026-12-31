@@ -299,9 +299,9 @@ def load_packs(directory=None):
         pack = dict(obj)
         pack['file'] = name
         pack['_violations'] = validate_pack(pack)
-        storage_key = pack.get('packId') if isinstance(pack.get('packId'), str) and pack.get('packId').strip() else key
+        storage_key = key
         if storage_key in packs:
-            storage_key = key + ':' + '|'.join(_pack_roles(pack))
+            storage_key = pack.get('packId') if isinstance(pack.get('packId'), str) and pack.get('packId').strip() else key + ':' + '|'.join(_pack_roles(pack))
         packs[storage_key] = pack
     return packs
 

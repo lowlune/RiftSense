@@ -20,7 +20,7 @@
   "Mechanics": [],
   "Decision_Rules": [
     {
-      "rule": "AVOID blind early river duels — Ezreal needs range and item tempo.",
+      "rule": "AVOID blind early river duels - Ezreal needs range and item tempo.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -31,7 +31,7 @@
       "verified": false
     },
     {
-      "rule": "GANK after allied CC lands — skillshots follow, they don't initiate.",
+      "rule": "GANK after allied CC lands - skillshots follow, they don't initiate.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -42,7 +42,7 @@
       "verified": false
     },
     {
-      "rule": "COUNTERJUNGLE after enemy reveal — convert range into safer camp denial.",
+      "rule": "COUNTERJUNGLE after enemy reveal - convert range into safer camp denial.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -56,7 +56,7 @@
   "Heuristics": [
     {
       "name": "Tactical heuristic 1",
-      "note": "Farm toward item breakpoint before forcing fights — preserve ranged damage uptime.",
+      "note": "Farm toward item breakpoint before forcing fights - preserve ranged damage uptime.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
@@ -100,19 +100,19 @@
   "counters": [
     {
       "name": "Lee Sin",
-      "note": "KEEP E for his engage — don't contest isolated melee range.",
+      "note": "KEEP E for his engage - don't contest isolated melee range.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "Nunu",
-      "note": "SAVE E to escape snowball approach — avoid narrow choke commitment.",
+      "note": "SAVE E to escape snowball approach - avoid narrow choke commitment.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "TANK COMPS",
-      "note": "PLAY cleanup and objective poke — don't front-line or initiate.",
+      "note": "PLAY cleanup and objective poke - don't front-line or initiate.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     }
@@ -121,7 +121,7 @@
   "mechanics": [],
   "decisionRules": [
     {
-      "rule": "AVOID blind early river duels — Ezreal needs range and item tempo.",
+      "rule": "AVOID blind early river duels - Ezreal needs range and item tempo.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -132,7 +132,7 @@
       "verified": false
     },
     {
-      "rule": "GANK after allied CC lands — skillshots follow, they don't initiate.",
+      "rule": "GANK after allied CC lands - skillshots follow, they don't initiate.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -143,7 +143,7 @@
       "verified": false
     },
     {
-      "rule": "COUNTERJUNGLE after enemy reveal — convert range into safer camp denial.",
+      "rule": "COUNTERJUNGLE after enemy reveal - convert range into safer camp denial.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -157,7 +157,7 @@
   "heuristics": [
     {
       "name": "Tactical heuristic 1",
-      "note": "Farm toward item breakpoint before forcing fights — preserve ranged damage uptime.",
+      "note": "Farm toward item breakpoint before forcing fights - preserve ranged damage uptime.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {

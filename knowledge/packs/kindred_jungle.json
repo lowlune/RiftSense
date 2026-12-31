@@ -20,7 +20,7 @@
   "Mechanics": [],
   "Decision_Rules": [
     {
-      "rule": "SKIP contested mark without lane movement — mark never overrides tempo.",
+      "rule": "SKIP contested mark without lane movement - mark never overrides tempo.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -31,7 +31,7 @@
       "verified": false
     },
     {
-      "rule": "COUNTERGANK early skirmish lanes — punish committed engage with range.",
+      "rule": "COUNTERGANK early skirmish lanes - punish committed engage with range.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -42,7 +42,7 @@
       "verified": false
     },
     {
-      "rule": "INVADE after reveal and priority — don't gamble marks into collapse.",
+      "rule": "INVADE after reveal and priority - don't gamble marks into collapse.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -56,12 +56,12 @@
   "Heuristics": [
     {
       "name": "Tactical heuristic 1",
-      "note": "Marks create map pressure even uncollected — force enemy response.",
+      "note": "Marks create map pressure even uncollected - force enemy response.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
       "name": "Tactical heuristic 2",
-      "note": "Enter teamfights after key CC lands — preserve sustained attack access.",
+      "note": "Enter teamfights after key CC lands - preserve sustained attack access.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
@@ -100,19 +100,19 @@
   "counters": [
     {
       "name": "Lee Sin",
-      "note": "KITE first combo — avoid fighting inside burst window.",
+      "note": "KITE first combo - avoid fighting inside burst window.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "Rengar",
-      "note": "GROUP near allies before river entry — deny isolated assassination.",
+      "note": "GROUP near allies before river entry - deny isolated assassination.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "DIVE COMPS",
-      "note": "SAVE Lamb's Respite for lethal commit — protect carry, reset fight.",
+      "note": "SAVE Lamb's Respite for lethal commit - protect carry, reset fight.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     }
@@ -121,7 +121,7 @@
   "mechanics": [],
   "decisionRules": [
     {
-      "rule": "SKIP contested mark without lane movement — mark never overrides tempo.",
+      "rule": "SKIP contested mark without lane movement - mark never overrides tempo.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -132,7 +132,7 @@
       "verified": false
     },
     {
-      "rule": "COUNTERGANK early skirmish lanes — punish committed engage with range.",
+      "rule": "COUNTERGANK early skirmish lanes - punish committed engage with range.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -143,7 +143,7 @@
       "verified": false
     },
     {
-      "rule": "INVADE after reveal and priority — don't gamble marks into collapse.",
+      "rule": "INVADE after reveal and priority - don't gamble marks into collapse.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -157,12 +157,12 @@
   "heuristics": [
     {
       "name": "Tactical heuristic 1",
-      "note": "Marks create map pressure even uncollected — force enemy response.",
+      "note": "Marks create map pressure even uncollected - force enemy response.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
       "name": "Tactical heuristic 2",
-      "note": "Enter teamfights after key CC lands — preserve sustained attack access.",
+      "note": "Enter teamfights after key CC lands - preserve sustained attack access.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {

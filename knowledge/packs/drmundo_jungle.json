@@ -20,7 +20,7 @@
   "Mechanics": [],
   "Decision_Rules": [
     {
-      "rule": "AVOID early duels into anti-heal or percent-health damage — protect scaling tempo.",
+      "rule": "AVOID early duels into anti-heal or percent-health damage - protect scaling tempo.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -31,7 +31,7 @@
       "verified": false
     },
     {
-      "rule": "INVADE after enemy reveal and lane access — trade camps, not blind fights.",
+      "rule": "INVADE after enemy reveal and lane access - trade camps, not blind fights.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -42,7 +42,7 @@
       "verified": false
     },
     {
-      "rule": "FORCE objectives after frontline breakpoint — Mundo absorbs entry for carries.",
+      "rule": "FORCE objectives after frontline breakpoint - Mundo absorbs entry for carries.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -56,7 +56,7 @@
   "Heuristics": [
     {
       "name": "Tactical heuristic 1",
-      "note": "Farm toward durable frontline breakpoint — convert durability into objective space.",
+      "note": "Farm toward durable frontline breakpoint - convert durability into objective space.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
@@ -100,19 +100,19 @@
   "counters": [
     {
       "name": "Kindred",
-      "note": "DENY isolated mark contests with lane support — never donate free duel.",
+      "note": "DENY isolated mark contests with lane support - never donate free duel.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "Trundle",
-      "note": "AVOID extended melee trades — his drain punishes predictable frontline fights.",
+      "note": "AVOID extended melee trades - his drain punishes predictable frontline fights.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "POKE COMPS",
-      "note": "FLANK through team-controlled access — don't walk into repeated poke.",
+      "note": "FLANK through team-controlled access - don't walk into repeated poke.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     }
@@ -121,7 +121,7 @@
   "mechanics": [],
   "decisionRules": [
     {
-      "rule": "AVOID early duels into anti-heal or percent-health damage — protect scaling tempo.",
+      "rule": "AVOID early duels into anti-heal or percent-health damage - protect scaling tempo.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -132,7 +132,7 @@
       "verified": false
     },
     {
-      "rule": "INVADE after enemy reveal and lane access — trade camps, not blind fights.",
+      "rule": "INVADE after enemy reveal and lane access - trade camps, not blind fights.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -143,7 +143,7 @@
       "verified": false
     },
     {
-      "rule": "FORCE objectives after frontline breakpoint — Mundo absorbs entry for carries.",
+      "rule": "FORCE objectives after frontline breakpoint - Mundo absorbs entry for carries.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -157,7 +157,7 @@
   "heuristics": [
     {
       "name": "Tactical heuristic 1",
-      "note": "Farm toward durable frontline breakpoint — convert durability into objective space.",
+      "note": "Farm toward durable frontline breakpoint - convert durability into objective space.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {

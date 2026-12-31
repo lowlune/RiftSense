@@ -20,7 +20,7 @@
   "Mechanics": [],
   "Decision_Rules": [
     {
-      "rule": "HOLD E until mobile opponents spend dash — root enables reliable burst.",
+      "rule": "HOLD E until mobile opponents spend dash - root enables reliable burst.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -31,7 +31,7 @@
       "verified": false
     },
     {
-      "rule": "BAIT Yasuo wind wall before R — preserve the actual engage.",
+      "rule": "BAIT Yasuo wind wall before R - preserve the actual engage.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -42,7 +42,7 @@
       "verified": false
     },
     {
-      "rule": "ROAM after confirmed crash or reset — convert movement into numbers.",
+      "rule": "ROAM after confirmed crash or reset - convert movement into numbers.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -56,17 +56,17 @@
   "Heuristics": [
     {
       "name": "Tactical heuristic 1",
-      "note": "Use disguise only when it plausibly changes target selection — create a false response.",
+      "note": "Use disguise only when it plausibly changes target selection - create a false response.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
       "name": "Tactical heuristic 2",
-      "note": "R+Flash requires allied follow-up or counter-engage — never spend it as poke.",
+      "note": "R+Flash requires allied follow-up or counter-engage - never spend it as poke.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
       "name": "Tactical heuristic 3",
-      "note": "W clone splits skillshot attention — never assume the enemy was fooled.",
+      "note": "W clone splits skillshot attention - never assume the enemy was fooled.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     }
   ],
@@ -100,19 +100,19 @@
   "counters": [
     {
       "name": "Yasuo",
-      "note": "HOLD E for dash re-entry — punish commitment, not wind wall.",
+      "note": "HOLD E for dash re-entry - punish commitment, not wind wall.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "Yone",
-      "note": "SAVE E for Q3/R commitment — interrupt forced entry.",
+      "note": "SAVE E for Q3/R commitment - interrupt forced entry.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "DIVE COMPS",
-      "note": "FLANK after engage commits — R punishes clustered backline access.",
+      "note": "FLANK after engage commits - R punishes clustered backline access.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     }
@@ -121,7 +121,7 @@
   "mechanics": [],
   "decisionRules": [
     {
-      "rule": "HOLD E until mobile opponents spend dash — root enables reliable burst.",
+      "rule": "HOLD E until mobile opponents spend dash - root enables reliable burst.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -132,7 +132,7 @@
       "verified": false
     },
     {
-      "rule": "BAIT Yasuo wind wall before R — preserve the actual engage.",
+      "rule": "BAIT Yasuo wind wall before R - preserve the actual engage.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -143,7 +143,7 @@
       "verified": false
     },
     {
-      "rule": "ROAM after confirmed crash or reset — convert movement into numbers.",
+      "rule": "ROAM after confirmed crash or reset - convert movement into numbers.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -157,17 +157,17 @@
   "heuristics": [
     {
       "name": "Tactical heuristic 1",
-      "note": "Use disguise only when it plausibly changes target selection — create a false response.",
+      "note": "Use disguise only when it plausibly changes target selection - create a false response.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
       "name": "Tactical heuristic 2",
-      "note": "R+Flash requires allied follow-up or counter-engage — never spend it as poke.",
+      "note": "R+Flash requires allied follow-up or counter-engage - never spend it as poke.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
       "name": "Tactical heuristic 3",
-      "note": "W clone splits skillshot attention — never assume the enemy was fooled.",
+      "note": "W clone splits skillshot attention - never assume the enemy was fooled.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     }
   ],

@@ -20,7 +20,7 @@
   "Mechanics": [],
   "Decision_Rules": [
     {
-      "rule": "HOLD Q for last-hit punish — preserve ranged poke when wave is unsafe.",
+      "rule": "HOLD Q for last-hit punish - preserve ranged poke when wave is unsafe.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -31,7 +31,7 @@
       "verified": false
     },
     {
-      "rule": "TRADE after enemy mobility is spent — passive alone isn't an all-in.",
+      "rule": "TRADE after enemy mobility is spent - passive alone isn't an all-in.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -42,7 +42,7 @@
       "verified": false
     },
     {
-      "rule": "SPLIT opposite objective only with escape information — force response, not death.",
+      "rule": "SPLIT opposite objective only with escape information - force response, not death.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -56,7 +56,7 @@
   "Heuristics": [
     {
       "name": "Tactical heuristic 1",
-      "note": "Convert lane pressure into plates or jungle access — not empty HP trades.",
+      "note": "Convert lane pressure into plates or jungle access - not empty HP trades.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
@@ -100,19 +100,19 @@
   "counters": [
     {
       "name": "Fiora",
-      "note": "BAIT parry with Q pressure — don't telegraph crowd-control commitment.",
+      "note": "BAIT parry with Q pressure - don't telegraph crowd-control commitment.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "Gwen",
-      "note": "AVOID extended Q-range trades — deny sustained all-in access.",
+      "note": "AVOID extended Q-range trades - deny sustained all-in access.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "RANGED TOP",
-      "note": "USE brush and Q angles — punish overstep without surrendering wave.",
+      "note": "USE brush and Q angles - punish overstep without surrendering wave.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     }
@@ -121,7 +121,7 @@
   "mechanics": [],
   "decisionRules": [
     {
-      "rule": "HOLD Q for last-hit punish — preserve ranged poke when wave is unsafe.",
+      "rule": "HOLD Q for last-hit punish - preserve ranged poke when wave is unsafe.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -132,7 +132,7 @@
       "verified": false
     },
     {
-      "rule": "TRADE after enemy mobility is spent — passive alone isn't an all-in.",
+      "rule": "TRADE after enemy mobility is spent - passive alone isn't an all-in.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -143,7 +143,7 @@
       "verified": false
     },
     {
-      "rule": "SPLIT opposite objective only with escape information — force response, not death.",
+      "rule": "SPLIT opposite objective only with escape information - force response, not death.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -157,7 +157,7 @@
   "heuristics": [
     {
       "name": "Tactical heuristic 1",
-      "note": "Convert lane pressure into plates or jungle access — not empty HP trades.",
+      "note": "Convert lane pressure into plates or jungle access - not empty HP trades.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {

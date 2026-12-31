@@ -20,7 +20,7 @@
   "Mechanics": [],
   "Decision_Rules": [
     {
-      "rule": "INVADE after enemy start is observed — trade exposed quadrant, not blind duel.",
+      "rule": "INVADE after enemy start is observed - trade exposed quadrant, not blind duel.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -31,7 +31,7 @@
       "verified": false
     },
     {
-      "rule": "STACK E through skirmishes — enter fights with grit before committing damage.",
+      "rule": "STACK E through skirmishes - enter fights with grit before committing damage.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -42,7 +42,7 @@
       "verified": false
     },
     {
-      "rule": "COUNTERGANK extended lanes with setup — convert kiting space into numbers.",
+      "rule": "COUNTERGANK extended lanes with setup - convert kiting space into numbers.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -61,12 +61,12 @@
     },
     {
       "name": "Tactical heuristic 2",
-      "note": "Use Smoke Screen to disrupt carry access — not as random poke.",
+      "note": "Use Smoke Screen to disrupt carry access - not as random poke.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
       "name": "Tactical heuristic 3",
-      "note": "After confirmed enemy reveal, deny camps — tax their next tempo cycle.",
+      "note": "After confirmed enemy reveal, deny camps - tax their next tempo cycle.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     }
   ],
@@ -100,19 +100,19 @@
   "counters": [
     {
       "name": "Xin Zhao",
-      "note": "KITE past first engage — deny short-range all-in, then re-enter.",
+      "note": "KITE past first engage - deny short-range all-in, then re-enter.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "Elise",
-      "note": "TRACK Cocoon before invade — one catch removes your escape window.",
+      "note": "TRACK Cocoon before invade - one catch removes your escape window.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     },
     {
       "name": "TANK FRONTLINE",
-      "note": "FLANK carries after engage tools commit — avoid front-to-back burn.",
+      "note": "FLANK carries after engage tools commit - avoid front-to-back burn.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
       "verified": false
     }
@@ -121,7 +121,7 @@
   "mechanics": [],
   "decisionRules": [
     {
-      "rule": "INVADE after enemy start is observed — trade exposed quadrant, not blind duel.",
+      "rule": "INVADE after enemy start is observed - trade exposed quadrant, not blind duel.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -132,7 +132,7 @@
       "verified": false
     },
     {
-      "rule": "STACK E through skirmishes — enter fights with grit before committing damage.",
+      "rule": "STACK E through skirmishes - enter fights with grit before committing damage.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -143,7 +143,7 @@
       "verified": false
     },
     {
-      "rule": "COUNTERGANK extended lanes with setup — convert kiting space into numbers.",
+      "rule": "COUNTERGANK extended lanes with setup - convert kiting space into numbers.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -162,12 +162,12 @@
     },
     {
       "name": "Tactical heuristic 2",
-      "note": "Use Smoke Screen to disrupt carry access — not as random poke.",
+      "note": "Use Smoke Screen to disrupt carry access - not as random poke.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     },
     {
       "name": "Tactical heuristic 3",
-      "note": "After confirmed enemy reveal, deny camps — tax their next tempo cycle.",
+      "note": "After confirmed enemy reveal, deny camps - tax their next tempo cycle.",
       "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
     }
   ],
