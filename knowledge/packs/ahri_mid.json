@@ -20,7 +20,7 @@
   "Mechanics": [],
   "Decision_Rules": [
     {
-      "rule": "HOLD E until enemy mobility is spent - charm converts commitment into pick.",
+      "rule": "HOLD E until mobility ends - charm converts their commitment.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -31,7 +31,7 @@
       "verified": false
     },
     {
-      "rule": "USE R to reposition through skillshots - preserve exit when follow-up is absent.",
+      "rule": "USE R through skillshots - preserve exit without follow-up.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -121,7 +121,7 @@
   "mechanics": [],
   "decisionRules": [
     {
-      "rule": "HOLD E until enemy mobility is spent - charm converts commitment into pick.",
+      "rule": "HOLD E until mobility ends - charm converts their commitment.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -132,7 +132,7 @@
       "verified": false
     },
     {
-      "rule": "USE R to reposition through skillshots - preserve exit when follow-up is absent.",
+      "rule": "USE R through skillshots - preserve exit without follow-up.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",

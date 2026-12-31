@@ -20,7 +20,7 @@
   "Mechanics": [],
   "Decision_Rules": [
     {
-      "rule": "HOLD E2 until dash or key CC is spent - land chain engage.",
+      "rule": "HOLD E2 until dash/CC ends - land chain engage.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -121,7 +121,7 @@
   "mechanics": [],
   "decisionRules": [
     {
-      "rule": "HOLD E2 until dash or key CC is spent - land chain engage.",
+      "rule": "HOLD E2 until dash/CC ends - land chain engage.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",

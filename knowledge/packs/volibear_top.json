@@ -31,7 +31,7 @@
       "verified": false
     },
     {
-      "rule": "TRADE around E landing and passive stacks - don't chase beyond storm access.",
+      "rule": "TRADE around E and passive stacks - stop beyond storm range.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -42,7 +42,7 @@
       "verified": false
     },
     {
-      "rule": "DIVE only with confirmed wave, health and jungle location - convert into plates.",
+      "rule": "DIVE with confirmed wave, health and jungler location - take plates.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -132,7 +132,7 @@
       "verified": false
     },
     {
-      "rule": "TRADE around E landing and passive stacks - don't chase beyond storm access.",
+      "rule": "TRADE around E and passive stacks - stop beyond storm range.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -143,7 +143,7 @@
       "verified": false
     },
     {
-      "rule": "DIVE only with confirmed wave, health and jungle location - convert into plates.",
+      "rule": "DIVE with confirmed wave, health and jungler location - take plates.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",

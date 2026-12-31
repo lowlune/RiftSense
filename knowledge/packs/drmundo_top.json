@@ -20,7 +20,7 @@
   "Mechanics": [],
   "Decision_Rules": [
     {
-      "rule": "HOLD Q for last-hit punish - preserve ranged poke when wave is unsafe.",
+      "rule": "HOLD Q for last hits - preserve poke when wave is unsafe.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -121,7 +121,7 @@
   "mechanics": [],
   "decisionRules": [
     {
-      "rule": "HOLD Q for last-hit punish - preserve ranged poke when wave is unsafe.",
+      "rule": "HOLD Q for last hits - preserve poke when wave is unsafe.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",

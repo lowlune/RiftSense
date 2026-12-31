@@ -20,7 +20,7 @@
   "Mechanics": [],
   "Decision_Rules": [
     {
-      "rule": "AVOID early invade into ranged duelist - reach level 3 with healthy clear.",
+      "rule": "AVOID ranged duelist invades - reach level 3 healthy.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -121,7 +121,7 @@
   "mechanics": [],
   "decisionRules": [
     {
-      "rule": "AVOID early invade into ranged duelist - reach level 3 with healthy clear.",
+      "rule": "AVOID ranged duelist invades - reach level 3 healthy.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",

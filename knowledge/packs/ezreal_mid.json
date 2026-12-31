@@ -42,7 +42,7 @@
       "verified": false
     },
     {
-      "rule": "ROAM only after wave departure is confirmed - avoid donating plate and XP.",
+      "rule": "ROAM after confirmed wave departure - protect plate and XP.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -143,7 +143,7 @@
       "verified": false
     },
     {
-      "rule": "ROAM only after wave departure is confirmed - avoid donating plate and XP.",
+      "rule": "ROAM after confirmed wave departure - protect plate and XP.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",

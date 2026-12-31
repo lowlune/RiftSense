@@ -20,7 +20,7 @@
   "Mechanics": [],
   "Decision_Rules": [
     {
-      "rule": "INVADE after enemy start is observed - trade exposed quadrant, not blind duel.",
+      "rule": "INVADE exposed quadrant after enemy start reveal - trade safely.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -121,7 +121,7 @@
   "mechanics": [],
   "decisionRules": [
     {
-      "rule": "INVADE after enemy start is observed - trade exposed quadrant, not blind duel.",
+      "rule": "INVADE exposed quadrant after enemy start reveal - trade safely.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",

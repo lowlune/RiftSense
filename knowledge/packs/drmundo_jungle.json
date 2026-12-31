@@ -31,7 +31,7 @@
       "verified": false
     },
     {
-      "rule": "INVADE after enemy reveal and lane access - trade camps, not blind fights.",
+      "rule": "INVADE after reveal and lane access - steal camps, avoid duels.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
@@ -132,7 +132,7 @@
       "verified": false
     },
     {
-      "rule": "INVADE after enemy reveal and lane access - trade camps, not blind fights.",
+      "rule": "INVADE after reveal and lane access - steal camps, avoid duels.",
       "preconditions": [
         "Champion and role match this pack",
         "Ability/resource and ally follow-up are available",
