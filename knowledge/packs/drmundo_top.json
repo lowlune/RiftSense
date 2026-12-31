@@ -10,74 +10,24 @@
   "patch": "NOT_PATCH_VERIFIED",
   "retrieved": "2026-12-31",
   "review": {
-    "status": "STRATEGIC_SYNTHESIS_UNVALIDATED",
-    "scope": "Conditional matchup heuristics only; no patch-specific numeric or cooldown claims certified."
+    "status": "RESEARCHED_CONDITIONAL_UNVERIFIED",
+    "scope": "Three role-specific conditional exploits; no player habits, live ability observations, or patch-specific numeric claims."
   },
   "sources": [
-    "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-    "https://mobalytics.gg/lol/guides/mobalytics-beginners-guide"
+    "https://mobalytics.gg/lol/champions/drmundo/guide/top",
+    "https://wiki.leagueoflegends.com/en-us/Dr._Mundo"
   ],
   "Mechanics": [],
-  "Decision_Rules": [
-    {
-      "rule": "HOLD Q for last hits - preserve poke when wave is unsafe.",
-      "preconditions": [
-        "Champion and role match this pack",
-        "Ability/resource and ally follow-up are available",
-        "Enemy position and relevant cooldowns are player-observed or conditional"
-      ],
-      "triggers": [],
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-      "verified": false
-    },
-    {
-      "rule": "TRADE after enemy mobility is spent - passive alone isn't an all-in.",
-      "preconditions": [
-        "Champion and role match this pack",
-        "Ability/resource and ally follow-up are available",
-        "Enemy position and relevant cooldowns are player-observed or conditional"
-      ],
-      "triggers": [],
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-      "verified": false
-    },
-    {
-      "rule": "SPLIT opposite objective only with escape information - force response, not death.",
-      "preconditions": [
-        "Champion and role match this pack",
-        "Ability/resource and ally follow-up are available",
-        "Enemy position and relevant cooldowns are player-observed or conditional"
-      ],
-      "triggers": [],
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-      "verified": false
-    }
-  ],
-  "Heuristics": [
-    {
-      "name": "Tactical heuristic 1",
-      "note": "Convert lane pressure into plates or jungle access - not empty HP trades.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
-    },
-    {
-      "name": "Tactical heuristic 2",
-      "note": "Teamfight: absorb first engage only if carries can hit safely.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
-    },
-    {
-      "name": "Tactical heuristic 3",
-      "note": "Side-lane exposure must shrink when defenders disappear from confirmed vision.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
-    }
-  ],
+  "Decision_Rules": [],
+  "Heuristics": [],
   "Statistics": [],
   "Derived_Maths": [],
   "Patch_Validation": [
     {
       "status": "NOT_VALIDATED",
-      "scope": "All numerical mechanics, cooldowns, matchup rates and exact level/timing thresholds.",
+      "scope": "Patch-sensitive mechanics, numeric breakpoints, matchup rates and exact timings.",
       "checkedOn": "2026-12-31",
-      "notes": "Strategic prior only. Patch-specific mechanics and exact matchup thresholds require verification."
+      "notes": "Conditional strategy only; validate patch-sensitive claims before promoting."
     }
   ],
   "Abstentions": [
@@ -99,78 +49,28 @@
   ],
   "counters": [
     {
-      "name": "Fiora",
-      "note": "BAIT parry with Q pressure - don't telegraph crowd-control commitment.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "name": "Hard-CC lane matchups",
+      "note": "**COLLECT** safe canisters — heal and shorten passive downtime.",
+      "source": "https://wiki.leagueoflegends.com/en-us/Dr._Mundo",
       "verified": false
     },
     {
-      "name": "Gwen",
-      "note": "AVOID extended Q-range trades - deny sustained all-in access.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "name": "Melee trading lanes",
+      "note": "**LAND Q** before walking forward — slow secures the trade or retreat.",
+      "source": "https://wiki.leagueoflegends.com/en-us/Dr._Mundo",
       "verified": false
     },
     {
-      "name": "RANGED TOP",
-      "note": "USE brush and Q angles - punish overstep without surrendering wave.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "name": "Gank setup",
+      "note": "**TRADE** after passive blocks immobilize — preserve health and deny reliable setup.",
+      "source": "https://wiki.leagueoflegends.com/en-us/Dr._Mundo",
       "verified": false
     }
   ],
   "itemNotes": [],
   "mechanics": [],
-  "decisionRules": [
-    {
-      "rule": "HOLD Q for last hits - preserve poke when wave is unsafe.",
-      "preconditions": [
-        "Champion and role match this pack",
-        "Ability/resource and ally follow-up are available",
-        "Enemy position and relevant cooldowns are player-observed or conditional"
-      ],
-      "triggers": [],
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-      "verified": false
-    },
-    {
-      "rule": "TRADE after enemy mobility is spent - passive alone isn't an all-in.",
-      "preconditions": [
-        "Champion and role match this pack",
-        "Ability/resource and ally follow-up are available",
-        "Enemy position and relevant cooldowns are player-observed or conditional"
-      ],
-      "triggers": [],
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-      "verified": false
-    },
-    {
-      "rule": "SPLIT opposite objective only with escape information - force response, not death.",
-      "preconditions": [
-        "Champion and role match this pack",
-        "Ability/resource and ally follow-up are available",
-        "Enemy position and relevant cooldowns are player-observed or conditional"
-      ],
-      "triggers": [],
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-      "verified": false
-    }
-  ],
-  "heuristics": [
-    {
-      "name": "Tactical heuristic 1",
-      "note": "Convert lane pressure into plates or jungle access - not empty HP trades.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
-    },
-    {
-      "name": "Tactical heuristic 2",
-      "note": "Teamfight: absorb first engage only if carries can hit safely.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
-    },
-    {
-      "name": "Tactical heuristic 3",
-      "note": "Side-lane exposure must shrink when defenders disappear from confirmed vision.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
-    }
-  ],
+  "decisionRules": [],
+  "heuristics": [],
   "statistics": [],
   "derived": [],
   "abstentions": [
