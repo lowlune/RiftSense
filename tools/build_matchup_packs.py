@@ -15,7 +15,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PACK_DIR = os.path.join(ROOT, "knowledge", "packs")
 SOURCE_FILE = os.path.join(ROOT, "knowledge", "matchups", "curated_role_exploits.json")
-LINE_RE = re.compile(r"^\*\*[A-Z][A-Z0-9 ]*\*\* .+ — .+$")
+LINE_RE = re.compile(r"^\*\*[A-Z][A-Z0-9 -]*\*\* .+ — .+$")
 
 
 def words(line):
