@@ -344,6 +344,9 @@ PR #7 - Custom navy, gold and teal branding.
 Application, installer, taskbar and tray icon.
 
 [DONE]
+Installer wizard artwork using the shared LeagueHelper emblem and navy/gold/teal identity.
+
+[DONE]
 Whole-overlay dragging.
 
 [DONE]

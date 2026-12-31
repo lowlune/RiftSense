@@ -19,7 +19,10 @@ $pyinstaller = Join-Path $venv 'Scripts\pyinstaller.exe'
 $requirements = Join-Path $repoRoot 'packaging\requirements-desktop.txt'
 $desktopEntry = Join-Path $repoRoot 'tools\desktop_app.py'
 $iconGenerator = Join-Path $repoRoot 'tools\generate_icon.py'
+$installerArtGenerator = Join-Path $repoRoot 'tools\generate_installer_art.py'
 $iconPath = Join-Path $buildRoot 'LeagueHelper.ico'
+$wizardImagePath = Join-Path $buildRoot 'LeagueHelper-Wizard.bmp'
+$wizardSmallImagePath = Join-Path $buildRoot 'LeagueHelper-Wizard-Small.bmp'
 
 if (-not $Version) { $Version = (Get-Content -LiteralPath (Join-Path $repoRoot 'VERSION') -Raw).Trim() }
 if ($Version -notmatch '^\d+\.\d+\.\d+([-.][0-9A-Za-z.-]+)?$') {
@@ -44,6 +47,10 @@ New-Item -ItemType Directory -Force -Path $distRoot, $buildRoot | Out-Null
 & $python $iconGenerator --output $iconPath
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $iconPath)) {
     throw 'Could not generate the LeagueHelper application icon.'
+}
+& $python $installerArtGenerator --wizard-image $wizardImagePath --wizard-small-image $wizardSmallImagePath
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $wizardImagePath) -or -not (Test-Path -LiteralPath $wizardSmallImagePath)) {
+    throw 'Could not generate the LeagueHelper installer wizard artwork.'
 }
 
 $arguments = @(
