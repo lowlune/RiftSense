@@ -23,6 +23,8 @@ import urllib.error
 import urllib.request
 import webbrowser
 
+from tools import installer_updater
+
 APP_NAME = "LeagueHelper"
 DEFAULT_PORT = 7777
 SERVER_START_TIMEOUT = 240.0
@@ -617,6 +619,7 @@ class DesktopApplication:
         import pystray
         menu = pystray.Menu(
             pystray.MenuItem("Open Dashboard", lambda icon, item: self.supervisor.open_dashboard()),
+            pystray.MenuItem("Check for Updates", self._check_for_updates),
             pystray.MenuItem("Toggle Borderless Overlay", self._toggle_overlay),
             pystray.MenuItem("Restart AutoCoach", lambda icon, item: self._restart_from_tray()),
             pystray.MenuItem("Open Logs Folder", lambda icon, item: self.supervisor.open_logs()),
@@ -624,6 +627,75 @@ class DesktopApplication:
         )
         return pystray.Icon(APP_NAME, create_tray_image(self.supervisor.resources),
                             "LeagueHelper", menu)
+
+    def _check_for_updates(self, *_):
+        """Check GitHub Releases and offer a verified in-place installer upgrade."""
+        if not getattr(sys, "frozen", False):
+            ctypes.windll.user32.MessageBoxW(
+                None, "Automatic updates are available in the installed Windows build.",
+                APP_NAME, 0x40
+            )
+            return
+        threading.Thread(
+            target=self._perform_update_check,
+            name="LeagueHelper-UpdateCheck", daemon=True
+        ).start()
+
+    def _perform_update_check(self):
+        try:
+            version_file = self.supervisor.resources / "VERSION"
+            current = version_file.read_text(encoding="utf-8").strip()
+            result = installer_updater.fetch_latest_release(current)
+            if not result.get("ok"):
+                raise RuntimeError(result.get("error") or "Update check failed.")
+            if result.get("status") == "up_to_date":
+                ctypes.windll.user32.MessageBoxW(
+                    None, "LeagueHelper is up to date (version %s)." % current,
+                    APP_NAME, 0x40
+                )
+                return
+            prompt = (
+                "LeagueHelper %s is available (you have %s).\n\n"
+                "Install the update now? Your Gemini key and settings will be preserved."
+                % (result["latest"], current)
+            )
+            answer = ctypes.windll.user32.MessageBoxW(None, prompt, APP_NAME, 0x24)
+            if answer != 6:
+                return
+            downloaded = installer_updater.download_verified_installer(
+                result, self.supervisor.data_dir
+            )
+            if not downloaded.get("ok"):
+                raise RuntimeError(downloaded.get("error") or "Installer download failed.")
+            helper = self.supervisor.resources / "tools" / "apply_installer_update.ps1"
+            if not helper.is_file():
+                raise RuntimeError("The update helper is missing from this installation.")
+            powershell = shutil.which("powershell.exe") or shutil.which("powershell")
+            if not powershell:
+                raise RuntimeError("Windows PowerShell could not be found.")
+            command = [
+                powershell, "-NoProfile", "-ExecutionPolicy", "Bypass",
+                "-WindowStyle", "Hidden", "-File", str(helper),
+                "-ParentProcessId", str(os.getpid()),
+                "-InstallerPath", downloaded["path"],
+                "-AppPath", str(Path(sys.executable).resolve()),
+            ]
+            subprocess.Popen(
+                command, cwd=str(self.supervisor.resources),
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL, creationflags=_creation_flags(False)
+            )
+            self.supervisor.logger.info(
+                "Verified LeagueHelper %s installer downloaded; handing off update.",
+                result["latest"]
+            )
+            self._on_quit()
+        except Exception as exc:
+            self.supervisor.logger.exception("In-app update failed")
+            ctypes.windll.user32.MessageBoxW(
+                None, "LeagueHelper could not update.\n\n%s\n\nSee the update.log file in the LeagueHelper logs folder." % exc,
+                APP_NAME, 0x10
+            )
 
     def _restart_from_tray(self):
         try:
