@@ -1,0 +1,159 @@
+{
+  "schema": "riftsense.pack.v2",
+  "authoringSchema": "riftsense.champion-profile.v1",
+  "champion": "Dr. Mundo",
+  "aliases": [
+    "Mundo"
+  ],
+  "roles": [
+    "jungle",
+    "top"
+  ],
+  "patch": "NOT_PATCH_VERIFIED",
+  "retrieved": "2026-12-31",
+  "review": {
+    "status": "STRATEGIC_PROFILE_ONLY",
+    "scope": "Champion identity and conditional decision heuristics; no patch-specific numbers verified."
+  },
+  "sources": [
+    "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+  ],
+  "Mechanics": [],
+  "Decision_Rules": [
+    {
+      "rule": "FRONTLINE VALUE BEFORE BACKLINE CHASE: Take space for the team and absorb pressure when the composition needs a durable front line; don't run past the fight toward a carry without access.",
+      "preconditions": [
+        "team composition needs frontline or space",
+        "enemy control and damage sources assessed"
+      ],
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic.",
+      "verified": false
+    },
+    {
+      "rule": "SPLIT ONLY WITH SAFE ACCESS: Side-lane when the matchup, escape route, objective timer and team pressure make collection safe; otherwise group around mid/objective access.",
+      "preconditions": [
+        "side-lane opponent and nearby threats known",
+        "teleport/rotation availability supplied if relevant"
+      ],
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic.",
+      "verified": false
+    },
+    {
+      "rule": "SUSTAIN DOES NOT MEAN IMMORTAL: Disengage when anti-heal, concentrated damage or hard control makes continued entry low value.",
+      "preconditions": [
+        "enemy items/effects or observed focus support the threat"
+      ],
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic.",
+      "verified": false
+    }
+  ],
+  "Heuristics": [
+    {
+      "name": "Champion policy 1",
+      "note": "Mundo often contributes through durability, space and repeated threat rather than precise backline access.",
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+    },
+    {
+      "name": "Champion policy 2",
+      "note": "Jungle and top roles have different early economy; never apply top-lane wave assumptions to jungle.",
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+    },
+    {
+      "name": "Champion policy 3",
+      "note": "When ahead, turn durability into structure/objective space; when behind, protect carries and clear safely.",
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+    }
+  ],
+  "Statistics": [],
+  "Derived_Maths": [],
+  "Patch_Validation": [
+    {
+      "status": "NOT_VALIDATED",
+      "scope": "All numerical mechanics, cooldowns, damage values, item stats and matchup statistics."
+    }
+  ],
+  "Abstentions": [
+    {
+      "when": "exact combo, damage or cooldown claim",
+      "missing": "current-patch sourced champion data and live ability state",
+      "reason": "do not invent numbers, cooldowns or lethal thresholds"
+    },
+    {
+      "when": "lane/river/side-lane move",
+      "missing": "wave state, ward coverage and hidden enemy positions",
+      "reason": "make the recommendation conditional or abstain"
+    },
+    {
+      "when": "build or matchup recommendation",
+      "missing": "actual items, enemy composition and current game state",
+      "reason": "do not apply a static build or matchup script"
+    }
+  ],
+  "mechanics": [],
+  "decisionRules": [
+    {
+      "rule": "FRONTLINE VALUE BEFORE BACKLINE CHASE: Take space for the team and absorb pressure when the composition needs a durable front line; don't run past the fight toward a carry without access.",
+      "preconditions": [
+        "team composition needs frontline or space",
+        "enemy control and damage sources assessed"
+      ],
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic.",
+      "verified": false
+    },
+    {
+      "rule": "SPLIT ONLY WITH SAFE ACCESS: Side-lane when the matchup, escape route, objective timer and team pressure make collection safe; otherwise group around mid/objective access.",
+      "preconditions": [
+        "side-lane opponent and nearby threats known",
+        "teleport/rotation availability supplied if relevant"
+      ],
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic.",
+      "verified": false
+    },
+    {
+      "rule": "SUSTAIN DOES NOT MEAN IMMORTAL: Disengage when anti-heal, concentrated damage or hard control makes continued entry low value.",
+      "preconditions": [
+        "enemy items/effects or observed focus support the threat"
+      ],
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic.",
+      "verified": false
+    }
+  ],
+  "heuristics": [
+    {
+      "name": "Champion policy 1",
+      "note": "Mundo often contributes through durability, space and repeated threat rather than precise backline access.",
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+    },
+    {
+      "name": "Champion policy 2",
+      "note": "Jungle and top roles have different early economy; never apply top-lane wave assumptions to jungle.",
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+    },
+    {
+      "name": "Champion policy 3",
+      "note": "When ahead, turn durability into structure/objective space; when behind, protect carries and clear safely.",
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+    }
+  ],
+  "statistics": [],
+  "derived": [],
+  "itemNotes": [],
+  "counters": [],
+  "abstentions": [
+    {
+      "when": "exact combo, damage or cooldown claim",
+      "missing": "current-patch sourced champion data and live ability state",
+      "reason": "do not invent numbers, cooldowns or lethal thresholds"
+    },
+    {
+      "when": "lane/river/side-lane move",
+      "missing": "wave state, ward coverage and hidden enemy positions",
+      "reason": "make the recommendation conditional or abstain"
+    },
+    {
+      "when": "build or matchup recommendation",
+      "missing": "actual items, enemy composition and current game state",
+      "reason": "do not apply a static build or matchup script"
+    }
+  ]
+}
