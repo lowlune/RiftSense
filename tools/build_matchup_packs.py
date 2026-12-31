@@ -31,8 +31,11 @@ def validate_source(source):
         if not isinstance(entries, list) or len(entries) != 3:
             errors.append("%s: exactly three matchup entries required" % pack_id)
             continue
-        if not record.get("sources") or len(record["sources"]) < 1:
-            errors.append("%s: at least one source URL required" % pack_id)
+        sources = record.get("sources")
+        if not isinstance(sources, list) or len(set(sources)) < 2:
+            errors.append("%s: at least two distinct research sources required" % pack_id)
+        elif any(not isinstance(url, str) or not url.startswith("https://") for url in sources):
+            errors.append("%s: sources must be HTTPS URLs" % pack_id)
         for index, entry in enumerate(entries, 1):
             if not isinstance(entry, list) or len(entry) != 2:
                 errors.append("%s entry %d: expected [matchup, bullet]" % (pack_id, index))
