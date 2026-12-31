@@ -1,0 +1,156 @@
+{
+  "schema": "riftsense.pack.v2",
+  "authoringSchema": "riftsense.champion-profile.v1",
+  "champion": "Kindred",
+  "aliases": [],
+  "roles": [
+    "jungle"
+  ],
+  "patch": "NOT_PATCH_VERIFIED",
+  "retrieved": "2026-12-31",
+  "review": {
+    "status": "STRATEGIC_PROFILE_ONLY",
+    "scope": "Champion identity and conditional decision heuristics; no patch-specific numbers verified."
+  },
+  "sources": [
+    "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+  ],
+  "Mechanics": [],
+  "Decision_Rules": [
+    {
+      "rule": "MARKS ARE OPTIONAL VALUE: Treat a mark as a conditional opportunity, never as an order to enter enemy territory; compare mark value with camps, objective and death risk.",
+      "preconditions": [
+        "mark target/spawn is known from an explicit supplied source or player confirmation",
+        "enemy threats and allied support assessed"
+      ],
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic.",
+      "verified": false
+    },
+    {
+      "rule": "PLAY FOR RANGE AND KITE: Choose fights where Kindred can maintain attack access and retreat space; avoid diving through unknown frontline/CC.",
+      "preconditions": [
+        "teamfight roles and visible threats are known",
+        "escape path is not assumed to be clear"
+      ],
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic.",
+      "verified": false
+    },
+    {
+      "rule": "TRACK THE ENEMY JUNGLE WITHOUT INVENTING POSITION: Use observed CS/level/event deltas only as evidence for a prediction; don't map a mark or CS count to a confirmed camp.",
+      "preconditions": [
+        "timestamped enemy-jungle observations available"
+      ],
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic.",
+      "verified": false
+    }
+  ],
+  "Heuristics": [
+    {
+      "name": "Champion policy 1",
+      "note": "Marks create map pressure even when not collected; forcing them can concede tempo elsewhere.",
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+    },
+    {
+      "name": "Champion policy 2",
+      "note": "Teamfight value rises when front-to-back access and peel are available; flank only with a supported route.",
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+    },
+    {
+      "name": "Champion policy 3",
+      "note": "Choose early contests based on actual lane movement and matchup, not mark pressure alone.",
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+    }
+  ],
+  "Statistics": [],
+  "Derived_Maths": [],
+  "Patch_Validation": [
+    {
+      "status": "NOT_VALIDATED",
+      "scope": "All numerical mechanics, cooldowns, damage values, item stats and matchup statistics."
+    }
+  ],
+  "Abstentions": [
+    {
+      "when": "exact combo, damage or cooldown claim",
+      "missing": "current-patch sourced champion data and live ability state",
+      "reason": "do not invent numbers, cooldowns or lethal thresholds"
+    },
+    {
+      "when": "lane/river/side-lane move",
+      "missing": "wave state, ward coverage and hidden enemy positions",
+      "reason": "make the recommendation conditional or abstain"
+    },
+    {
+      "when": "build or matchup recommendation",
+      "missing": "actual items, enemy composition and current game state",
+      "reason": "do not apply a static build or matchup script"
+    }
+  ],
+  "mechanics": [],
+  "decisionRules": [
+    {
+      "rule": "MARKS ARE OPTIONAL VALUE: Treat a mark as a conditional opportunity, never as an order to enter enemy territory; compare mark value with camps, objective and death risk.",
+      "preconditions": [
+        "mark target/spawn is known from an explicit supplied source or player confirmation",
+        "enemy threats and allied support assessed"
+      ],
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic.",
+      "verified": false
+    },
+    {
+      "rule": "PLAY FOR RANGE AND KITE: Choose fights where Kindred can maintain attack access and retreat space; avoid diving through unknown frontline/CC.",
+      "preconditions": [
+        "teamfight roles and visible threats are known",
+        "escape path is not assumed to be clear"
+      ],
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic.",
+      "verified": false
+    },
+    {
+      "rule": "TRACK THE ENEMY JUNGLE WITHOUT INVENTING POSITION: Use observed CS/level/event deltas only as evidence for a prediction; don't map a mark or CS count to a confirmed camp.",
+      "preconditions": [
+        "timestamped enemy-jungle observations available"
+      ],
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic.",
+      "verified": false
+    }
+  ],
+  "heuristics": [
+    {
+      "name": "Champion policy 1",
+      "note": "Marks create map pressure even when not collected; forcing them can concede tempo elsewhere.",
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+    },
+    {
+      "name": "Champion policy 2",
+      "note": "Teamfight value rises when front-to-back access and peel are available; flank only with a supported route.",
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+    },
+    {
+      "name": "Champion policy 3",
+      "note": "Choose early contests based on actual lane movement and matchup, not mark pressure alone.",
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+    }
+  ],
+  "statistics": [],
+  "derived": [],
+  "itemNotes": [],
+  "counters": [],
+  "abstentions": [
+    {
+      "when": "exact combo, damage or cooldown claim",
+      "missing": "current-patch sourced champion data and live ability state",
+      "reason": "do not invent numbers, cooldowns or lethal thresholds"
+    },
+    {
+      "when": "lane/river/side-lane move",
+      "missing": "wave state, ward coverage and hidden enemy positions",
+      "reason": "make the recommendation conditional or abstain"
+    },
+    {
+      "when": "build or matchup recommendation",
+      "missing": "actual items, enemy composition and current game state",
+      "reason": "do not apply a static build or matchup script"
+    }
+  ]
+}
