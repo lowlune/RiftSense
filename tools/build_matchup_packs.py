@@ -121,12 +121,6 @@ def compile_all(check_only=False):
         }]
         if record.get("experimental"):
             pack["roleStatus"] = "EXPERIMENTAL_OFF_META"
-            pack["Abstentions"] = (pack.get("Abstentions") or []) + [{
-                "when": "the role's early clear, gank or duel is unsupported by live evidence",
-                "missing": "reliable lane setup and safe clear state",
-                "reason": "Treat this pick as experimental; do not imply its off-meta route is proven."
-            }]
-            pack["abstentions"] = pack["Abstentions"]
         if record.get("experimental"):
             abstentions = pack.get("Abstentions") or []
             marker = "the role's early clear, gank or duel is unsupported by live evidence"
