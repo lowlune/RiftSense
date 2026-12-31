@@ -1,7 +1,8 @@
 # LeagueHelper Architecture
 
 - Last reviewed: 2026-12-31
-- Verified against: main at 6aeeda4 (v1.0.2)
+- Reviewed against: main at 9fa2d66 (v1.0.3)
+- Native Windows verification: tracked separately in docs/NOTES_TEMPLATE.md; physical overlay validation remains required.
 - Repository: leaguebuilderguy/LeagueHelper
 - Default branch: main
 

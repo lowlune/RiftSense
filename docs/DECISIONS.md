@@ -39,49 +39,33 @@ A recommendation should be useful enough to justify the player's attention.
 
 The goal is not to maximize the number of alerts.
 
-## ADR-002: Existing Desktop Infrastructure Is Stable
+## ADR-002: Desktop Infrastructure Is Implemented; Runtime Verification Is Tracked Separately
 
 Status: Accepted
 
-The following functionality has been implemented and merged:
+Implementation milestones merged:
+- PR #5: Unified Windows desktop supervisor, process lifecycle, overlay foundation and installer packaging.
+- PR #6: Installed-app tray updater with release lookup, SHA-256 verification, installer handoff and relaunch.
+- PR #7: LeagueHelper branding and the first persistent overlay editor.
+- PR #11: Overlay recovery/usability corrections, tray-thread handling, recovery hotkeys, visible drag handle, card scaling and editor preferences.
+- PR #12: Published v1.0.3 containing PR #10 and PR #11.
 
-- PR #5: Unified Windows desktop supervisor.
-- PR #6: In-app updater.
-- PR #7: Branding and editable persistent overlay.
-- v1.0.2: Published Windows release.
+The implementation and automated test coverage are real, but a merged PR, passing CI or a published installer does not prove that native Windows behavior works correctly on a player's machine.
 
-- PR #6 merge: eb468403d8afaeb5f9918460b74cde30c9140737
-- PR #7 merge: 6aeeda404d31dc75bbf5ed0b4da34d29f953b0d4
-- Release: v1.0.2
+Current verification boundary:
+- Automated tests and Windows packaging/smoke checks cover selected code paths.
+- Physical Windows/WebView2 verification remains required for tray visibility, global hotkeys, taskbar behavior, native dragging/resizing, card movement/scaling, click-through over League, preference persistence, hide-when-idle behavior and installer upgrade/data preservation.
+- Do not label these native behaviors fully verified until the manual checklist in docs/NOTES_TEMPLATE.md has recorded the result and environment.
+- The v1.0.3 release is published; publication is not proof that the user's installation or in-game behavior has been verified.
+
+Updater scope:
+- Installed desktop builds use the system-tray **Check for Updates** action.
+- This is a manual check. Automatic startup/idle update checks are not implemented.
+- Portable/source builds use the Dashboard → Setup updater.
+- See PR #10 and README.md for the supported paths.
 
 Decision:
-
-Do not spend substantial development time expanding the desktop shell.
-
-The following are considered completed:
-- Desktop supervisor.
-- Automatic server startup.
-- AutoCoach process management.
-- System tray.
-- Desktop branding.
-- Overlay editing mode.
-- Whole-window dragging.
-- Independent card dragging.
-- Overlay resizing.
-- Persistent layout.
-- Reset layout.
-- Normal click-through mode.
-- In-app update flow.
-- User-data preservation.
-- Automated Windows release packaging.
-
-Only revisit these areas when:
-- Actual use reveals a defect.
-- Compatibility breaks.
-- A security issue appears.
-- A genuinely useful supporting improvement is justified.
-
-The coaching engine receives the majority of future development effort.
+Do not spend substantial development time expanding the desktop shell without evidence of a defect or meaningful user benefit. Preserve the existing implementation, but keep unverified Windows behaviors visible as outstanding verification work rather than silently treating them as complete.
 
 ## ADR-003: Preserve Standalone Operation
 

@@ -50,7 +50,7 @@ Explicitly rejected approach or prohibited behavior.
 ## Completed work
 
 [DONE]
-Completed and validated functionality.
+Completed and validated functionality. Use this tag only after the acceptance criteria are validated. A merged PR, passing CI or published release alone is not sufficient when the feature requires manual Windows or real-game verification.
 
 [CHANGELOG]
 Historical record of an implementation or release.
@@ -71,6 +71,8 @@ Strategic priority and engineering complexity are separate classifications.
 A task can be Priority 2 and HEAVY.
 
 A completed task remains completed even if its strategic priority was high.
+
+Implementation, automated validation, physical/manual validation and release publication are separate facts. Record each separately. Never infer one from another.
 
 ## PRIORITY 1 - CORE COACHING INTELLIGENCE
 
@@ -154,7 +156,21 @@ Improve the reliability, accuracy, relevance and timing of the intelligence.
 
 The following four tasks are all HEAVY TASKS.
 
+### Evaluation foundation prerequisite
+
+[BACKLOG]
+Build a representative coaching evaluation set and scorecard before changing fragile detector or recommendation logic.
+
+Status:
+Not yet documented as complete. Use real game sessions, preserve the relevant timeline and runtime evidence, and label expected opportunities, missed opportunities, false positives, low-value advice and delivery timing. Define baseline metrics before tuning.
+
+Why it matters:
+The four HEAVY TASKS below cannot be responsibly calibrated from intuition or a handful of anecdotes. If the required game samples and labels are unavailable, collect them first rather than pretending the thresholds or selection policy are validated.
+
 ### [HEAVY TASK] 1. Tune detector thresholds using actual games
+
+Status:
+Not started as a validated improvement. No measured baseline and labeled evaluation set are recorded in this roadmap.
 
 Do not randomly change detector numbers.
 
@@ -173,6 +189,9 @@ Work:
 
 ### [HEAVY TASK] 2. Improve situational alert selection
 
+Status:
+Not started as a validated improvement. No measured baseline and labeled evaluation set are recorded in this roadmap.
+
 Objective:
 
 Select the most important available recommendation when several situations occur simultaneously.
@@ -190,6 +209,9 @@ Work:
 - Prevent low-impact alerts from displacing valuable plays.
 
 ### [HEAVY TASK] 3. Reduce false positives and low-value recommendations
+
+Status:
+Not started as a validated improvement. No measured baseline and labeled evaluation set are recorded in this roadmap.
 
 Objective:
 
@@ -217,6 +239,9 @@ Work:
 - Validate that quality improves without simply eliminating alerts.
 
 ### [HEAVY TASK] 4. Validate recommendation timing and delivery
+
+Status:
+Not started as a validated improvement. No measured baseline and labeled evaluation set are recorded in this roadmap.
 
 Objective:
 
@@ -247,7 +272,12 @@ Normal initially; potentially HEAVY depending on complexity and research require
 Improve Gemini/OpenCode provider reliability and selection.
 
 Classification:
-Normal initially; potentially HEAVY if core orchestration changes are required.
+Normal initially; classify as HEAVY if provider transport, fallback or core orchestration changes are required.
+
+Known limitations to investigate:
+- The architecture review records that the OpenCode path passes the prompt on the command line with a 28,000-character cap. Static knowledge files alone measure about 27,600 characters for jungle and 30,400 for mid before live game data, so these prompts are expected to exceed the limit. This is a code/size-based risk, not a claim that a live request has been reproduced.
+- Provider selection is configuration-based: OpenCode is selected only when no Gemini key is saved. A failed Gemini request does not automatically fall back to OpenCode.
+- Validate the current code path and actual CLI behavior before designing a fix. Preserve provider-independent prompt and output contracts.
 
 [BACKLOG]
 Improve champion-specific tactical reasoning.
@@ -266,20 +296,14 @@ Objective:
 
 Improve convenience without distracting from core coaching development.
 
-[DONE]
-Adjustable overlay opacity.
-
-[DONE]
-Optional overlay hiding when no game is running.
-
-[DONE]
-User-selectable overlay layout presets.
-
-[DONE]
-Independent resizing/scaling of clock, coaching and objective cards.
+[CHANGELOG]
+PR #11 implemented adjustable overlay opacity, optional hide-when-idle, selectable layout presets and independent clock/coaching/objective card scaling. Unit and DOM-harness coverage was added; physical Windows/WebView2 verification remains pending.
 
 [BACKLOG]
 Further card spacing and visual refinement (defer to dedicated design review).
+
+[BACKLOG]
+Automatic update checks for installed desktop builds (startup/idle or another user-approved schedule). The current installed updater is manual from the system tray; automatic checks are not implemented. Preserve explicit user approval before installing an update.
 
 [BACKLOG]
 Additional dashboard customization.
@@ -297,92 +321,115 @@ These features should not become dependencies of the coaching engine.
 
 The optional objective replica can be disabled or ignored without affecting the core product.
 
+## Release-readiness gates
+
+[BACKLOG]
+Review the current Riot third-party application policy and the licensing/provenance of any third-party champion-pack content before wider distribution. The README explicitly marks this review as pending; do not treat the current technical compliance design as a completed policy review.
+
 ---
 
-# 3. Completed Development
+# 3. Implementation and Verification Ledger
+
+Use this table as the current status source. Update it whenever a PR changes one of these behaviors.
+
+| Area | Implementation evidence | Automated evidence | Manual verification status |
+|---|---|---|---|
+| Desktop supervisor and child-process lifecycle | PR #5 | Windows packaging and frozen-server/AppData smoke coverage | Full installed lifecycle not recorded as verified |
+| Tray icon and taskbar behavior | PR #5; tray thread and tool-window correction in PR #11 | Unit coverage for thread/style selection | Physical tray visibility and taskbar behavior pending |
+| Overlay visibility and edit-mode recovery | PR #11 | Hotkey/state-transition tests | Actual Windows hotkey operation pending |
+| Whole-window drag/resize and per-card move/scale | PR #7; usability recovery in PR #11 | Overlay unit/DOM harness tests | WebView2 drag/resize/card interaction and League click-through pending |
+| Opacity, presets and hide-when-idle | PR #11 | Persisted-preference and idle-visibility DOM harness tests | Real WebView2 persistence and live-game/idle behavior pending |
+| Installed-app updater | PR #6; documentation correction in PR #10 | Version/checksum tests and Windows packaging coverage | Real tray update, relaunch and preservation of existing user data not recorded as verified |
+| Portable/source updater | Existing dashboard updater; clarified by PR #10 | Repository tests | Manual download/apply/rollback cycle not recorded as verified |
+| Installer wizard branding | PR #9 | v1.0.3 Windows release build succeeded | Visual inspection of installed wizard not recorded here |
+| v1.0.3 release | PR #12 | CI and Windows release workflow succeeded | User-side install/upgrade confirmation not recorded here |
+
+## Required Windows acceptance checklist
+
+[BACKLOG]
+Run and record one end-to-end verification on the installed v1.0.3 build. Record Windows version, app version, whether League was running, each result, and any logs/screenshots. Do not mark an item complete from CI alone.
+
+- Launch from Start Menu; confirm dashboard, backend and AutoCoach start as expected.
+- Confirm tray icon appears (including Windows overflow) and tray actions work.
+- Confirm the native overlay does not create an unwanted taskbar button.
+- Use Ctrl+Shift+F10 to show/hide; use Ctrl+Shift+F11 to enter/exit edit mode.
+- Move the whole overlay using MOVE OVERLAY; resize it; move and scale each card independently.
+- Select Done; confirm normal click-through over League and no input is intercepted.
+- Change opacity and layout preset; restart and confirm preferences persist.
+- Test hide-when-idle outside a game and visibility during a live game.
+- Run the tray updater against a newer test/release build when available; confirm checksum validation, shutdown/relaunch and preservation of Gemini key, build intent, history and overlay preferences.
+- Record pass/fail/blocked for every item and link the evidence.
+
+## Historical PR and release ledger
+
+[CHANGELOG]
+PR #5 - Unified Windows desktop app; merged `a78a3aa`.
+
+[CHANGELOG]
+PR #6 - Installed desktop tray updater; merged `eb46840`.
+
+[CHANGELOG]
+PR #7 - Branding and initial persistent overlay editor; merged `6aeeda4`.
+
+[CHANGELOG]
+PR #8 - Permanent AI engineering rules and architecture/contract/decision/roadmap baselines; merged `b107d35`.
+
+[CHANGELOG]
+PR #9 - Branded Windows installer wizard; merged `08e3a39`.
+
+[CHANGELOG]
+PR #10 - Correct installed-vs-portable updater documentation and dashboard guidance; merged `06c64d6`.
+
+[CHANGELOG]
+PR #11 - Overlay recovery and editor usability corrections; merged `3402f91`.
+
+[CHANGELOG]
+PR #12 - v1.0.3 release version bump; merged `9fa2d66`.
+
+---
+
+# 4. Merged Implementation History
 
 ## Desktop application
 
-[DONE]
-PR #5 - Unified Windows desktop application.
+[CHANGELOG]
+PR #5 - Unified Windows desktop application, process supervision, automatic backend startup, AutoCoach lifecycle management, initial system tray and overlay foundation. Automated Windows packaging and frozen-server/AppData smoke coverage were added. Native tray and in-game overlay behavior were not established by CI.
 
-[DONE]
-Process supervision and lifecycle management.
-
-[DONE]
-Automatic Python backend startup.
-
-[DONE]
-AutoCoach process management.
-
-[DONE]
-System tray integration.
+[CHANGELOG]
+PR #11 - Tray message-loop thread, taskbar tool-window styling, recovery shortcuts and overlay editing recovery. Automated tests cover selected state/style behavior; physical Windows verification remains pending.
 
 ## Updates
 
-[DONE]
-PR #6 - One-click in-app Windows updates.
+[CHANGELOG]
+PR #6 - Implemented the installed-app tray updater: stable-release lookup, SHA-256 verification, installer handoff, silent upgrade and relaunch. Automated tests and packaging coverage exist; a real installed-app update with existing user data still requires manual verification.
 
-[DONE]
-GitHub stable-release checking.
+[CHANGELOG]
+PR #10 - Corrected README and dashboard guidance: installed desktop builds update through the tray; portable/source builds use Dashboard → Setup. Automatic startup/idle checks are not implemented.
 
-[DONE]
-Installer SHA-256 verification.
-
-[DONE]
-Silent upgrade and application restart.
-
-[DONE]
-Preservation of user configuration.
-
-[DONE]
-Automated Windows release workflow.
+[CHANGELOG]
+The Windows release workflow publishes versioned installers and SHA256SUMS.txt.
 
 ## Branding and overlay
 
-[DONE]
-PR #7 - Custom navy, gold and teal branding.
+[CHANGELOG]
+PR #7 - Custom navy, gold and teal application branding and the first persistent overlay editor. The PR's own validation note explicitly left actual League click-through and mouse interaction for a physical Windows game test; later user testing exposed usability gaps addressed by PR #11.
 
-[DONE]
-Application, installer, taskbar and tray icon.
+[CHANGELOG]
+PR #9 - Branded Inno Setup wizard artwork generated during the Windows build.
 
-[DONE]
-Installer wizard artwork using the shared LeagueHelper emblem and navy/gold/teal identity.
+[CHANGELOG]
+PR #11 - Explicit MOVE OVERLAY drag region, whole-window resize, per-card movement/scaling, visible Done action, opacity, layout presets, hide-when-idle and recovery shortcuts. Physical Windows/WebView2 verification is still outstanding.
 
-[DONE]
-Whole-overlay dragging.
+## Releases
 
-[DONE]
-Independent clock, coaching and objective card movement.
+[CHANGELOG]
+LeagueHelper v1.0.2 published with PR #7. Historical release; it contained the first overlay editor, whose physical Windows behavior was not fully verified.
 
-[DONE]
-Overlay resizing.
+[CHANGELOG]
+LeagueHelper v1.0.3 published with PR #10 updater guidance and PR #11 overlay recovery/usability work. Installer and SHA256SUMS.txt are available from:
+https://github.com/leaguebuilderguy/LeagueHelper/releases/tag/v1.0.3
 
-[DONE]
-Persistent positions and sizes.
-
-[DONE]
-Reset layout.
-
-[DONE]
-Temporary interactive editing mode.
-
-[DONE]
-Restoration of normal click-through behavior.
-
-## Release
-
-[DONE]
-LeagueHelper v1.0.2 published.
-
-[DONE]
-Windows installer generated.
-
-[DONE]
-User-side installation and initial verification checklist completed.
-
-Release:
-https://github.com/leaguebuilderguy/LeagueHelper/releases/tag/v1.0.2
+Release publication and successful packaging do not establish that the user's in-place upgrade or native overlay behavior has been manually verified.
 
 ---
 
@@ -390,7 +437,7 @@ https://github.com/leaguebuilderguy/LeagueHelper/releases/tag/v1.0.2
 
 The next major development phase is coaching intelligence.
 
-Do not reopen completed infrastructure without a demonstrated reason.
+Do not reopen implemented infrastructure without a demonstrated defect or meaningful benefit. Keep outstanding physical verification visible; do not confuse it with new feature development.
 
 Recommended immediate direction:
 
