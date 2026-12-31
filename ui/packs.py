@@ -450,7 +450,7 @@ def _entry_lines(category, entry):
         note = _text(entry.get('note'))
         if not name and not note:
             return []
-        return ['- vs ' + name + ': ' + note + _suffix(entry) if name else '- ' + note + _suffix(entry)]
+        return ['- ' + note + (' [vs ' + name + ']' if name else '') + _suffix(entry)]
     if category == 'itemNotes':
         name = _text(entry.get('name'))
         note = _text(entry.get('note'))
