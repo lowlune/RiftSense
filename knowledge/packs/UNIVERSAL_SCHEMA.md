@@ -1,0 +1,92 @@
+# Universal Champion Pack Contract
+
+## Runtime baseline
+
+The current runtime contract is `riftsense.pack.v2`, implemented by `ui/packs.py`.
+This document records the universal shape to preserve compatibility while RiftSense
+Advanced expands champion coverage.
+
+A pack is declarative JSON, never executable code. The loader selects by canonical
+champion name and normalized role, validates provenance, and renders the existing
+sections: `mechanics`, `derived`, `heuristics`, `statistics`, `itemNotes`,
+`counters`, `decisionRules`, and `abstentions`.
+
+## Universal dimensions
+
+- `champion`, `aliases`, and `roles`: champion identity and supported positions.
+- `patch`, `retrieved`, `review`, and `sources`: provenance.
+- `mechanics`: quoted facts only; `verified: true` requires a patch-scoped source.
+- `derived`: arithmetic and estimates; never verified.
+- `heuristics`: high-elo preferences and conditional play patterns; never verified.
+- `statistics`: sampled data with a sample label; never verified.
+- `itemNotes` and `counters`: source-backed notes with explicit verification.
+- `decisionRules`: actionable rule, preconditions, optional observed-state triggers,
+  source and verification flag.
+- `abstentions`: explicit missing-input gates that force an ABSTAIN response.
+- `extensions`: reserved metadata for future engine capabilities. The v2 runtime
+  does not interpret extension payloads; do not place live-critical rules there.
+
+## Future role-module shape
+
+The intended universal v3 direction is one champion identity with independently
+selectable role modules:
+
+```json
+{
+  "schema": "riftsense.pack.v3",
+  "champion": "Example",
+  "aliases": [],
+  "roles": ["jungle", "middle", "top"],
+  "patch": "verified patch",
+  "retrieved": "YYYY-MM-DD",
+  "roleModules": {
+    "jungle": {
+      "decisionRules": [],
+      "mechanics": [],
+      "abstentions": [],
+      "hooks": {}
+    },
+    "middle": {
+      "decisionRules": [],
+      "mechanics": [],
+      "abstentions": [],
+      "hooks": {}
+    },
+    "top": {
+      "decisionRules": [],
+      "mechanics": [],
+      "abstentions": [],
+      "hooks": {}
+    }
+  }
+}
+```
+
+This v3 shape is a design contract only, not yet accepted by the current loader.
+Do not label a v3 pack as runtime-compatible until `ui/packs.py`, its tests,
+the UI pack endpoint and the prompt renderer all implement role-module selection.
+
+Champion-specific hooks remain data contracts, not executable scripts. Examples:
+Sylas enemy-ultimate grading, Kindred mark evidence, Ezreal jungle clear-health
+and tempo notes, and Neeko disguise/clone and R/Flash decision gates.
+
+## Evidence classes
+
+1. **Verified Mechanics** - sourced, patch-scoped facts; never inferred from memory.
+2. **High-ELO Heuristics** - conditional strategic preferences, explicitly unverified.
+3. **Situational Calls** - recommendations requiring all listed preconditions.
+4. **Predictions** - uncertain estimates with evidence and confidence. Fog-of-war
+   predictions from CS/level/item deltas must never be presented as confirmed vision.
+
+## Mandatory abstention policy
+
+When a required input is unavailable, emit `ABSTAIN: <missing field>`. The
+Live Client Data API does not provide lane wave state, ward coverage, hidden
+positions, enemy cooldowns or whether an opponent was fooled by a disguise/clone.
+Never fabricate these values.
+
+## Current prototype
+
+`neeko-mid.json` is intentionally a v2-compatible runtime pack. Its tactical
+content is unverified until reviewed against the live patch; it makes no claim
+that the draft has been patch-validated.
