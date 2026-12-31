@@ -50,6 +50,17 @@ ROLE_ALIASES = {
     'utilities': 'support',
 }
 
+CANONICAL_CATEGORY_ALIASES = {
+    'Mechanics': 'mechanics',
+    'Decision_Rules': 'decisionRules',
+    'Heuristics': 'heuristics',
+    'Statistics': 'statistics',
+    'Derived_Maths': 'derived',
+    'Abstentions': 'abstentions',
+}
+
+CANONICAL_REQUIRED_CATEGORIES = tuple(CANONICAL_CATEGORY_ALIASES.keys())
+
 REQUIRED_FIELDS = {
     'mechanics': ('name', 'value', 'source'),
     'itemNotes': ('name', 'note', 'source'),
@@ -167,6 +178,30 @@ def validate_pack(pack):
         violations.append({'field': 'retrieved', 'message': 'retrieved date is required for verified claims'})
     if not isinstance(pack.get('roles'), list):
         violations.append({'field': 'roles', 'message': 'roles must be a list'})
+    authoring_schema = pack.get('authoringSchema')
+    if authoring_schema:
+        for canonical in CANONICAL_REQUIRED_CATEGORIES:
+            if canonical not in pack:
+                violations.append({'field': canonical,
+                                   'message': 'canonical category is required for %s' % authoring_schema})
+    for canonical, runtime_name in CANONICAL_CATEGORY_ALIASES.items():
+        if canonical in pack:
+            if not isinstance(pack.get(canonical), list):
+                violations.append({'field': canonical, 'message': 'canonical category must be a list'})
+            else:
+                pack[runtime_name] = pack[canonical]
+    patch_validation = pack.get('Patch_Validation')
+    if patch_validation is not None:
+        if not isinstance(patch_validation, list):
+            violations.append({'field': 'Patch_Validation', 'message': 'must be a list'})
+        else:
+            for index, record in enumerate(patch_validation):
+                if not isinstance(record, dict):
+                    violations.append({'field': 'Patch_Validation[%d]' % index,
+                                       'message': 'entry must be an object'})
+                elif not _nonempty(record.get('status')) or not _nonempty(record.get('scope')):
+                    violations.append({'field': 'Patch_Validation[%d]' % index,
+                                       'message': 'status and scope are required'})
     scoped = _nonempty(pack.get('patch')) and _nonempty(pack.get('retrieved'))
     for category, fields in REQUIRED_FIELDS.items():
         entries = pack.get(category)
