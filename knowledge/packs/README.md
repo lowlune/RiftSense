@@ -221,3 +221,7 @@ the same champion from overwriting one another. Keep rendered prompts <=1800
 characters; prioritize three action rules and three matchup/comp counters.
 Do not invent exact timers, level breakpoints, enemy cooldowns, lane states,
 vision or routes. Unvalidated strategy remains explicitly heuristic.
+
+## Research dossiers
+
+Use `knowledge/research/ROLE_RESEARCH_TEMPLATE.md` for repeatable champion-role research and evidence grading. The Neeko jungle deep dive is in `knowledge/research/NEEKO_JUNGLE_FIELD_NOTES.md`; only its compact, conditional subset is injected through the 1,800-character champion pack.

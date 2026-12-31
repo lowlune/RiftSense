@@ -46,16 +46,18 @@ COACH_FILE = os.path.join(ROOT, 'coach_latest.txt')
 COACH_META_FILE = os.path.join(ROOT, 'coach_latest.json')
 DEATH_FILE = os.path.join(ROOT, 'death_latest.txt')
 DEATH_META_FILE = os.path.join(ROOT, 'death_latest.json')
+ALERT_META_FILE = os.path.join(ROOT, 'alert_latest.json')
 EPOCH_FILE = os.path.join(ROOT, 'game_epoch.json')
 TOKEN_FILE = os.path.join(ROOT, 'dashboard_token.txt')
 DB_PATH = os.path.join(os.path.expanduser('~'), '.local', 'share', 'opencode', 'opencode.db')
 PORT = int(os.environ.get('LEAGUEHELPER_PORT', '7777'))
 STARTED_AT = time.time()
 
-ACTION_TTL = {'death': 60.0, 'objective': 60.0, 'coach': 90.0}
-ACTION_PRIORITY = {'death': 3, 'objective': 2, 'coach': 1}
+ACTION_TTL = {'death': 60.0, 'alert': 30.0, 'objective': 60.0, 'coach': 90.0}
+ACTION_PRIORITY = {'death': 3, 'alert': 2, 'objective': 2, 'coach': 1}
 ACTION_TEXT_MAX = 2000
 COACH_META_MAX_BYTES = 262144
+ALERT_META_MAX_BYTES = 65536
 DEATH_MATCH_WINDOW = 5.0
 HOST_ALLOWLIST = ('127.0.0.1', 'localhost', '::1')
 JSON_CONTENT_TYPE_RE = re.compile(r'^application/json\s*(;|$)', re.IGNORECASE)
@@ -1667,6 +1669,58 @@ def build_coach(now=None, path=None, text_path=None, current_session=None,
     }
 
 
+
+ALERT_PHASE_WEIGHTS = {
+    # Early combines Beacon early_laning + mid_laning category weights.
+    'early': {'macro': 0.75, 'objectives': 1.0, 'reset_timing': 1.25,
+              'trading': 1.5, 'wave_management': 1.75},
+    'mid': {'macro': 2.0, 'objectives': 2.0, 'reset_timing': 1.0,
+            'trading': 0.5, 'wave_management': 0.5},
+    'late': {'macro': 2.0, 'objectives': 2.0, 'reset_timing': 1.5,
+             'trading': 0.1, 'wave_management': 0.5},
+}
+
+
+def alert_phase(game_time):
+    value = _num(game_time)
+    if value is None:
+        return 'early'
+    if value >= 1500:
+        return 'late'
+    if value >= 840:
+        return 'mid'
+    return 'early'
+
+
+def alert_phase_weighted_priority(base_priority, category, game_time):
+    base = _num(base_priority)
+    if base is None or base < 0:
+        return None
+    phase = alert_phase(game_time)
+    weight = ALERT_PHASE_WEIGHTS[phase].get(category, 1.0)
+    return round(base * weight, 2)
+
+
+def alert_detector_on_cooldown(history, detector, now, cooldown=300.0, limit=20):
+    """Beacon-compatible 20-entry detector history / 300s repeat gate."""
+    if not isinstance(detector, str) or not detector:
+        return False
+    try:
+        current = float(now)
+    except (TypeError, ValueError):
+        return False
+    maximum = max(0, int(limit))
+    entries = list(history or [])[-maximum:] if maximum else []
+    for entry in entries:
+        if not isinstance(entry, dict) or entry.get('detector') != detector:
+            continue
+        fired = _num(entry.get('firedAtSec'))
+        if fired is not None and 0 <= current - fired < float(cooldown):
+            return True
+    return False
+
+
+
 def _action_text(text, limit=ACTION_TEXT_MAX):
     if not isinstance(text, str):
         return ''
@@ -1682,6 +1736,66 @@ def _current_session():
     if isinstance(session, str) and session:
         return session
     return None
+
+
+
+def _read_alert_envelope(path=None, now=None):
+    path = ALERT_META_FILE if path is None else path
+    now = time.time() if now is None else now
+    result = {
+        'ok': False, 'fileStatus': 'missing', 'age': None, 'text': '',
+        'status': None, 'sessionId': None, 'observedGameTime': None,
+        'observedAtEpoch': None, 'detector': None, 'category': None,
+        'basePriority': None, 'phase': None, 'error': None,
+    }
+    try:
+        st = os.stat(path)
+    except OSError:
+        return result
+    result['age'] = max(0.0, now - st.st_mtime)
+    if st.st_size <= 0 or st.st_size > ALERT_META_MAX_BYTES:
+        result['fileStatus'] = 'error'
+        return result
+    try:
+        with open(path, 'r', encoding='utf-8-sig', errors='replace') as handle:
+            obj = json.load(handle)
+    except (OSError, ValueError):
+        result['fileStatus'] = 'error'
+        return result
+    if (not isinstance(obj, dict) or obj.get('schema') != 'leaguehelper.v1'
+            or obj.get('kind') != 'alert'):
+        result['fileStatus'] = 'invalid'
+        return result
+    session = obj.get('session') if isinstance(obj.get('session'), str) else None
+    session_id = obj.get('sessionId') if isinstance(obj.get('sessionId'), str) else None
+    if session and session_id and session != session_id:
+        result['fileStatus'] = 'invalid'
+        return result
+    session = session or session_id
+    status = obj.get('status')
+    text = obj.get('text') if isinstance(obj.get('text'), str) else ''
+    detector = obj.get('detector') if isinstance(obj.get('detector'), str) else None
+    category = obj.get('category') if isinstance(obj.get('category'), str) else None
+    base_priority = _num(obj.get('basePriority'))
+    observed_game_time = _num(obj.get('observedGameTime'))
+    if (status != 'ok' or not session or not text.strip() or not detector
+            or category not in ('macro', 'objectives', 'reset_timing', 'trading', 'wave_management')
+            or base_priority is None or base_priority <= 0 or observed_game_time is None):
+        result['fileStatus'] = 'invalid'
+        return result
+    completed = _parse_iso_epoch(obj.get('completedAt'))
+    observed_at = _parse_iso_epoch(obj.get('observedAt')) or completed
+    if observed_at is None:
+        observed_at = now - result['age']
+    result.update({
+        'ok': True, 'fileStatus': 'ok', 'status': status,
+        'text': text.strip()[:ACTION_TEXT_MAX], 'sessionId': session,
+        'observedGameTime': observed_game_time, 'observedAtEpoch': observed_at,
+        'detector': detector, 'category': category, 'basePriority': base_priority,
+        'phase': obj.get('phase') if isinstance(obj.get('phase'), str) else alert_phase(observed_game_time),
+        'error': _death_text(obj.get('error'), 500),
+    })
+    return result
 
 
 def _death_action(now, session_id):
@@ -1710,6 +1824,38 @@ def _death_action(now, session_id):
     return {'kind': 'death', 'text': text, 'observedAt': observed,
             'sessionId': report.get('sessionId') or session_id,
             'source': 'death', 'pending': pending}
+
+
+
+def _alert_action(now, session_id):
+    if not isinstance(session_id, str) or not session_id:
+        return None
+    alert = _read_alert_envelope(now=now)
+    if not alert.get('ok') or alert.get('status') != 'ok':
+        return None
+    if alert.get('sessionId') != session_id:
+        return None
+    ttl = ACTION_TTL['alert']
+    age = alert.get('age')
+    if age is None or age > ttl:
+        return None
+    live_game_time = lcu_game_time()
+    observed_game_time = alert.get('observedGameTime')
+    if live_game_time is not None and observed_game_time is not None:
+        source_age = float(live_game_time) - float(observed_game_time)
+        if source_age < -5.0 or source_age > ttl:
+            return None
+    observed = alert.get('observedAtEpoch')
+    if observed is None:
+        observed = now - age
+    score = alert_phase_weighted_priority(
+        alert.get('basePriority'), alert.get('category'), observed_game_time)
+    return {
+        'kind': 'alert', 'text': _action_text(alert.get('text')),
+        'observedAt': observed, 'sessionId': alert.get('sessionId'),
+        'source': 'alert', 'detector': alert.get('detector'),
+        'phase': alert.get('phase'), 'detectorPriorityScore': score,
+    }
 
 
 def _coach_action(now, session_id):
@@ -1782,6 +1928,9 @@ def select_action(candidates, now=None):
             'expiresAt': expires_at,
             'source': item.get('source') or kind,
         })
+        for extra_key in ('detector', 'phase', 'detectorPriorityScore'):
+            if extra_key in item:
+                eligible[-1][extra_key] = item[extra_key]
     if not eligible:
         return None, expired
     eligible.sort(key=lambda action: (-action['priority'], action['ageSec'], action['kind']))
@@ -1793,7 +1942,7 @@ def build_action(now=None, session_id=_UNSET):
     if session_id is _UNSET:
         session_id = _current_session()
     candidates = []
-    for source in (_death_action, _coach_action, _objective_action):
+    for source in (_death_action, _alert_action, _coach_action, _objective_action):
         try:
             item = source(now, session_id)
         except Exception:

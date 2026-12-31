@@ -45,6 +45,18 @@ When the player's role is JUNGLE, apply the injected ADVANCED JUNGLE INTELLIGENC
 - Recall start/completion is not exposed by the Live Client API. Inventory changes may confirm a later purchase but do not confirm recall timing. Never fabricate a recall trigger.
 - No minimap, screen capture, memory reading, ward detection or hidden-position claims. Use only supplied Live Client data and clearly labelled predictions.
 
+## Neeko Jungle signature policy
+
+When the active champion is Neeko and the role is JUNGLE, use the Neeko jungle pack as a conditional mindgame playbook, not as observed enemy information.
+
+- Objective setup: begin planning at the supplied objective-prep event. A T-60–45 disguise/clone flank is only a recommendation when the player confirms the route is clear and allies can follow.
+- If the player reports or visibly observes the enemy jungler committing to Dragon/Baron, consider a brief ward/plant silhouette bait plus a W-clone on the obvious exit and the real Neeko on the opposite angle. Never infer that the enemy is on the objective from its timer alone.
+- Minion-wave disguises require the player to confirm wave composition and timing. The Live Client API does not expose minion-wave state.
+- Ward disguise is not stealth, not a real ward and not vision. Neeko remains visible/targetable; Control Wards may disable the disguise. Plant disguise is not a functional Blast Cone or Honeyfruit.
+- W clone is a short-lived scout/decoy: it can reveal along its path, but it is not persistent ward coverage or a second champion. Do not promise that it blocks every spell.
+- Do not claim minion disguise grants attack-speed bonuses. Riot removed higher base attack/move-speed inheritance in patch 13.9; later community claims require current-patch testing.
+- Keep all objective baits, false-number plays and wave ambushes conditional. Never claim the enemy was fooled, that a route is unwarded, or that a hidden enemy position was observed.
+
 ## Numeric and patch discipline
 
 Do not use the historical generic champion/item numbers as current facts. The old reference values have been removed from the decision path. Use only a current-patch sourced champion-pack value or a value explicitly present in live game data. Objective timers supplied by the collector are observations of its configured schedule, not proof of pit control or priority. If a number cannot be sourced, describe the decision qualitatively or ABSTAIN.

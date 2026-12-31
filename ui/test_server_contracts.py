@@ -30,22 +30,26 @@ class ActionStreamTests(unittest.TestCase):
         return {'kind': kind, 'text': '%s action' % kind, 'observedAt': self.NOW - age,
                 'sessionId': session, 'source': kind}
 
-    def test_priority_death_then_objective_then_coach(self):
+    def test_priority_death_then_alert_objective_then_coach(self):
         action, expired = server.select_action(
             [self._candidate('coach', 5), self._candidate('objective', 5),
-             self._candidate('death', 5)], now=self.NOW)
+             self._candidate('alert', 5), self._candidate('death', 5)], now=self.NOW)
         self.assertFalse(expired)
         self.assertEqual(action['kind'], 'death')
         self.assertEqual(action['priority'], 3)
         action, _ = server.select_action(
-            [self._candidate('coach', 5), self._candidate('objective', 5)], now=self.NOW)
-        self.assertEqual(action['kind'], 'objective')
+            [self._candidate('coach', 5), self._candidate('objective', 5),
+             self._candidate('alert', 5)], now=self.NOW)
+        self.assertIn(action['kind'], ('alert', 'objective'))
         self.assertEqual(action['priority'], 2)
         action, _ = server.select_action([self._candidate('coach', 5)], now=self.NOW)
         self.assertEqual(action['kind'], 'coach')
         self.assertEqual(action['priority'], 1)
 
     def test_ttl_expiry_per_kind(self):
+        action, expired = server.select_action([self._candidate('alert', 31)], now=self.NOW)
+        self.assertIsNone(action)
+        self.assertTrue(expired)
         action, expired = server.select_action([self._candidate('death', 61)], now=self.NOW)
         self.assertIsNone(action)
         self.assertTrue(expired)
@@ -107,6 +111,109 @@ class ActionStreamTests(unittest.TestCase):
             result = server.build_action(now=self.NOW, session_id='ses')
         self.assertIsNone(result['action'])
         self.assertEqual(result['status'], 'expired')
+
+
+
+class AlertEnvelopeTests(unittest.TestCase):
+    NOW = 1_700_000_000.0
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.path = os.path.join(self.tmp.name, 'alert_latest.json')
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _envelope(self, **overrides):
+        obj = {
+            'schema': 'leaguehelper.v1', 'kind': 'alert', 'status': 'ok',
+            'session': 'ses-1', 'sessionId': 'ses-1', 'seq': 4,
+            'observedGameTime': 900.0,
+            'completedAt': datetime.fromtimestamp(self.NOW, timezone.utc).isoformat(),
+            'text': '[DERIVED] Baron spawns in 30s.',
+            'detector': 'baron_spawn', 'category': 'objectives',
+            'basePriority': 88, 'phase': 'Mid', 'phaseMultiplier': 2.0,
+            'priorityScore': 176.0,
+        }
+        obj.update(overrides)
+        return obj
+
+    def _write(self, obj, mtime=None):
+        with open(self.path, 'w', encoding='utf-8') as handle:
+            json.dump(obj, handle)
+        if mtime is not None:
+            os.utime(self.path, (mtime, mtime))
+
+    def test_valid_alert_envelope_and_action(self):
+        self._write(self._envelope(), mtime=self.NOW)
+        parsed = server._read_alert_envelope(path=self.path, now=self.NOW)
+        self.assertTrue(parsed['ok'])
+        self.assertEqual(parsed['sessionId'], 'ses-1')
+        self.assertEqual(parsed['detector'], 'baron_spawn')
+        with mock.patch.object(server, 'ALERT_META_FILE', self.path), \
+                mock.patch.object(server, 'lcu_game_time', return_value=900.0):
+            action = server._alert_action(self.NOW, 'ses-1')
+        self.assertEqual(action['kind'], 'alert')
+        self.assertEqual(action['detectorPriorityScore'], 176.0)
+
+    def test_alert_rejects_bad_schema_kind_or_status(self):
+        for changes in ({'schema': 'wrong'}, {'kind': 'coach'}, {'status': 'idle'}):
+            obj = self._envelope(**changes)
+            self._write(obj, mtime=self.NOW)
+            parsed = server._read_alert_envelope(path=self.path, now=self.NOW)
+            self.assertFalse(parsed['ok'])
+
+    def test_alert_rejects_session_mismatch_and_session_field_disagreement(self):
+        self._write(self._envelope(session='old', sessionId='old'), mtime=self.NOW)
+        parsed = server._read_alert_envelope(path=self.path, now=self.NOW)
+        self.assertTrue(parsed['ok'])
+        with mock.patch.object(server, 'ALERT_META_FILE', self.path):
+            self.assertIsNone(server._alert_action(self.NOW, 'ses-1'))
+        self._write(self._envelope(sessionId='other'), mtime=self.NOW)
+        parsed = server._read_alert_envelope(path=self.path, now=self.NOW)
+        self.assertFalse(parsed['ok'])
+
+    def test_alert_rejects_stale_file_and_stale_game_time(self):
+        self._write(self._envelope(), mtime=self.NOW - 31)
+        parsed = server._read_alert_envelope(path=self.path, now=self.NOW)
+        self.assertTrue(parsed['ok'])
+        with mock.patch.object(server, 'ALERT_META_FILE', self.path):
+            self.assertIsNone(server._alert_action(self.NOW, 'ses-1'))
+        self._write(self._envelope(), mtime=self.NOW)
+        with mock.patch.object(server, 'ALERT_META_FILE', self.path), \
+                mock.patch.object(server, 'lcu_game_time', return_value=931.0):
+            self.assertIsNone(server._alert_action(self.NOW, 'ses-1'))
+
+
+class AlertPolicyTests(unittest.TestCase):
+    def test_phase_weighted_priority_matches_beacon_categories(self):
+        self.assertEqual(server.alert_phase(839.99), 'early')
+        self.assertEqual(server.alert_phase(840), 'mid')
+        self.assertEqual(server.alert_phase(1499.99), 'mid')
+        self.assertEqual(server.alert_phase(1500), 'late')
+        self.assertEqual(server.alert_phase_weighted_priority(90, 'macro', 839), 67.5)
+        self.assertEqual(server.alert_phase_weighted_priority(90, 'macro', 840), 180.0)
+        self.assertEqual(server.alert_phase_weighted_priority(72, 'trading', 1500), 7.2)
+        self.assertEqual(server.alert_phase_weighted_priority(45, 'wave_management', 600), 78.75)
+
+    def test_powershell_runtime_keeps_the_same_history_contract(self):
+        path = os.path.join(server.ROOT, 'AutoCoach.ps1')
+        with open(path, 'r', encoding='utf-8-sig') as handle:
+            source = handle.read()
+        self.assertIn('$script:AlertHistoryLimit = 20', source)
+        self.assertIn('$script:AlertCooldownSeconds = 300.0', source)
+        self.assertIn('function Select-LocalAlert', source)
+        self.assertIn('Get-LocalAlertCandidates -Data $d', source)
+
+    def test_300_second_per_detector_cooldown_and_20_entry_window(self):
+        history = [{'detector': 'teamfight_burst', 'firedAtSec': 100.0}]
+        self.assertTrue(server.alert_detector_on_cooldown(history, 'teamfight_burst', 399.9))
+        self.assertFalse(server.alert_detector_on_cooldown(history, 'teamfight_burst', 400.0))
+        self.assertFalse(server.alert_detector_on_cooldown(history, 'dragon_spawn', 150.0))
+        padded = [{'detector': 'teamfight_burst', 'firedAtSec': 100.0}] + [
+            {'detector': 'other-%d' % i, 'firedAtSec': 101.0 + i} for i in range(20)
+        ]
+        self.assertFalse(server.alert_detector_on_cooldown(padded, 'teamfight_burst', 150.0))
 
 
 class DeathReportTests(unittest.TestCase):

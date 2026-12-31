@@ -23,6 +23,17 @@ class CuratedRoleExploitTests(unittest.TestCase):
             for _, bullet in record["entries"]:
                 self.assertLessEqual(len(build_matchup_packs.words(bullet)), 12, pack_id)
 
+    def test_neeko_runtime_sections_are_compiled_and_unverified(self):
+        record = self.source["packs"]["neeko_jungle"]
+        path = os.path.join(build_matchup_packs.PACK_DIR, "neeko_jungle.json")
+        with open(path, "r", encoding="utf-8") as handle:
+            pack = json.load(handle)
+        for category, entries in record["runtimeSections"].items():
+            self.assertEqual(pack[category], entries, category)
+            self.assertTrue(all(entry.get("verified") is False for entry in entries), category)
+        self.assertIn("T-60", " ".join(entry["rule"] for entry in pack["Decision_Rules"]))
+        self.assertTrue(pack["review"]["scope"].startswith("Specialist"))
+
     def test_compiled_packs_match_curated_source(self):
         for pack_id, record in self.source["packs"].items():
             path = os.path.join(build_matchup_packs.PACK_DIR, pack_id + ".json")

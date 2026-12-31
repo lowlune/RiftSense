@@ -39,6 +39,7 @@ $script:deathOut = Join-Path $env:TEMP ("lol_autocoach_" + $script:RunId + "_dea
 $script:deathErr = Join-Path $env:TEMP ("lol_autocoach_" + $script:RunId + "_death.err")
 $script:coachFile = Join-Path $script:dir 'coach_latest.txt'
 $script:coachMeta = Join-Path $script:dir 'coach_latest.json'
+$script:alertMeta = Join-Path $script:dir 'alert_latest.json'
 $script:deathFile = Join-Path $script:dir 'death_latest.txt'
 $script:deathMeta = Join-Path $script:dir 'death_latest.json'
 $script:apiBase = ($TimelineUrl -replace '/api/events/?$', '')
@@ -118,6 +119,11 @@ $script:tickRequestId = ''
 $script:deathRequestId = ''
 $script:lastItemSignature = ''
 $script:lastObjectiveKey = ''
+$script:alertHistory = New-Object 'System.Collections.Generic.List[object]'
+$script:AlertHistoryLimit = 20
+$script:AlertCooldownSeconds = 300.0
+$script:lastAlertLevel = 0
+$script:seenEnemyItemKeys = @{}
 $script:forceTick = $false
 $script:budgetExhausted = $false
 $script:nextUpdateCheckSec = 0.0
@@ -506,6 +512,243 @@ function Get-NextObjective {
         }
     }
     return $best
+}
+
+
+function Get-AlertPhaseProfile {
+    param([double]$GameTime, [string]$Category)
+    $phase = 'Early'
+    if ($GameTime -ge 1500) { $phase = 'Late' }
+    elseif ($GameTime -ge 840) { $phase = 'Mid' }
+    $weight = 1.0
+    switch ($phase) {
+        'Early' {
+            # Mean of Beacon's early_laning and mid_laning weights, combined
+            # to match LeagueHelper's requested single <14:00 early phase.
+            switch ($Category) {
+                'macro' { $weight = 0.75 }
+                'objectives' { $weight = 1.0 }
+                'reset_timing' { $weight = 1.25 }
+                'trading' { $weight = 1.5 }
+                'wave_management' { $weight = 1.75 }
+            }
+        }
+        'Mid' {
+            switch ($Category) {
+                'macro' { $weight = 2.0 }
+                'objectives' { $weight = 2.0 }
+                'reset_timing' { $weight = 1.0 }
+                'trading' { $weight = 0.5 }
+                'wave_management' { $weight = 0.5 }
+            }
+        }
+        'Late' {
+            switch ($Category) {
+                'macro' { $weight = 2.0 }
+                'objectives' { $weight = 2.0 }
+                'reset_timing' { $weight = 1.5 }
+                'trading' { $weight = 0.1 }
+                'wave_management' { $weight = 0.5 }
+            }
+        }
+    }
+    return [pscustomobject]@{ Phase = $phase; Weight = $weight }
+}
+
+function Test-AlertPlayerName {
+    param($Player, [string]$Name)
+    if (-not $Player -or -not $Name) { return $false }
+    foreach ($candidate in @((Get-PlayerLabel $Player), "$($Player.riotIdGameName)", "$($Player.summonerName)")) {
+        if ($candidate -and ($candidate -ieq $Name)) { return $true }
+    }
+    return $false
+}
+
+function Get-AlertItemIdentity {
+    param($Player, $Item)
+    $itemId = 0
+    try { $itemId = [int]$Item.itemID } catch { $itemId = 0 }
+    if ($itemId -le 0) { return '' }
+    $label = Get-PlayerLabel $Player
+    if (-not $label) { $label = "$($Player.championName)|$($Player.team)" }
+    return ("{0}|{1}|{2}" -f "$($Player.team)", $label, $itemId)
+}
+
+function Get-LocalAlertCandidates {
+    param($Data, $ActivePlayer, $Me, [double]$GameTime, $NextObjective)
+    $candidates = New-Object 'System.Collections.Generic.List[object]'
+    $myTeam = ''
+    if ($Me) { $myTeam = "$($Me.team)" }
+    if (-not $myTeam) { $myTeam = "$($ActivePlayer.team)" }
+
+    # Teamfight burst: only actual ChampionKill events from the current 10s window.
+    $recentKills = @()
+    if ($Data.events -and $Data.events.Events) {
+        foreach ($event in $Data.events.Events) {
+            if ("$($event.EventName)" -ne 'ChampionKill') { continue }
+            try { $eventTime = [double]$event.EventTime } catch { continue }
+            if (($eventTime -le $GameTime) -and (($GameTime - $eventTime) -le 10.0)) {
+                $recentKills += $event
+            }
+        }
+    }
+    if ($recentKills.Count -ge 3) {
+        $ourKills = 0
+        foreach ($event in $recentKills) {
+            foreach ($player in $Data.allPlayers) {
+                if (Test-AlertPlayerName -Player $player -Name "$($event.KillerName)") {
+                    if ($myTeam -and ("$($player.team)" -eq $myTeam)) { $ourKills++ }
+                    break
+                }
+            }
+        }
+        $killWord = 'kills'
+        if ($recentKills.Count -eq 1) { $killWord = 'kill' }
+        $candidates.Add([pscustomobject]@{
+            Detector = 'teamfight_burst'; BasePriority = 90; Category = 'macro'
+            Text = ("[DERIVED] {0} champion {1} in 10s ({2} ours) - check objective conversion now." -f $recentKills.Count, $killWord, $ourKills)
+        })
+    }
+
+    # Objective spawn window is derived from the existing objective model.
+    if ($NextObjective -and ([double]$NextObjective.SecondsLeft -ge 0) -and ([double]$NextObjective.SecondsLeft -le 45)) {
+        if ("$($NextObjective.Kind)" -eq 'baron') {
+            $candidates.Add([pscustomobject]@{
+                Detector = 'baron_spawn'; BasePriority = 88; Category = 'objectives'
+                Text = ("[DERIVED] Baron spawns in {0}s - objective window is opening." -f [int][math]::Ceiling($NextObjective.SecondsLeft))
+            })
+        } elseif (("$($NextObjective.Kind)" -eq 'dragon') -or ("$($NextObjective.Kind)" -eq 'elder')) {
+            $objectiveName = "$($NextObjective.Label)"
+            $candidates.Add([pscustomobject]@{
+                Detector = 'dragon_spawn'; BasePriority = 82; Category = 'objectives'
+                Text = ("[DERIVED] {0} spawns in {1}s - objective window is opening." -f $objectiveName, [int][math]::Ceiling($NextObjective.SecondsLeft))
+            })
+        }
+    }
+
+    # Current unspent gold is directly exposed by activePlayer.
+    $gold = $null
+    if ($ActivePlayer -and ($null -ne $ActivePlayer.currentGold)) {
+        try { $gold = [int][math]::Floor([double]$ActivePlayer.currentGold) } catch { $gold = $null }
+    }
+    if ($null -ne $gold) {
+        if ($gold -ge 2500) {
+            $candidates.Add([pscustomobject]@{
+                Detector = 'unspent_gold'; BasePriority = 75; Category = 'reset_timing'
+                Text = ("[DERIVED] {0}g unspent - recall window for a major buy." -f $gold)
+            })
+        } elseif ($gold -ge 1300) {
+            $candidates.Add([pscustomobject]@{
+                Detector = 'unspent_gold'; BasePriority = 75; Category = 'reset_timing'
+                Text = ("[DERIVED] {0}g unspent - recall window for a component buy." -f $gold)
+            })
+        }
+    }
+
+    # Level alert fires only on an observed transition, never on first attachment.
+    $level = $null
+    if ($Me -and ($null -ne $Me.level)) { try { $level = [int]$Me.level } catch { } }
+    if (($null -eq $level) -and $ActivePlayer -and ($null -ne $ActivePlayer.level)) {
+        try { $level = [int]$ActivePlayer.level } catch { }
+    }
+    $keyLevels = @(2, 3, 6, 9, 11, 16)
+    if (($null -ne $level) -and ($level -gt [int]$script:lastAlertLevel) -and ($keyLevels -contains [int]$level)) {
+        $candidates.Add([pscustomobject]@{
+            Detector = 'level_spike'; BasePriority = 72; Category = 'trading'
+            Text = ("[DERIVED] Level {0} reached - your level-spike timing is live." -f $level)
+        })
+    }
+    if ($null -ne $level) { $script:lastAlertLevel = [int]$level }
+
+    # Find the direct role opponent only when both teams and positions are observed.
+    $opponent = $null
+    if ($Me -and $script:myPosition) {
+        foreach ($player in $Data.allPlayers) {
+            if (($player.position -ieq $script:myPosition) -and $myTeam -and ("$($player.team)" -ne $myTeam)) {
+                $opponent = $player
+                break
+            }
+        }
+    }
+
+    # Enemy item completions: new scoreboard inventory entries with an observed price.
+    foreach ($player in $Data.allPlayers) {
+        if (-not $myTeam -or ("$($player.team)" -eq $myTeam) -or -not $player.items) { continue }
+        foreach ($item in $player.items) {
+            $identity = Get-AlertItemIdentity -Player $player -Item $item
+            if (-not $identity -or $script:seenEnemyItemKeys.ContainsKey($identity)) { continue }
+            $script:seenEnemyItemKeys[$identity] = $true
+            $price = $null
+            if ($null -ne $item.price) { try { $price = [double]$item.price } catch { } }
+            elseif ($null -ne $item.totalGold) { try { $price = [double]$item.totalGold } catch { } }
+            if (($null -ne $price) -and ($price -ge 2500)) {
+                $itemName = "$($item.displayName)"
+                if (-not $itemName) { $itemName = "item $($item.itemID)" }
+                $enemyName = "$($player.championName)"
+                $candidates.Add([pscustomobject]@{
+                    Detector = 'enemy_item_completed'; BasePriority = 70; Category = 'trading'
+                    Text = ("[DERIVED] {0} completed {1} (at least 2,500g)." -f $enemyName, $itemName)
+                })
+            }
+        }
+    }
+
+    # Direct role-opponent death is event-based; self-death remains New-DeathRecord's job.
+    if ($opponent -and $Data.events -and $Data.events.Events) {
+        foreach ($event in $Data.events.Events) {
+            if ("$($event.EventName)" -ne 'ChampionKill') { continue }
+            $victim = "$($event.VictimName)"
+            if ((Test-AlertPlayerName -Player $opponent -Name $victim) -and (-not (Test-IsVictimMe $victim))) {
+                $clock = Format-GameClock ([double]$event.EventTime)
+                $candidates.Add([pscustomobject]@{
+                    Detector = 'role_opponent_died'; BasePriority = 70; Category = 'macro'
+                    Text = ("[DERIVED] Direct role opponent {0} died at {1}." -f $opponent.championName, $clock)
+                })
+                break
+            }
+        }
+    }
+
+    # CS comparison requires a confirmed direct role opponent and observed scoreboard values.
+    if ($opponent -and ($GameTime -ge 120) -and $Me.scores -and $opponent.scores) {
+        $myCs = $null
+        $enemyCs = $null
+        try { $myCs = [int]$Me.scores.creepScore; $enemyCs = [int]$opponent.scores.creepScore } catch { }
+        if (($null -ne $myCs) -and ($null -ne $enemyCs) -and (($enemyCs - $myCs) -ge 3)) {
+            $candidates.Add([pscustomobject]@{
+                Detector = 'cs_behind_opponent'; BasePriority = 45; Category = 'wave_management'
+                Text = ("[DERIVED] CS {0} vs {1} ({2}) - you are {3} behind your direct opponent." -f $myCs, $enemyCs, $opponent.championName, ($enemyCs - $myCs))
+            })
+        }
+    }
+
+    return ,($candidates.ToArray())
+}
+
+function Select-LocalAlert {
+    param($Candidates, [double]$GameTime)
+    $now = Get-ElapsedSeconds
+    $eligible = @()
+    foreach ($candidate in $Candidates) {
+        $cooling = $false
+        foreach ($entry in $script:alertHistory) {
+            if (($entry.Detector -eq $candidate.Detector) -and (($now - [double]$entry.FiredAtSec) -lt $script:AlertCooldownSeconds)) {
+                $cooling = $true
+                break
+            }
+        }
+        if ($cooling) { continue }
+        $profile = Get-AlertPhaseProfile -GameTime $GameTime -Category $candidate.Category
+        $candidate | Add-Member -NotePropertyName Phase -NotePropertyValue $profile.Phase -Force
+        $candidate | Add-Member -NotePropertyName PhaseMultiplier -NotePropertyValue $profile.Weight -Force
+        $candidate | Add-Member -NotePropertyName PriorityScore -NotePropertyValue ([math]::Round(([double]$candidate.BasePriority * [double]$profile.Weight), 2)) -Force
+        $eligible += $candidate
+    }
+    if ($eligible.Count -eq 0) { return $null }
+    $winner = $eligible | Sort-Object -Property @{ Expression = 'PriorityScore'; Descending = $true }, @{ Expression = 'BasePriority'; Descending = $true }, @{ Expression = 'Detector'; Descending = $false } | Select-Object -First 1
+    $script:alertHistory.Add([pscustomobject]@{ Detector = $winner.Detector; FiredAtSec = $now; GameTime = $GameTime })
+    while ($script:alertHistory.Count -gt $script:AlertHistoryLimit) { $script:alertHistory.RemoveAt(0) }
+    return $winner
 }
 
 function Test-SamePlayer {
@@ -911,9 +1154,35 @@ function Start-Session {
     $script:deathRequestId = ''
     $script:lastItemSignature = ''
     $script:lastObjectiveKey = ''
+    $script:alertHistory = New-Object 'System.Collections.Generic.List[object]'
+    $script:lastAlertLevel = 0
+    $script:seenEnemyItemKeys = @{}
     $script:forceTick = $false
     $script:budgetExhausted = $false
     $script:lastGoodPollAtSec = Get-ElapsedSeconds
+    $myTeamForAlerts = ''
+    foreach ($player in $Data.allPlayers) {
+        if (Test-SamePlayer $player $Data.activePlayer) {
+            $myTeamForAlerts = "$($player.team)"
+            if ($null -ne $player.level) { try { $script:lastAlertLevel = [int]$player.level } catch { } }
+            break
+        }
+    }
+    if (($script:lastAlertLevel -le 0) -and $Data.activePlayer -and ($null -ne $Data.activePlayer.level)) {
+        try { $script:lastAlertLevel = [int]$Data.activePlayer.level } catch { }
+    }
+    if (-not $myTeamForAlerts -and $Data.activePlayer -and $Data.activePlayer.team) {
+        $myTeamForAlerts = "$($Data.activePlayer.team)"
+    }
+    if ($myTeamForAlerts) {
+        foreach ($player in $Data.allPlayers) {
+            if ("$($player.team)" -eq $myTeamForAlerts -or -not $player.items) { continue }
+            foreach ($item in $player.items) {
+                $identity = Get-AlertItemIdentity -Player $player -Item $item
+                if ($identity) { $script:seenEnemyItemKeys[$identity] = $true }
+            }
+        }
+    }
     if ($Data.events -and $Data.events.Events) {
         foreach ($e in $Data.events.Events) {
             Add-GameEvent -Event $e
@@ -927,6 +1196,7 @@ function Start-Session {
     }
     Publish-Record -JsonPath $script:coachMeta -TextPath $script:coachFile -Kind 'coach' -Status 'starting' -Text '' -ErrorText '' -ObservedGameTime $g.gameTime -Seq 0
     Publish-Record -JsonPath $script:deathMeta -TextPath $script:deathFile -Kind 'death' -Status 'idle' -Text '' -ErrorText '' -ObservedGameTime $g.gameTime -Seq 0
+    Publish-Record -JsonPath $script:alertMeta -Kind 'alert' -Status 'idle' -Text '' -ErrorText '' -ObservedGameTime $g.gameTime -Seq 0
     Send-Coverage -Action 'start' -Reason $Reason
     $null = Send-GameStart
 }
@@ -946,6 +1216,10 @@ function Close-Session {
     $script:coverageOpen = $false
     Publish-Record -JsonPath $script:coachMeta -TextPath $script:coachFile -Kind 'coach' -Status 'no_game' -Text 'OUT OF GAME' -ErrorText '' -ObservedGameTime $null -Seq $script:seq
     Publish-Record -JsonPath $script:deathMeta -TextPath $script:deathFile -Kind 'death' -Status 'no_game' -Text '' -ErrorText '' -ObservedGameTime $null -Seq $script:seq
+    Publish-Record -JsonPath $script:alertMeta -Kind 'alert' -Status 'no_game' -Text '' -ErrorText '' -ObservedGameTime $null -Seq $script:seq
+    $script:alertHistory = New-Object 'System.Collections.Generic.List[object]'
+    $script:lastAlertLevel = 0
+    $script:seenEnemyItemKeys = @{}
 }
 
 function New-DeathRecord {
@@ -1569,6 +1843,21 @@ try {
             $script:lastObjectiveKey = $nextObj.Key
             $null = Send-TimelineEvent -Kind 'objective' -Label $nextObj.Label -Data @{ secondsLeft = [int]$nextObj.SecondsLeft; kind = $nextObj.Kind; soul = $nextObj.Soul }
             $script:forceTick = $true
+        }
+
+        # Local Beacon-style detectors are free: they never request an inference slot
+        # and do not touch the existing forceTick / Gemini worker scheduling.
+        $localCandidates = Get-LocalAlertCandidates -Data $d -ActivePlayer $ap -Me $me -GameTime $gt -NextObjective $nextObj
+        $localAlert = Select-LocalAlert -Candidates $localCandidates -GameTime $gt
+        if ($localAlert) {
+            Publish-Record -JsonPath $script:alertMeta -Kind 'alert' -Status 'ok' -Text $localAlert.Text -ErrorText '' -ObservedGameTime $gt -Seq $script:seq -Extra @{
+                detector = $localAlert.Detector
+                category = $localAlert.Category
+                basePriority = [double]$localAlert.BasePriority
+                phase = $localAlert.Phase
+                phaseMultiplier = [double]$localAlert.PhaseMultiplier
+                priorityScore = [double]$localAlert.PriorityScore
+            }
         }
 
         Update-Workers
