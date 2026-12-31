@@ -1,0 +1,464 @@
+# LeagueHelper Architectural Decisions
+
+Last reviewed: 2026-12-31
+
+This document records permanent product and architectural decisions.
+
+Decisions remain active unless explicitly superseded by a new decision.
+
+An AI agent must not reverse these decisions casually.
+
+## ADR-001: Coaching Product First
+
+Status: Accepted
+
+Decision:
+
+LeagueHelper is an intelligent League of Legends coaching product first.
+
+It is not primarily:
+- An overlay customization application.
+- A dashboard design project.
+- A generic game information display.
+- A collection of notifications.
+
+The primary differentiator is the quality of its decisions.
+
+The application should identify meaningful opportunities and help the player make better decisions.
+
+Examples:
+- Recognizing when an invade is genuinely valuable.
+- Finding a game-changing counter-gank.
+- Identifying objective conversion opportunities.
+- Recognizing when to punish an enemy mistake.
+- Improving jungle tracking and predictions.
+- Identifying meaningful matchup-specific item adjustments.
+- Knowing when NOT to recommend a play.
+
+A recommendation should be useful enough to justify the player's attention.
+
+The goal is not to maximize the number of alerts.
+
+## ADR-002: Existing Desktop Infrastructure Is Stable
+
+Status: Accepted
+
+The following functionality has been implemented and merged:
+
+- PR #5: Unified Windows desktop supervisor.
+- PR #6: In-app updater.
+- PR #7: Branding and editable persistent overlay.
+- v1.0.2: Published Windows release.
+
+- PR #6 merge: eb468403d8afaeb5f9918460b74cde30c9140737
+- PR #7 merge: 6aeeda404d31dc75bbf5ed0b4da34d29f953b0d4
+- Release: v1.0.2
+
+Decision:
+
+Do not spend substantial development time expanding the desktop shell.
+
+The following are considered completed:
+- Desktop supervisor.
+- Automatic server startup.
+- AutoCoach process management.
+- System tray.
+- Desktop branding.
+- Overlay editing mode.
+- Whole-window dragging.
+- Independent card dragging.
+- Overlay resizing.
+- Persistent layout.
+- Reset layout.
+- Normal click-through mode.
+- In-app update flow.
+- User-data preservation.
+- Automated Windows release packaging.
+
+Only revisit these areas when:
+- Actual use reveals a defect.
+- Compatibility breaks.
+- A security issue appears.
+- A genuinely useful supporting improvement is justified.
+
+The coaching engine receives the majority of future development effort.
+
+## ADR-003: Preserve Standalone Operation
+
+Status: Accepted
+
+The desktop supervisor is optional.
+
+These entry points must continue working independently of the desktop wrapper:
+
+- Start-Ui.cmd
+- Start-AutoCoach.cmd
+
+The Python server and PowerShell coaching loop must not become dependent on the native desktop wrapper.
+
+Desktop-specific dependencies must remain isolated.
+
+Do not introduce an architecture where launching the dashboard requires WebView2 or a native GUI package.
+
+The existing browser dashboard stays.
+
+A full native dashboard rewrite is explicitly out of scope unless there is a separate, justified decision.
+
+## ADR-004: Python Backend and UI Remain Lightweight
+
+Status: Accepted
+
+The Python server and dashboard use Python standard-library components.
+
+Requirements:
+
+- Python 3.10+.
+- Standard-library server and backend.
+- No npm.
+- No React.
+- No frontend build pipeline.
+- No unnecessary third-party backend frameworks.
+
+Windows desktop-only dependencies may remain isolated in the desktop packaging environment.
+
+Do not introduce a new JavaScript framework merely for convenience.
+
+Any proposal to change this architecture requires a clear technical reason and a comparison against maintaining the existing implementation.
+
+## ADR-005: PowerShell Compatibility
+
+Status: Accepted
+
+The game collection and AutoCoach scripts target Windows PowerShell 5.1+.
+
+Do not introduce syntax or APIs that require PowerShell 7 without an explicit compatibility decision.
+
+Scripts must continue to parse under Windows PowerShell 5.1.
+
+CI parses scripts with PowerShell 7 (pwsh) only, so check 5.1 compatibility locally.
+
+Use the repository's existing conventions and shared helpers.
+
+## ADR-006: Riot Data and Read-Only Operation
+
+Status: Accepted
+
+LeagueHelper uses official local Riot interfaces.
+
+Permitted data sources:
+
+- Riot Live Client Data API.
+- League Client local API.
+
+Data collection is read-only.
+
+The application must not:
+- Read game process memory.
+- Modify game files.
+- Inject code into the game.
+- Perform gameplay actions.
+- Control the player's champion.
+- Automate gameplay.
+
+The product must remain a coaching and information application.
+
+This decision records the product's intended technical boundary. Current Riot third-party application policies must still be reviewed before wider distribution.
+
+## ADR-007: Explicit Feature Exclusions
+
+Status: Accepted
+
+The following features are explicitly excluded.
+
+### No enemy cooldown tracking
+
+Do not attempt to provide enemy ability cooldown information.
+
+Do not infer hidden cooldowns from unavailable state.
+
+### No screen or pixel detection
+
+Do not introduce:
+- Screen scraping.
+- Pixel recognition.
+- Computer vision of the minimap.
+- Screen-based ward detection.
+- Pixel-based champion position detection.
+
+### No minimap or ward detection
+
+Do not attempt to reconstruct unseen information using pixels or image processing.
+
+Do not claim that a location is unwarded without verified evidence.
+
+### No ability-chatter feature
+
+Do not add a continuous ability event-chatter system.
+
+The product should communicate meaningful strategic recommendations rather than narrate every ability or game event.
+
+### No gameplay automation
+
+All game interaction remains read-only.
+
+### Mandatory abstention
+
+When required information is unavailable, the coach must say:
+
+```text
+ABSTAIN: <missing field>
+```
+
+This applies particularly to:
+- Wave-state claims when the required wave data is unavailable.
+- Ward coverage claims when ward data is unavailable.
+- Hidden enemy position claims.
+- Any tactical conclusion requiring unavailable information.
+
+Unknown is a valid result.
+
+The AI must never fill missing game information with invented certainty.
+
+## ADR-008: Evidence-Based Coaching
+
+Status: Accepted
+
+Separate the following categories:
+
+1. Observed facts.
+2. Deterministic calculations.
+3. Predictions.
+4. Strategic heuristics.
+5. Statistical information.
+6. Unknown information.
+
+A prediction is not an observed fact.
+
+A heuristic is not a verified mechanic.
+
+A derived number is not automatically a patch-verified number.
+
+Champion pack verification rules must remain enforced.
+
+The AI may reason from observed information, but it must distinguish evidence from inference.
+
+## ADR-009: Gemini Primary, OpenCode Fallback
+
+Status: Accepted
+
+The current provider arrangement is:
+
+- Primary: Gemini Interactions API.
+- Fallback: OpenCode CLI.
+
+Fallback means OpenCode is used when no Gemini key is saved. There is currently no automatic switch after a failed Gemini request.
+
+Gemini API keys are protected locally using Windows DPAPI.
+
+The OpenCode model is controlled by coach_model.txt or the LEAGUEHELPER_MODEL environment variable. The Gemini model is fixed in ui/gemini.py.
+
+The coaching engine must not become tightly coupled to one inference provider.
+
+Provider changes must preserve:
+- Prompt context.
+- Output contracts.
+- Game-session correlation.
+- Failure handling.
+- Runtime envelope compatibility.
+
+Changes to the provider architecture require testing of both configured and fallback paths.
+
+## ADR-010: Knowledge Is Structured and Patch-Aware
+
+Status: Accepted
+
+Champion knowledge must be organized into reusable structures.
+
+Use:
+- Champion-role packs.
+- Patch information.
+- Retrieval dates.
+- Research source attribution.
+- Explicit verification.
+- Decision rules.
+- Preconditions.
+- Derived calculations.
+- Heuristics.
+- Statistics.
+- Abstention conditions.
+
+Neeko jungle is the initial specialization.
+
+It is not a permanent limitation on champion or role coverage.
+
+Future expansion should use the existing knowledge and pack architecture.
+
+Do not fill packs with generic AI-generated claims.
+
+Research must precede authoritative knowledge updates.
+
+## ADR-011: The Unified Action Interface
+
+Status: Accepted
+
+GET /api/action is the common action-selection interface.
+
+It must preserve:
+- Current priority hierarchy.
+- TTL behavior.
+- Session filtering.
+- Stale-action expiration.
+- Candidate ordering.
+- Existing response format.
+
+Do not make the dashboard and overlay independently decide which recommendation wins.
+
+The common server-side selection contract remains the source of truth.
+
+The dashboard and overlay currently keep limited fallback logic for when no server action is available (see docs/ARCHITECTURE.md). It must not be expanded into a competing selector.
+
+## ADR-012: Browser Dashboard Remains
+
+Status: Accepted
+
+The browser dashboard remains the primary full application interface.
+
+The Windows desktop wrapper provides:
+- Launching.
+- Process supervision.
+- Tray functionality.
+- Overlay management.
+- Updating.
+
+Do not replace the browser dashboard with a completely new native application as an incidental feature.
+
+## ADR-013: HEAVY TASK Protocol
+
+Status: Accepted
+
+Some engineering tasks are unusually fragile and complex.
+
+The following are explicitly HEAVY TASKS:
+
+- Tuning detector thresholds using actual games.
+- Improving situational alert selection.
+- Reducing false positives and low-value recommendations.
+- Validating recommendation timing and delivery.
+
+Other tasks may be reclassified as HEAVY when implementation complexity warrants it.
+
+This includes:
+- Complex champion-specific logic.
+- Complex matchup reasoning.
+- New prediction systems.
+- Changes to core inference orchestration.
+- Provider architecture changes.
+- Major changes to session or action arbitration.
+
+A HEAVY TASK must never go directly from an idea to rushed implementation.
+
+Research, prerequisites, design and validation come first.
+
+See the complete protocol in root AGENTS.md.
+
+## ADR-014: Priority 2 Is Not an Implementation Shortcut
+
+Status: Accepted
+
+The four coaching-quality refinement tasks are Priority 2, not Priority 1.
+
+They remain strategically important.
+
+However, their research and validation requirements mean they should not be rushed into the main intelligence pipeline.
+
+Priority classification does not reduce their engineering complexity.
+
+## ADR-015: Optional Features Stay Optional
+
+Status: Accepted
+
+The following are supporting or optional:
+
+- Baron/objective replica enhancements.
+- Additional overlay appearance controls.
+- Opacity controls.
+- Layout presets.
+- Dashboard customization.
+- Cosmetic changes.
+- Additional diagnostics.
+
+They must not distract from the main coaching product.
+
+The objective replica is optional and can be disabled or ignored without affecting the core product.
+
+(No component named "replica" exists in the repository as of v1.0.2.)
+
+It must never become an architectural dependency.
+
+## ADR-016: GitHub Is the Source of Truth
+
+Status: Accepted
+
+Repository:
+
+https://github.com/leaguebuilderguy/LeagueHelper (the "upstream" remote, lowlune/RiftSense, is not this project's source of truth)
+
+Main is the stable integration branch.
+
+Development should follow:
+
+1. Define the feature and its purpose.
+2. Inspect the current codebase.
+3. Establish prerequisites.
+4. Create a dedicated branch.
+5. Implement in focused changes.
+6. Run appropriate tests.
+7. Open a pull request.
+8. Review changes and CI.
+9. Merge after validation.
+10. Publish a release only when justified.
+
+GitHub Desktop is the user's primary local Git interface.
+
+OpenCode Desktop is the local development and implementation environment.
+
+Claude can contribute design reviews, independent research and second opinions.
+
+ChatGPT is used for engineering direction, architecture, product reasoning and validation planning.
+
+The user retains final product and scope decisions.
+
+Never make unrequested broad changes.
+
+## ADR-017: Preserve User Data During Updates
+
+Status: Accepted
+
+The installed application and user-data directory are separate.
+
+Updates must preserve:
+- Gemini configuration.
+- Build intent.
+- Coaching preferences.
+- Local history.
+- Overlay positions.
+- User-specific settings.
+
+Never solve an installer or upgrade problem by deleting user configuration.
+
+## ADR-018: Documentation Is Part of the Architecture
+
+Status: Accepted
+
+The following documents are permanent engineering references:
+
+- docs/ARCHITECTURE.md
+- docs/CONTRACTS.md
+- docs/DECISIONS.md
+- docs/NOTES_TEMPLATE.md
+- AGENTS.md
+- CLAUDE.md
+
+Whenever a deliberate architectural change affects these documents, update the relevant documentation in the same PR.
+
+AI agents must read the architecture, contracts and decisions before modifying code.
