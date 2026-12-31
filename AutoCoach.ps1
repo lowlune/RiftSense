@@ -105,6 +105,7 @@ $script:myTagLine = ''
 $script:myPosition = ''
 $script:snapHistory = New-Object 'System.Collections.Generic.List[object]'
 $script:eventHistory = New-Object 'System.Collections.Generic.List[object]'
+$script:jungleHistory = New-Object 'System.Collections.Generic.List[object]'
 $script:eventKeys = @{}
 $script:SnapHistoryLimit = 12
 $script:EventHistoryLimit = 24
@@ -479,13 +480,25 @@ function Get-NextObjective {
     param($Data, [double]$GameTime)
     $ds = Get-DragonObjectiveState -Data $Data
     $best = $null
+    $hordeKills = 0
+    $heraldKilled = $false
+    if ($Data.events -and $Data.events.Events) {
+        foreach ($e in $Data.events.Events) {
+            if ("$($e.EventName)" -eq 'HordeKill') { $hordeKills++ }
+            elseif ("$($e.EventName)" -eq 'HeraldKill') { $heraldKilled = $true }
+        }
+    }
     $candidates = @(
-        @{ Key = ("dragon:{0}:{1}" -f $ds.DragonKind, [int]$ds.DragonSpawn); Label = 'dragon up soon'; Spawn = $ds.DragonSpawn; Kind = $ds.DragonKind; Soul = $ds.Soul },
-        @{ Key = ("baron:{0}" -f [int]$ds.BaronSpawn); Label = 'baron up soon'; Spawn = $ds.BaronSpawn; Kind = 'baron'; Soul = $ds.Soul }
+        @{ Key = ("dragon:{0}:{1}" -f $ds.DragonKind, [int]$ds.DragonSpawn); Label = $ds.DragonKind; Spawn = $ds.DragonSpawn; Kind = $ds.DragonKind; Soul = $ds.Soul },
+        @{ Key = ("baron:{0}" -f [int]$ds.BaronSpawn); Label = 'Baron'; Spawn = $ds.BaronSpawn; Kind = 'baron'; Soul = $ds.Soul },
+        @{ Key = 'grubs:480'; Label = 'Void Grubs'; Spawn = 480.0; Kind = 'grubs'; Soul = $ds.Soul },
+        @{ Key = 'herald:900'; Label = 'Rift Herald'; Spawn = 900.0; Kind = 'herald'; Soul = $ds.Soul }
     )
     foreach ($c in $candidates) {
+        if (($c.Kind -eq 'grubs') -and (($GameTime -ge 885) -or ($hordeKills -ge 3))) { continue }
+        if (($c.Kind -eq 'herald') -and (($GameTime -ge 1185) -or $heraldKilled)) { continue }
         $left = [double]$c.Spawn - $GameTime
-        if (($left -ge -30) -and ($left -le 30)) {
+        if (($left -ge -30) -and ($left -le 75)) {
             if (($null -eq $best) -or ($left -lt $best.SecondsLeft)) {
                 $best = [pscustomobject]@{ Key = $c.Key; Label = $c.Label; SecondsLeft = $left; Kind = $c.Kind; Soul = $c.Soul }
             }
@@ -595,6 +608,10 @@ function Add-GameEvent {
     $text = Get-EventText $Event
     if (-not $text) { return }
     $script:eventHistory.Add([pscustomobject]@{ Key = $key; Time = [double]$Event.EventTime; Text = $text })
+    if ("$($Event.EventName)" -eq 'ChampionKill') {
+        $script:forceTick = $true
+        $null = Send-TimelineEvent -Kind 'kill' -Label $text -Data @{ killer = "$($Event.KillerName)"; victim = "$($Event.VictimName)"; eventTime = [double]$Event.EventTime } -GameTime ([double]$Event.EventTime)
+    }
     while ($script:eventHistory.Count -gt $script:EventHistoryLimit) { $script:eventHistory.RemoveAt(0) }
 }
 
@@ -669,6 +686,51 @@ function Add-GameSnapshot {
     }
     $script:snapHistory.Add($snap)
     while ($script:snapHistory.Count -gt $script:SnapHistoryLimit) { $script:snapHistory.RemoveAt(0) }
+    if ($script:snapHistory.Count -ge 2) {
+        $priorGold = $script:snapHistory[$script:snapHistory.Count - 2].Gold
+        if (($null -ne $priorGold) -and ($null -ne $gold) -and (([int]$gold - [int]$priorGold) -ge 250)) {
+            $deltaGold = [int]$gold - [int]$priorGold
+            $script:forceTick = $true
+            $null = Send-TimelineEvent -Kind 'gold_spike' -Label ("spendable gold +{0}" -f $deltaGold) -Data @{ delta = $deltaGold; currentGold = [int]$gold } -GameTime $GameTime
+        }
+    }
+}
+
+function Add-JungleSnapshot {
+    param($Data, [double]$GameTime)
+    $myTeam = ''
+    foreach ($p in $Data.allPlayers) { if (Test-SamePlayer $p $Data.activePlayer) { $myTeam = "$($p.team)"; break } }
+    if (-not $myTeam) { return }
+    foreach ($p in $Data.allPlayers) {
+        if (("$($p.position)" -ne 'JUNGLE') -or ("$($p.team)" -eq $myTeam)) { continue }
+        $cs = $null
+        if ($null -ne $p.creepScore) { try { $cs = [int]$p.creepScore } catch { } }
+        $level = $null
+        if ($null -ne $p.level) { try { $level = [int]$p.level } catch { } }
+        $script:jungleHistory.Add([pscustomobject]@{ Time = [double]$GameTime; Champion = "$($p.championName)"; CS = $cs; Level = $level })
+        while ($script:jungleHistory.Count -gt 36) { $script:jungleHistory.RemoveAt(0) }
+        break
+    }
+}
+
+function Get-JungleTempoBlock {
+    $latest = $null
+    if ($script:jungleHistory.Count) { $latest = $script:jungleHistory[$script:jungleHistory.Count - 1] }
+    if (-not $latest) { return '' }
+    $prior = $null
+    for ($i = $script:jungleHistory.Count - 2; $i -ge 0; $i--) {
+        $candidate = $script:jungleHistory[$i]
+        if (($candidate.Champion -eq $latest.Champion) -and (([double]$latest.Time - [double]$candidate.Time) -ge 20)) { $prior = $candidate; break }
+    }
+    $line = "Enemy jungler observed: $($latest.Champion)"
+    if (($null -ne $latest.Level) -and ($null -ne $latest.CS)) { $line += " L$($latest.Level), CS$($latest.CS)" }
+    if ($prior) {
+        $delta = @()
+        if (($null -ne $prior.CS) -and ($null -ne $latest.CS)) { $delta += ("CS {0:+0;-0;0}" -f ([int]$latest.CS - [int]$prior.CS)) }
+        if (($null -ne $prior.Level) -and ($null -ne $latest.Level)) { $delta += ("level {0:+0;-0;0}" -f ([int]$latest.Level - [int]$prior.Level)) }
+        if ($delta.Count) { $line += ("; observed delta over {0}s: {1}" -f [int]([double]$latest.Time - [double]$prior.Time), ($delta -join ', ')) }
+    }
+    return ([Environment]::NewLine + '=== ENEMY JUNGLE TRACKING (observed data only) ===' + [Environment]::NewLine + $line + [Environment]::NewLine + 'CS is not camp count and does not reveal side/position. Treat route or next-play conclusions as PREDICTION with confidence and evidence; never infer confirmed camp clears or vision.')
 }
 
 function Get-PreDeathWindow {
@@ -825,6 +887,7 @@ function Start-Session {
     $script:seq = 0
     $script:snapHistory = New-Object 'System.Collections.Generic.List[object]'
     $script:eventHistory = New-Object 'System.Collections.Generic.List[object]'
+    $script:jungleHistory = New-Object 'System.Collections.Generic.List[object]'
     $script:eventKeys = @{}
     $script:inferencesThisGame = 0
     $script:lastInferenceAtSec = -100000.0
@@ -1222,7 +1285,13 @@ function New-CoachPrompt {
         $prev = (Read-FileText $script:coachFile).Trim()
     }
     $packBlock = Get-ChampionPackBlock -Champ $Champ -Role $Role
-    $full = $BasePrompt + $packBlock + "`r`n`r`n=== GAME DATA (live) ===`r`n" + $data + "`r`n=== BUILD INTENT (current champion only) ===`r`n" + $intent + "`r`n=== PREVIOUS READOUT ===`r`n" + $prev
+    $jungleBlock = ''
+    if ($Role -eq 'JUNGLE') {
+        $jungleFile = Join-Path $script:dir 'knowledge\jungle\ADVANCED_JUNGLE.md'
+        if (Test-Path -LiteralPath $jungleFile) { $jungleBlock = ([Environment]::NewLine + '=== ADVANCED JUNGLE INTELLIGENCE (role-wide) ===' + [Environment]::NewLine + (Get-Content -LiteralPath $jungleFile -Raw -Encoding UTF8)) }
+    }
+    $tempoBlock = Get-JungleTempoBlock
+    $full = $BasePrompt + $packBlock + $jungleBlock + $tempoBlock + "`r`n`r`n=== GAME DATA (live) ===`r`n" + $data + "`r`n=== BUILD INTENT (current champion only) ===`r`n" + $intent + "`r`n=== PREVIOUS READOUT ===`r`n" + $prev
     $safe = $full.Replace([char]34, [char]39)
     $quoted = ([char]34) + $safe + ([char]34)
     $argLine = 'run --dir "' + $script:dir + '" --agent lol-coach --variant low --title "LoL AutoCoach" ' + $quoted
@@ -1392,6 +1461,7 @@ try {
         $script:lastGameTime = $gt
         $script:seq++
         Add-GameSnapshot -Data $d -GameTime $gt -Seq $script:seq
+        Add-JungleSnapshot -Data $d -GameTime $gt
         Add-GameEvents -Data $d
 
         $sigParts = @()
