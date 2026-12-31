@@ -127,7 +127,8 @@
       "name": "Patch 26.24 jungle baseline",
       "note": "Typical full clear 3:01; Master+ 2:50; Master+ early fight before 4:00 in 68% of games. Descriptive, not causal.",
       "source": "https://metabot.gg/en/league/champion/Neeko/jungle-path?role=JUNGLE",
-      "sample": "MetaBot patch 26.24: 2,073 ranked games overall; Master+ subset 187"
+      "sample": "MetaBot patch 26.24: 2,073 ranked games overall; Master+ subset 187",
+      "verified": false
     }
   ],
   "Derived_Maths": [],
@@ -280,7 +281,8 @@
       "name": "Patch 26.24 jungle baseline",
       "note": "Typical full clear 3:01; Master+ 2:50; Master+ early fight before 4:00 in 68% of games. Descriptive, not causal.",
       "source": "https://metabot.gg/en/league/champion/Neeko/jungle-path?role=JUNGLE",
-      "sample": "MetaBot patch 26.24: 2,073 ranked games overall; Master+ subset 187"
+      "sample": "MetaBot patch 26.24: 2,073 ranked games overall; Master+ subset 187",
+      "verified": false
     }
   ],
   "derived": [],
