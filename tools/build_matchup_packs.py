@@ -127,7 +127,33 @@ def compile_all(check_only=False):
                 "reason": "Treat this pick as experimental; do not imply its off-meta route is proven."
             }]
             pack["abstentions"] = pack["Abstentions"]
+        if record.get("experimental"):
+            abstentions = pack.get("Abstentions") or []
+            marker = "the role's early clear, gank or duel is unsupported by live evidence"
+            if not any(isinstance(item, dict) and item.get("when") == marker for item in abstentions):
+                abstentions.append({
+                    "when": marker,
+                    "missing": "reliable lane setup and safe clear state",
+                    "reason": "Treat this pick as experimental; do not imply its off-meta route is proven."
+                })
+            pack["Abstentions"] = abstentions
+            pack["abstentions"] = abstentions
         if check_only:
+            if not os.path.isfile(path):
+                print("ERROR: missing compiled pack", pack_id)
+                return 1
+            existing = read_json(path)
+            if existing.get("roles") != [record["role"]]:
+                print("ERROR: role mismatch in", pack_id)
+                return 1
+            actual = existing.get("counters")
+            expected = [(name, line) for name, line in record["entries"]]
+            if not isinstance(actual, list) or [(item.get("name"), item.get("note")) for item in actual if isinstance(item, dict)] != expected:
+                print("ERROR: compiled matchup bullets differ in", pack_id)
+                return 1
+            if len(actual) != 3 or any(len(words(item.get("note", ""))) > 12 for item in actual):
+                print("ERROR: compiled pack violates three-bullet/twelve-word rule:", pack_id)
+                return 1
             changed += 1
         else:
             write_json(path, pack)
