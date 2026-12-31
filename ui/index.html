@@ -3114,7 +3114,7 @@ function renderUpdate(){
   const noteEl = document.getElementById('updateNote');
   if (noteEl) {
     let note = '';
-    if (managed) note = 'Package-manager installs should be updated with that package manager to stay consistent.';
+    if (managed) note = 'This installed desktop build updates from the LeagueHelper system-tray menu: Check for Updates.';
     else if (inGame && (available || ready)) note = ready ? 'A game is live \u2014 finish the match before installing.' : 'A game is live \u2014 finish the match before downloading or installing.';
     noteEl.textContent = note;
     noteEl.hidden = !note;
