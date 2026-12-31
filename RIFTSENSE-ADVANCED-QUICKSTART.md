@@ -13,7 +13,7 @@ automatically selected when AutoCoach sees Neeko and the Live Client reports MID
    it is not already configured.
 4. Start the dashboard by double-clicking `Start-Ui.cmd`.
 5. Start coaching by double-clicking `Start-AutoCoach.cmd`.
-6. Enter a live Summoner's Rift game. Neeko Mid selects the Neeko prototype pack; any Jungler also receives the role-wide Advanced Jungle Intelligence pack automatically.
+6. Enter a live Summoner's Rift game. Neeko Mid selects the Neeko prototype pack; any Jungler receives role-wide Advanced Jungle Intelligence; any Mid player receives role-wide Advanced Mid Lane Intelligence automatically.
 
 Wardian remains a separate optional companion. RiftSense does not capture the screen,
 read game memory, inspect the minimap or automate gameplay.
@@ -22,7 +22,7 @@ read game memory, inspect the minimap or automate gameplay.
 
 - Existing RiftSense dashboard, local Live Client API reader and AutoCoach loop.
 - Neeko Mid knowledge pack injected through the existing `knowledge/packs/` pipeline.
-- Role-wide jungle intelligence for every jungler: T-75 Dragon/Grubs/Herald/Baron setup alerts, matchup-based clear archetype priors, enemy-jungle CS/level deltas, and event-driven kill/inventory/gold-spike coaching.
+- Role-wide Mid lane intelligence for every mid laner: conditional wave/tempo decisions, roam checks, jungle-mid coordination, reset timing, midgame assignments and late-game role clarity. Wave states remain conditional because the Live Client API does not expose minion positions.\n- Role-wide jungle intelligence for every jungler: T-75 Dragon/Grubs/Herald/Baron setup alerts, matchup-based clear archetype priors, enemy-jungle CS/level deltas, and event-driven kill/inventory/gold-spike coaching.
 - Shared macro intelligence for EVERY role: midgame map conversion, late-game objective setup, side-lane assignments, teamfight job clarity, safe resets and role-independent win-condition decisions. This is especially important for filled Mid games and for late game when the player's job is less obvious.
 - Concise Diamond+ tactical output and evidence labels.
 - Explicit abstentions for hidden positions, lane wave state, wards and unobserved cooldowns.
