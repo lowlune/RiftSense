@@ -1293,8 +1293,13 @@ function New-CoachPrompt {
         $jungleFile = Join-Path $script:dir 'knowledge\jungle\ADVANCED_JUNGLE.md'
         if (Test-Path -LiteralPath $jungleFile) { $jungleBlock = ([Environment]::NewLine + '=== ADVANCED JUNGLE INTELLIGENCE (role-wide) ===' + [Environment]::NewLine + (Get-Content -LiteralPath $jungleFile -Raw -Encoding UTF8)) }
     }
+    $midBlock = ''
+    if ($Role -in @('MIDDLE', 'MID')) {
+        $midFile = Join-Path $script:dir 'knowledge\mid\ADVANCED_MID_LANE.md'
+        if (Test-Path -LiteralPath $midFile) { $midBlock = ([Environment]::NewLine + '=== ADVANCED MID LANE INTELLIGENCE (role-wide) ===' + [Environment]::NewLine + (Get-Content -LiteralPath $midFile -Raw -Encoding UTF8)) }
+    }
     $tempoBlock = Get-JungleTempoBlock
-    $full = $BasePrompt + $macroBlock + $packBlock + $jungleBlock + $tempoBlock + "`r`n`r`n=== GAME DATA (live) ===`r`n" + $data + "`r`n=== BUILD INTENT (current champion only) ===`r`n" + $intent + "`r`n=== PREVIOUS READOUT ===`r`n" + $prev
+    $full = $BasePrompt + $macroBlock + $packBlock + $jungleBlock + $midBlock + $tempoBlock + "`r`n`r`n=== GAME DATA (live) ===`r`n" + $data + "`r`n=== BUILD INTENT (current champion only) ===`r`n" + $intent + "`r`n=== PREVIOUS READOUT ===`r`n" + $prev
     $safe = $full.Replace([char]34, [char]39)
     $quoted = ([char]34) + $safe + ([char]34)
     $argLine = 'run --dir "' + $script:dir + '" --agent lol-coach --variant low --title "LoL AutoCoach" ' + $quoted
