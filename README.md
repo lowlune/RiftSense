@@ -21,6 +21,15 @@ A local League of Legends coaching dashboard. It reads Riot's official Live Clie
 
   Install by manifest URL for now; a dedicated `leaguebuilderguy/scoop-bucket` repository (so `scoop bucket add leaguebuilderguy ...`) is planned. The manifest auto-updates from GitHub releases.
 
+## Desktop overlay controls
+
+The Windows desktop app starts the transparent overlay hidden. Use the LeagueHelper tray icon or these recovery shortcuts:
+
+- **Ctrl+Shift+F10:** show/hide the overlay.
+- **Ctrl+Shift+F11:** enter/exit overlay edit mode.
+
+In edit mode, use **MOVE OVERLAY** to reposition the whole window, the corner handle to resize the window, and each card's handle to move or scale that card. The editor also exposes opacity, layout presets and optional hiding outside a live game. Select **Done** to restore normal click-through behavior.
+
 ## Updates
 
 LeagueHelper has two update paths, depending on how it was installed:

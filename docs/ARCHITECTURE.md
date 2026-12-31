@@ -130,8 +130,9 @@ Unified Windows desktop supervisor.
 Responsibilities:
 - Start and supervise the Python server.
 - Start and supervise AutoCoach.ps1.
-- Manage the system tray icon.
-- Manage the overlay window.
+- Manage the system tray icon on its own Windows message-loop thread.
+- Register global overlay recovery shortcuts.
+- Manage the overlay window and keep it out of the Windows taskbar.
 - Open the dashboard.
 - Restart AutoCoach.
 - Manage process shutdown.
@@ -550,15 +551,19 @@ Normal game mode is click-through.
 Edit mode temporarily enables interaction.
 
 The desktop supervisor manages:
-- Whole-window movement.
-- Window resizing.
-- Window position persistence (overlay_layout.json).
-- Reset to defaults.
-- Restoring click-through after editing.
+- Whole-window movement through an explicit pywebview drag region.
+- Whole-window resizing and position persistence (overlay_layout.json).
+- Tray and keyboard access to show/hide and enter/exit edit mode.
+- Removal of the taskbar-app extended style so the overlay remains a tray utility.
+- Restoration of click-through after editing.
 
-Independent card positioning is handled inside ui/overlay.html and stored in the WebView2 profile (localStorage).
+The overlay editor provides independent movement and scaling for the clock, coaching and objective cards, plus opacity, layout presets and optional hide-when-idle behavior. Card geometry and editor preferences are stored in the WebView2 profile (localStorage); native window geometry remains in overlay_layout.json.
 
-The overlay starts hidden and is shown from the tray menu.
+Recovery shortcuts:
+- Ctrl+Shift+F10: show/hide the overlay.
+- Ctrl+Shift+F11: enter/exit overlay edit mode.
+
+The overlay starts hidden and can be shown from the tray menu or the recovery shortcut.
 
 The overlay must not become the main focus of product development.
 

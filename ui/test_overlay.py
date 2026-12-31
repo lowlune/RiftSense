@@ -102,6 +102,21 @@ class OverlayMarkupTest(unittest.TestCase):
         self.assertIn('<h2', self.lower)
         self.assertIn('aria-label', self.lower)
 
+    def test_overlay_editor_exposes_recovery_and_customization_controls(self):
+        for needle in (
+            'pywebview-drag-region',
+            'MOVE OVERLAY',
+            'overlayOpacity',
+            'overlayPreset',
+            'overlayHideIdle',
+            'overlayEditorDone',
+            'card-resize-handle',
+            'hide-no-game',
+            'leaguehelper.overlay.preferences.v1',
+            'scale(',
+        ):
+            self.assertIn(needle, self.html, 'overlay editor must include %s' % needle)
+
     def test_server_routes_overlay(self):
         with open(SERVER, 'r', encoding='utf-8') as f:
             src = f.read()
@@ -118,6 +133,17 @@ class IndexControlsTest(unittest.TestCase):
     def test_overlay_link(self):
         self.assertIn('href="/overlay"', self.html)
         self.assertIn('id="overlayBtn"', self.html)
+
+    def test_overlay_settings_explain_preview_and_desktop_shortcuts(self):
+        self.assertIn('open overlay preview', self.html)
+        self.assertIn('Ctrl+Shift+F10', self.html)
+        self.assertIn('Ctrl+Shift+F11', self.html)
+
+    def test_installer_managed_update_state_points_to_system_tray(self):
+        self.assertIn("'managed_install'", self.html)
+        self.assertIn('Use tray menu', self.html)
+        self.assertIn('system-tray menu to check for updates', self.html)
+        self.assertIn('autoCheckRow.hidden = managed', self.html)
 
     def test_voice_controls(self):
         for marker in ('id="voiceBtn"', 'id="voiceState"', 'speechSynthesis',

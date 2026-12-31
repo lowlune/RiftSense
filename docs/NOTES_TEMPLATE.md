@@ -266,17 +266,20 @@ Objective:
 
 Improve convenience without distracting from core coaching development.
 
-[BACKLOG]
+[DONE]
 Adjustable overlay opacity.
 
-[BACKLOG]
+[DONE]
 Optional overlay hiding when no game is running.
 
-[BACKLOG]
-Convenient overlay position presets.
+[DONE]
+User-selectable overlay layout presets.
+
+[DONE]
+Independent resizing/scaling of clock, coaching and objective cards.
 
 [BACKLOG]
-Further card sizing and spacing refinement.
+Further card spacing and visual refinement (defer to dedicated design review).
 
 [BACKLOG]
 Additional dashboard customization.

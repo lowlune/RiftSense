@@ -173,6 +173,29 @@
   body.preset-second-monitor #death .text { font-size: calc(34px * var(--action-scale)); }
   body.preset-second-monitor .obj .val { font-size: calc(48px * var(--timer-scale)); }
 
+  /* Temporary functional editor; visual redesign is intentionally separate. */
+  #editorToolbar { display: none; }
+  body.layout-edit #editorToolbar {
+    display: flex; position: fixed; top: 5px; left: 5px; right: 25px; z-index: 10000;
+    align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px;
+    color: #F5F1E6; background: rgba(5,12,24,.96);
+    border: 1px solid rgba(0,235,190,.8); border-radius: 6px;
+    font: 600 11px/1.2 "Segoe UI",sans-serif; pointer-events: auto;
+  }
+  #overlayDragHandle {
+    padding: 6px 8px; color: #071321; background: #00ebbe; border-radius: 4px;
+    font-weight: 800; letter-spacing: .08em; cursor: move;
+    user-select: none; -webkit-user-select: none;
+  }
+  #editorToolbar label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  #editorToolbar input[type="range"] { width: 76px; }
+  #editorToolbar select, #editorToolbar button {
+    max-width: 128px; padding: 5px 6px; color: #F5F1E6; background: #17283D;
+    border: 1px solid rgba(255,255,255,.25); border-radius: 4px; font: inherit;
+  }
+  #editorToolbar button { cursor: pointer; }
+  body.hide-no-game:not(.layout-edit) #wrap { visibility: hidden; }
+
   /* Edit mode is enabled from the LeagueHelper tray menu. */
   body.layout-edit .top,
   body.layout-edit .actions,
@@ -201,6 +224,12 @@
     border-radius: 3px;
   }
   body.layout-edit #wrap { cursor: move; }
+  .card-resize-handle { display: none; }
+  body.layout-edit .card-resize-handle {
+    display: block; position: absolute; right: -7px; bottom: -7px; z-index: 20;
+    width: 14px; height: 14px; padding: 0; border: 2px solid #071321;
+    border-radius: 3px; background: #00ebbe; cursor: nwse-resize; touch-action: none;
+  }
   #resizeHandle { display: none; }
   body.layout-edit #resizeHandle {
     display: block;
@@ -242,18 +271,34 @@
   <div class="top">
     <div class="clock" id="clock" role="timer" aria-label="game clock">--:--</div>
     <div class="conn conn-wait" id="conn" role="status" aria-live="polite">connecting</div>
+    <button class="card-resize-handle" type="button" data-card-resize="top" aria-label="Resize clock card"></button>
   </div>
   <section class="actions" aria-label="active coaching">
     <article class="line" id="donow" role="status" aria-live="polite" aria-atomic="true" style="display:none"><span class="tag">DO NOW</span><span class="text" id="donowText"></span></article>
     <article class="line" id="death" aria-label="death report" style="display:none"><span class="tag">DIED</span><span class="text" id="deathText"></span></article>
+    <button class="card-resize-handle" type="button" data-card-resize="actions" aria-label="Resize coaching card"></button>
   </section>
   <section class="objs" role="group" aria-label="objective timers">
     <div class="obj" id="objDragon"><h2 class="lab">DRAGON</h2><span class="val" id="dragonVal">--:--</span><span class="state" id="dragonState"></span></div>
     <div class="obj" id="objBaron"><h2 class="lab">BARON</h2><span class="val" id="baronVal">--:--</span><span class="state" id="baronState"></span></div>
+    <button class="card-resize-handle" type="button" data-card-resize="objs" aria-label="Resize objective card"></button>
   </section>
   <div class="sources" id="sources"></div>
 </div>
-<div id="resizeHandle" aria-hidden="true"></div>
+<div id="editorToolbar" role="group" aria-label="Overlay layout controls">
+  <div id="overlayDragHandle" class="pywebview-drag-region" title="Drag to move the entire overlay">MOVE OVERLAY</div>
+  <label>Opacity <input id="overlayOpacity" type="range" min="35" max="100" step="5" value="100"></label>
+  <label>Layout
+    <select id="overlayPreset" aria-label="Overlay layout preset">
+      <option value="corner">Corner</option><option value="default">Default</option>
+      <option value="strip">Compact strip</option><option value="second-monitor">Second monitor</option>
+    </select>
+  </label>
+  <label><input id="overlayHideIdle" type="checkbox"> Hide outside game</label>
+  <button id="overlayEditorReset" type="button">Reset layout</button>
+  <button id="overlayEditorDone" type="button">Done</button>
+</div>
+<div id="resizeHandle" aria-label="Resize entire overlay"></div>
 <script>
 /* Overlay model: poll /api/action as the authoritative action when the server
    exposes it; otherwise fall back to the coach DO NOW and fresh death reports.
@@ -326,7 +371,21 @@ var bgParam = String(qp('bg') || 'dark').toLowerCase();
 var bgMode = BG_MODES.indexOf(bgParam) >= 0 ? bgParam : 'dark';
 var chromaParam = String(qp('chroma') || '');
 var chromaHex = /^[0-9a-fA-F]{6}$/.test(chromaParam) ? chromaParam : '00B140';
-var presetName = parsePreset(qp('preset'));
+var OVERLAY_PREFS_KEY = 'leaguehelper.overlay.preferences.v1';
+function readOverlayPrefs(){
+  try {
+    var raw = localStorage.getItem(OVERLAY_PREFS_KEY);
+    var value = raw ? JSON.parse(raw) : {};
+    if (!value || typeof value !== 'object' || Array.isArray(value)) value = {};
+    return {
+      opacity: clamp(num(value.opacity) == null ? 100 : num(value.opacity), 35, 100),
+      preset: PRESETS.indexOf(String(value.preset || '')) >= 0 ? String(value.preset) : '',
+      hideWhenIdle: value.hideWhenIdle === true
+    };
+  } catch (e) { return { opacity: 100, preset: '', hideWhenIdle: false }; }
+}
+var overlayPrefs = readOverlayPrefs();
+var presetName = overlayPrefs.preset || parsePreset(qp('preset'));
 var presetDefaults = PRESET_DEFAULTS[presetName] || PRESET_DEFAULTS['default'];
 var scaleParam = parseScale(qp('scale'), 1);
 var clockScaleParam = parseScale(qp('clockScale'), scaleParam * presetDefaults.clock);
@@ -482,6 +541,7 @@ function renderTimers(t){
 }
 
 function tick(){
+  renderOverlayVisibility();
   var t = clockNow();
   var clockEl = document.getElementById('clock');
   if (clockEl) {
@@ -882,6 +942,60 @@ var CARD_LAYOUT_KEY = 'leaguehelper.overlay.cards.v1';
 var cardNodes = null;
 var cardPositions = {};
 
+function saveOverlayPrefs(){
+  try { localStorage.setItem(OVERLAY_PREFS_KEY, JSON.stringify(overlayPrefs)); } catch (e) {}
+}
+function applyPreset(name){
+  presetName = parsePreset(name);
+  var defaults = PRESET_DEFAULTS[presetName] || PRESET_DEFAULTS['default'];
+  clockScaleParam = scaleParam * defaults.clock;
+  actionScaleParam = scaleParam * defaults.action;
+  timerScaleParam = scaleParam * defaults.timer;
+  overlayPrefs.preset = presetName;
+  saveOverlayPrefs();
+  applyConfig();
+  var select = document.getElementById('overlayPreset');
+  if (select) select.value = presetName;
+}
+function renderOverlayVisibility(){
+  if (!document.body) return;
+  document.body.classList.toggle('hide-no-game',
+    !!overlayPrefs.hideWhenIdle && !inGame && !layoutEditMode);
+}
+function installOverlayEditorControls(){
+  var opacity = document.getElementById('overlayOpacity');
+  if (opacity) {
+    opacity.value = String(overlayPrefs.opacity);
+    opacity.addEventListener('input', function(){
+      overlayPrefs.opacity = clamp(num(opacity.value) || 100, 35, 100);
+      saveOverlayPrefs();
+      applyConfig();
+    });
+  }
+  var preset = document.getElementById('overlayPreset');
+  if (preset) {
+    preset.value = presetName;
+    preset.addEventListener('change', function(){ applyPreset(preset.value); });
+  }
+  var hideIdle = document.getElementById('overlayHideIdle');
+  if (hideIdle) {
+    hideIdle.checked = !!overlayPrefs.hideWhenIdle;
+    hideIdle.addEventListener('change', function(){
+      overlayPrefs.hideWhenIdle = !!hideIdle.checked;
+      saveOverlayPrefs();
+      renderOverlayVisibility();
+    });
+  }
+  var reset = document.getElementById('overlayEditorReset');
+  if (reset) reset.addEventListener('click', function(){ window.__leagueHelperResetLayout(); });
+  var done = document.getElementById('overlayEditorDone');
+  if (done) done.addEventListener('click', function(){
+    try {
+      if (window.pywebview && window.pywebview.api) window.pywebview.api.end_overlay_edit_mode();
+      else setOverlayEditMode(false);
+    } catch (e) { setOverlayEditMode(false); }
+  });
+}
 function readCardPositions(){
   try {
     var raw = localStorage.getItem(CARD_LAYOUT_KEY);
@@ -896,11 +1010,11 @@ function applyCardPositions(){
   if (!cardNodes) return;
   for (var i = 0; i < cardNodes.length; i++) {
     var node = cardNodes[i];
-    var key = node.id;
-    var pos = isObj(cardPositions[key]) ? cardPositions[key] : { x: 0, y: 0 };
+    var pos = isObj(cardPositions[node.id]) ? cardPositions[node.id] : { x: 0, y: 0, scale: 1 };
     var x = clamp(num(pos.x) || 0, -900, 900);
     var y = clamp(num(pos.y) || 0, -700, 700);
-    node.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
+    var scale = clamp(num(pos.scale) == null ? 1 : num(pos.scale), 0.6, 1.6);
+    node.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) scale(' + scale + ')';
   }
 }
 function installCardDragging(){
@@ -951,11 +1065,41 @@ function installCardDragging(){
   for (var i = 0; i < cardNodes.length; i++) {
     (function(node){
       var drag = null;
+      var cardResizeHandle = node.querySelector('.card-resize-handle');
+      if (cardResizeHandle) {
+        var cardResize = null;
+        cardResizeHandle.addEventListener('pointerdown', function(event){
+          if (!layoutEditMode || event.button !== 0) return;
+          event.preventDefault();
+          event.stopPropagation();
+          var current = isObj(cardPositions[node.id]) ? cardPositions[node.id] : {x:0,y:0,scale:1};
+          cardResize = { pointerId:event.pointerId, startX:event.clientX, startY:event.clientY,
+                         scale:clamp(num(current.scale) == null ? 1 : num(current.scale),0.6,1.6) };
+          try { cardResizeHandle.setPointerCapture(event.pointerId); } catch (e) {}
+        });
+        cardResizeHandle.addEventListener('pointermove', function(event){
+          if (!cardResize || cardResize.pointerId !== event.pointerId) return;
+          var delta = ((event.clientX - cardResize.startX) + (event.clientY - cardResize.startY)) / 220;
+          var current = isObj(cardPositions[node.id]) ? cardPositions[node.id] : {x:0,y:0};
+          cardPositions[node.id] = {x:num(current.x)||0,y:num(current.y)||0,
+                                   scale:clamp(cardResize.scale + delta,0.6,1.6)};
+          applyCardPositions();
+        });
+        function finishCardResize(event){
+          if (!cardResize || (event && cardResize.pointerId !== event.pointerId)) return;
+          cardResize = null;
+          saveCardPositions();
+        }
+        cardResizeHandle.addEventListener('pointerup', finishCardResize);
+        cardResizeHandle.addEventListener('pointercancel', finishCardResize);
+        cardResizeHandle.addEventListener('lostpointercapture', finishCardResize);
+      }
       node.addEventListener('pointerdown', function(event){
-        if (!layoutEditMode || event.button !== 0) return;
+        if (!layoutEditMode || event.button !== 0 ||
+            (event.target && event.target.classList && event.target.classList.contains('card-resize-handle'))) return;
         event.preventDefault();
         event.stopPropagation();
-        var current = isObj(cardPositions[node.id]) ? cardPositions[node.id] : {x:0,y:0};
+        var current = isObj(cardPositions[node.id]) ? cardPositions[node.id] : {x:0,y:0,scale:1};
         drag = {
           pointerId: event.pointerId,
           startX: event.clientX,
@@ -969,7 +1113,9 @@ function installCardDragging(){
         if (!drag || drag.pointerId !== event.pointerId) return;
         cardPositions[node.id] = {
           x: clamp(drag.x + event.clientX - drag.startX, -900, 900),
-          y: clamp(drag.y + event.clientY - drag.startY, -700, 700)
+          y: clamp(drag.y + event.clientY - drag.startY, -700, 700),
+          scale: isObj(cardPositions[node.id]) && num(cardPositions[node.id].scale) != null
+            ? clamp(num(cardPositions[node.id].scale),0.6,1.6) : 1
         };
         applyCardPositions();
       });
@@ -989,6 +1135,7 @@ function setOverlayEditMode(enabled){
   if (document.body) document.body.classList.toggle('layout-edit', layoutEditMode);
   if (!cardNodes) installCardDragging();
   applyCardPositions();
+  renderOverlayVisibility();
 }
 window.__leagueHelperSetEditMode = setOverlayEditMode;
 window.__leagueHelperResetLayout = function(){
@@ -1000,7 +1147,9 @@ window.__leagueHelperResetLayout = function(){
 function applyConfig(){
   var body = document.body;
   if (!body) return;
-  body.className = 'bg-' + bgMode + ' preset-' + presetName + (privacyStrict ? ' privacy-strict' : '');
+  body.className = 'bg-' + bgMode + ' preset-' + presetName +
+    (privacyStrict ? ' privacy-strict' : '') + (layoutEditMode ? ' layout-edit' : '');
+  body.style.opacity = String(clamp(overlayPrefs.opacity, 35, 100) / 100);
   try {
     body.style.setProperty('--scale', String(scaleParam));
     body.style.setProperty('--clock-scale', String(clockScaleParam));
@@ -1008,11 +1157,14 @@ function applyConfig(){
     body.style.setProperty('--timer-scale', String(timerScaleParam));
     if (bgMode === 'chroma') body.style.setProperty('--chroma', '#' + chromaHex);
   } catch (e) {}
+  renderOverlayVisibility();
 }
 
 function init(){
-  applyConfig();
   installCardDragging();
+  installOverlayEditorControls();
+  applyConfig();
+  renderOverlayVisibility();
   tick();
   scheduleLoop(pollGameGuarded, pollParam);
   scheduleLoop(pollCoachGuarded, pollParam);
@@ -1048,6 +1200,7 @@ var testApi = {
   config: {
     bg: bgMode, chroma: chromaHex, scale: scaleParam, poll: pollParam,
     preset: presetName, privacy: privacyStrict ? 'strict' : 'normal',
+    opacity: overlayPrefs.opacity, hideWhenIdle: overlayPrefs.hideWhenIdle,
     clockScale: clockScaleParam, actionScale: actionScaleParam, timerScale: timerScaleParam
   }
 };

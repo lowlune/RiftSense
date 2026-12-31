@@ -610,9 +610,9 @@
         <div class="healthbig">
           <div class="hrow"><b>patch</b><span id="setupPatch" class="statusline">—</span></div>
           <div class="hrow"><b>pack</b><span id="setupPack" class="statusline">none</span></div>
-          <div class="hrow"><b>overlay</b><a class="ovlbtn" id="overlayBtnSetup" href="/overlay" target="_blank" rel="noopener">open overlay</a></div>
+          <div class="hrow"><b>overlay</b><a class="ovlbtn" id="overlayBtnSetup" href="/overlay" target="_blank" rel="noopener">open overlay preview</a></div>
         </div>
-        <p class="note">Overlay is read-only and consumes the same action stream. Coaching prompts go to your selected model provider; the cost estimate covers OpenCode sessions only, not direct Gemini usage.</p>
+        <p class="note">Browser preview is read-only. Desktop overlay shortcuts: Ctrl+Shift+F10 show/hide, Ctrl+Shift+F11 edit/lock. In edit mode, move the whole overlay, move/scale cards, set opacity and choose a layout. Coaching prompts go to your selected model provider; the cost estimate covers OpenCode sessions only, not direct Gemini usage.</p>
       </section>
 
       <section class="setupcard updatecard" aria-labelledby="setupUpdatesTitle">
@@ -3029,11 +3029,12 @@ function updateIsManaged(info){
   if (!isObj(info)) return false;
   if (typeof info.managed === 'string' && info.managed) return true;
   if (isObj(info.managed)) return true;
-  return updateStateIs(info, ['unsupported']);
+  return updateStateIs(info, ['unsupported', 'managed_install']);
 }
 function updateManagedName(info){
-  if (!isObj(info) || !info.managed) return 'package manager';
-  if (typeof info.managed === 'string') return info.managed;
+  if (!isObj(info)) return 'package manager';
+  if (updateStateIs(info, ['managed_install'])) return 'LeagueHelper installer';
+  if (typeof info.managed === 'string' && info.managed) return info.managed;
   if (isObj(info.managed)) return String(info.managed.type || info.managed.name || info.managed.manager || 'package manager');
   return 'package manager';
 }
@@ -3052,7 +3053,13 @@ function updateProgressPct(info){
 function updateStatusLine(info){
   if (updateEndpointsAvailable === false) return { text: 'updates unavailable in this build (server has no update API)', cls: 'warn' };
   if (!isObj(info)) return { text: 'checking\u2026', cls: '' };
-  if (updateIsManaged(info)) return { text: 'installed via ' + updateManagedName(info) + ' \u2014 use that package manager instead of the in-app installer', cls: 'warn' };
+  if (updateIsManaged(info)) {
+    const manager = updateManagedName(info);
+    if (manager === 'LeagueHelper installer') {
+      return { text: 'desktop installation \u2014 use the system-tray menu to check for updates', cls: 'warn' };
+    }
+    return { text: 'installed via ' + manager + ' \u2014 update using that package manager', cls: 'warn' };
+  }
   const s = String(info.status || '').toLowerCase();
   const cur = (typeof info.current === 'string' && info.current) ? info.current : (appVersion || '');
   const latest = typeof info.latest === 'string' ? info.latest : '';
@@ -3107,15 +3114,24 @@ function renderUpdate(){
     curEl.className = 'statusline' + (cur ? ' ok' : '');
   }
   const managedNote = document.getElementById('updateManagedNote');
-  if (managedNote) managedNote.hidden = !managed;
+  if (managedNote) managedNote.hidden = true;
+  const autoCheckEl = document.getElementById('updateAutoCheck');
+  if (autoCheckEl) {
+    autoCheckEl.disabled = managed;
+    const autoCheckRow = autoCheckEl.closest('.hrow');
+    if (autoCheckRow) autoCheckRow.hidden = managed;
+  }
   const st = updateStatusLine(info);
   statusEl.textContent = st.text;
   statusEl.className = 'statusline ' + (st.cls || '');
   const noteEl = document.getElementById('updateNote');
   if (noteEl) {
     let note = '';
-    if (managed) note = 'This installed desktop build updates from the LeagueHelper system-tray menu: Check for Updates.';
-    else if (inGame && (available || ready)) note = ready ? 'A game is live \u2014 finish the match before installing.' : 'A game is live \u2014 finish the match before downloading or installing.';
+    if (managed) {
+      note = updateManagedName(info) === 'LeagueHelper installer'
+        ? 'This installed desktop build updates from the LeagueHelper system-tray menu: Check for Updates.'
+        : 'Updates are managed by ' + updateManagedName(info) + '; use that package manager.';
+    } else if (inGame && (available || ready)) note = ready ? 'A game is live \u2014 finish the match before installing.' : 'A game is live \u2014 finish the match before downloading or installing.';
     noteEl.textContent = note;
     noteEl.hidden = !note;
   }
@@ -3123,8 +3139,9 @@ function renderUpdate(){
   const dlBtn = document.getElementById('updateDownloadBtn');
   const applyBtn = document.getElementById('updateApplyBtn');
   if (checkBtn) {
-    checkBtn.disabled = updateBusy || updateEndpointsAvailable === false;
-    checkBtn.textContent = updateBusy ? 'Working\u2026' : 'Check now';
+    checkBtn.disabled = updateBusy || updateEndpointsAvailable === false || managed;
+    checkBtn.textContent = updateBusy ? 'Working\u2026' :
+      (managed ? (updateManagedName(info) === 'LeagueHelper installer' ? 'Use tray menu' : 'Managed externally') : 'Check now');
   }
   if (dlBtn) {
     dlBtn.hidden = !(available && !ready && !managed);

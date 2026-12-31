@@ -58,8 +58,9 @@ function makeEl(id) {
 const IDS = ['clock', 'conn', 'sources', 'donow', 'donowText', 'death', 'deathText',
   'objDragon', 'dragonVal', 'dragonState', 'objBaron', 'baronVal', 'baronState'];
 
-function loadOverlay(search) {
+function loadOverlay(search, initialStorage) {
   const els = {};
+  const storage = Object.assign({}, initialStorage || {});
   for (const id of IDS) els[id] = makeEl(id);
   els.donow.style.display = 'none';
   els.death.style.display = 'none';
@@ -73,7 +74,11 @@ function loadOverlay(search) {
     clearTimeout: () => {},
     setInterval: () => 0,
     clearInterval: () => {},
-    localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+    localStorage: {
+      getItem: key => Object.prototype.hasOwnProperty.call(storage, key) ? storage[key] : null,
+      setItem: (key, value) => { storage[key] = String(value); },
+      removeItem: key => { delete storage[key]; },
+    },
     URLSearchParams,
     location: { search: search || '' },
     AbortController: undefined,
@@ -94,6 +99,7 @@ function loadOverlay(search) {
     T: sandbox.window.__riftOverlay,
     els,
     body,
+    storage,
     advance(ms) { clockMs += ms; },
   };
 }
@@ -188,6 +194,20 @@ assert(strip.body.className.indexOf('bg-chroma') >= 0, 'preset load keeps bg mod
 const corner = loadOverlay('?preset=corner');
 assert(corner.T.config.preset === 'corner', 'preset=corner parsed');
 assert(corner.T.config.clockScale === 0.8 && corner.T.config.actionScale === 0.85, 'corner preset independent scales');
+
+const savedPrefs = loadOverlay('', {
+  'leaguehelper.overlay.preferences.v1': JSON.stringify({
+    opacity: 70, preset: 'strip', hideWhenIdle: true
+  })
+});
+assert(savedPrefs.T.config.preset === 'strip', 'saved layout preset overrides default URL preset');
+assert(savedPrefs.T.config.opacity === 70, 'saved overlay opacity is restored');
+assert(savedPrefs.T.config.hideWhenIdle === true, 'hide-when-idle preference is restored');
+assert(savedPrefs.body.classList.contains('hide-no-game'), 'overlay content hides outside a game when enabled');
+savedPrefs.T.applyGame({ status: 'live', inGame: true, time: 25 });
+assert(!savedPrefs.body.classList.contains('hide-no-game'), 'overlay content appears when a live game starts');
+savedPrefs.T.applyGame({ status: 'no_game', inGame: false });
+assert(savedPrefs.body.classList.contains('hide-no-game'), 'overlay content hides again after the game');
 
 const second = loadOverlay('?preset=second-monitor');
 assert(second.T.config.preset === 'second-monitor', 'preset=second-monitor parsed');
