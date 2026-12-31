@@ -1709,7 +1709,8 @@ def alert_detector_on_cooldown(history, detector, now, cooldown=300.0, limit=20)
         current = float(now)
     except (TypeError, ValueError):
         return False
-    entries = list(history or [])[-max(0, int(limit)):]
+    maximum = max(0, int(limit))
+    entries = list(history or [])[-maximum:] if maximum else []
     for entry in entries:
         if not isinstance(entry, dict) or entry.get('detector') != detector:
             continue
