@@ -53,7 +53,7 @@ When the active champion is Neeko and the role is JUNGLE, use the Neeko jungle p
 - If the player reports or visibly observes the enemy jungler committing to Dragon/Baron, consider a brief ward/plant silhouette bait plus a W-clone on the obvious exit and the real Neeko on the opposite angle. Never infer that the enemy is on the objective from its timer alone.
 - Minion-wave disguises require the player to confirm wave composition and timing. The Live Client API does not expose minion-wave state.
 - Ward disguise is not stealth, not a real ward and not vision. Neeko remains visible/targetable; Control Wards may disable the disguise. Plant disguise is not a functional Blast Cone or Honeyfruit.
-- W clone is a decoy, not a second champion or a reliable vision tool. Do not promise that it blocks every spell.
+- W clone is a short-lived scout/decoy: it can reveal along its path, but it is not persistent ward coverage or a second champion. Do not promise that it blocks every spell.
 - Do not claim minion disguise grants attack-speed bonuses. Riot removed higher base attack/move-speed inheritance in patch 13.9; later community claims require current-patch testing.
 - Keep all objective baits, false-number plays and wave ambushes conditional. Never claim the enemy was fooled, that a route is unwarded, or that a hidden enemy position was observed.
 

@@ -19,8 +19,10 @@
     "https://teapawt.org/marcypig/highlights",
     "https://wiki.leagueoflegends.com/en-us/Neeko",
     "https://www.leagueoflegends.com/en-gb/news/game-updates/patch-13-9-notes/",
+    "https://www.leagueoflegends.com/en-us/news/game-updates/league-of-legends-patch-26-5-notes/",
     "https://www.onetricks.gg/players/Pzo3ju85lIElL2wd_t5Hx7ucnKltc36zmwO7J7gS2oENUNAGObemKEMAo98haC61OhwJygCFkUerRw",
     "https://www.proguides.com/guides/league-of-legends/the-ultimate-guide-to-master-neeko-like-a-1-trick/",
+    "https://www.reddit.com/r/neekomains/comments/1jspopv/",
     "https://www.reddit.com/r/neekomains/comments/1qr7iwf/any_tips_tricks_or_troll_suggestions/",
     "https://www.reddit.com/r/neekomains/comments/1qxbs89/",
     "https://www.reddit.com/r/neekomains/comments/1ylmydl/new_blue_side_neeko_jungle_clear/",
@@ -36,14 +38,14 @@
     },
     {
       "name": "Ward/plant forms",
-      "value": "Ward form is visible, targetable and grants no stealth or real vision; Control Wards can disable it. Plant form is a disguise, not an interactive Blast Cone.",
+      "value": "Ward form mimics a minimap icon but is visible/targetable, not stealth or real vision; Control Wards may disable it. Plant roots are visual, not a usable Blast Cone.",
       "source": "https://wiki.leagueoflegends.com/en-us/Neeko",
       "verified": false
     },
     {
-      "name": "Shapesplitter clone",
-      "value": "W clone can be redirected and can perform recall/emote animations; treat it as a decoy, not a second champion or vision tool.",
-      "source": "https://www.leagueoflegends.com/en-gb/news/game-updates/patch-13-9-notes/",
+      "name": "Shapesplitter scout",
+      "value": "Neeko and clone briefly turn invisible; the redirected clone scouts its path and mimics recall/emotes. Temporary vision, not persistent ward coverage.",
+      "source": "https://www.leagueoflegends.com/en-us/news/game-updates/patch-13-9-notes/",
       "verified": false
     },
     {
@@ -55,12 +57,12 @@
   ],
   "Decision_Rules": [
     {
-      "rule": "At dragon/Baron T-60–45s, store an ally/ward/plant disguise, take a player-confirmed cleared flank, send W clone through the main choke, then R when enemies commit or group.",
+      "rule": "At Dragon/Baron T-60-45s, take a player-confirmed flank; pose as ward/plant near the pit lip, send W clone across the exit, then E/R when enemies turn or group.",
       "preconditions": [
         "objective timer is 60–45 seconds",
-        "a disguise is stored",
-        "the player confirms the flank is not warded",
-        "allies can follow the engage"
+        "the player confirms the flank is clear",
+        "enemy jungler is visibly committed or enemies group",
+        "allies can follow"
       ],
       "triggers": [
         "dragon",
@@ -71,16 +73,16 @@
       "verified": false
     },
     {
-      "rule": "If the enemy jungler is visibly committed to dragon/Baron, briefly pose as a ward/plant near the pit lip; send W clone across their exit, then E/R from the opposite angle when they turn. Abort if checked.",
+      "rule": "To fake numbers, disguise as an allied champion who is elsewhere; send W clone down the obvious entrance while Neeko takes the opposite flank.",
       "preconditions": [
-        "player visually confirms enemy jungler is on the objective",
-        "player confirms an escape route and flank",
-        "ward/plant form is available"
+        "player confirms the ally is elsewhere",
+        "enemy has only partial vision of the approach",
+        "alternate flank is safe"
       ],
       "triggers": [
         "dragon",
         "baron",
-        "objective"
+        "teamfight"
       ],
       "source": "https://www.reddit.com/r/neekomains/comments/1qr7iwf/any_tips_tricks_or_troll_suggestions/",
       "verified": false
@@ -90,7 +92,7 @@
       "preconditions": [
         "player visually confirms minion-wave composition",
         "Neeko can enter before the first melee minion is counted",
-        "ally can follow the root"
+        "ally can follow"
       ],
       "triggers": [
         "gank",
@@ -98,34 +100,19 @@
       ],
       "source": "https://www.reddit.com/r/neekomains/comments/1jspopv/",
       "verified": false
-    },
-    {
-      "rule": "To fake numbers, disguise as an allied champion who is elsewhere; send W clone down the obvious entrance while Neeko takes the opposite flank.",
-      "preconditions": [
-        "player confirms the ally is elsewhere",
-        "enemy has only partial vision of the approach",
-        "the alternate flank is safe"
-      ],
-      "triggers": [
-        "dragon",
-        "baron",
-        "teamfight"
-      ],
-      "source": "https://wiki.leagueoflegends.com/en-us/Neeko",
-      "verified": false
     }
   ],
   "Heuristics": [
     {
       "name": "Marcy-inspired three-camp route",
-      "note": "Community tech: Q Raptors, Q-pull Red, switch to a melee-minion disguise, Q-pull Krugs while finishing Red; test clear health and timing before ranked use.",
+      "note": "Community tech: Q Raptors, Q-pull Red, switch to melee-minion form, Q-pull Krugs while finishing Red; test clear health and timing before ranked use.",
       "source": "https://www.reddit.com/r/neekomains/comments/1ylmydl/new_blue_side_neeko_jungle_clear/",
       "verified": false
     },
     {
-      "name": "Clone as false reinforcement",
-      "note": "Ally disguise plus W clone can sell a second arrival; use only through partial vision and expect experienced players to recognize the decoy.",
-      "source": "https://teapawt.org/marcypig/highlights",
+      "name": "Clone scout and fake reinforcement",
+      "note": "Use W clone to briefly scout a brush or sell a second arrival; patch 26.5 increased its repeat-use tempo cost. Never treat it as persistent vision.",
+      "source": "https://www.leagueoflegends.com/en-us/news/game-updates/league-of-legends-patch-26-5-notes/",
       "verified": false
     },
     {
@@ -138,9 +125,9 @@
   "Statistics": [
     {
       "name": "Patch 26.24 jungle baseline",
-      "note": "Typical full clear 3:01; Master+ 2:50; Master+ first fight before 4:00 in 68% of games. Descriptive, not causal.",
+      "note": "Typical full clear 3:01; Master+ 2:50; Master+ early fight before 4:00 in 68% of games. Descriptive, not causal.",
       "source": "https://metabot.gg/en/league/champion/Neeko/jungle-path?role=JUNGLE",
-      "sample": "MetaBot patch 26.24: 2,073 ranked Neeko jungle games; Master+ subset 187"
+      "sample": "MetaBot patch 26.24: 2,073 ranked games overall; Master+ subset 187"
     }
   ],
   "Derived_Maths": [],
@@ -204,14 +191,14 @@
     },
     {
       "name": "Ward/plant forms",
-      "value": "Ward form is visible, targetable and grants no stealth or real vision; Control Wards can disable it. Plant form is a disguise, not an interactive Blast Cone.",
+      "value": "Ward form mimics a minimap icon but is visible/targetable, not stealth or real vision; Control Wards may disable it. Plant roots are visual, not a usable Blast Cone.",
       "source": "https://wiki.leagueoflegends.com/en-us/Neeko",
       "verified": false
     },
     {
-      "name": "Shapesplitter clone",
-      "value": "W clone can be redirected and can perform recall/emote animations; treat it as a decoy, not a second champion or vision tool.",
-      "source": "https://www.leagueoflegends.com/en-gb/news/game-updates/patch-13-9-notes/",
+      "name": "Shapesplitter scout",
+      "value": "Neeko and clone briefly turn invisible; the redirected clone scouts its path and mimics recall/emotes. Temporary vision, not persistent ward coverage.",
+      "source": "https://www.leagueoflegends.com/en-us/news/game-updates/patch-13-9-notes/",
       "verified": false
     },
     {
@@ -223,12 +210,12 @@
   ],
   "decisionRules": [
     {
-      "rule": "At dragon/Baron T-60–45s, store an ally/ward/plant disguise, take a player-confirmed cleared flank, send W clone through the main choke, then R when enemies commit or group.",
+      "rule": "At Dragon/Baron T-60-45s, take a player-confirmed flank; pose as ward/plant near the pit lip, send W clone across the exit, then E/R when enemies turn or group.",
       "preconditions": [
         "objective timer is 60–45 seconds",
-        "a disguise is stored",
-        "the player confirms the flank is not warded",
-        "allies can follow the engage"
+        "the player confirms the flank is clear",
+        "enemy jungler is visibly committed or enemies group",
+        "allies can follow"
       ],
       "triggers": [
         "dragon",
@@ -239,16 +226,16 @@
       "verified": false
     },
     {
-      "rule": "If the enemy jungler is visibly committed to dragon/Baron, briefly pose as a ward/plant near the pit lip; send W clone across their exit, then E/R from the opposite angle when they turn. Abort if checked.",
+      "rule": "To fake numbers, disguise as an allied champion who is elsewhere; send W clone down the obvious entrance while Neeko takes the opposite flank.",
       "preconditions": [
-        "player visually confirms enemy jungler is on the objective",
-        "player confirms an escape route and flank",
-        "ward/plant form is available"
+        "player confirms the ally is elsewhere",
+        "enemy has only partial vision of the approach",
+        "alternate flank is safe"
       ],
       "triggers": [
         "dragon",
         "baron",
-        "objective"
+        "teamfight"
       ],
       "source": "https://www.reddit.com/r/neekomains/comments/1qr7iwf/any_tips_tricks_or_troll_suggestions/",
       "verified": false
@@ -258,7 +245,7 @@
       "preconditions": [
         "player visually confirms minion-wave composition",
         "Neeko can enter before the first melee minion is counted",
-        "ally can follow the root"
+        "ally can follow"
       ],
       "triggers": [
         "gank",
@@ -266,34 +253,19 @@
       ],
       "source": "https://www.reddit.com/r/neekomains/comments/1jspopv/",
       "verified": false
-    },
-    {
-      "rule": "To fake numbers, disguise as an allied champion who is elsewhere; send W clone down the obvious entrance while Neeko takes the opposite flank.",
-      "preconditions": [
-        "player confirms the ally is elsewhere",
-        "enemy has only partial vision of the approach",
-        "the alternate flank is safe"
-      ],
-      "triggers": [
-        "dragon",
-        "baron",
-        "teamfight"
-      ],
-      "source": "https://wiki.leagueoflegends.com/en-us/Neeko",
-      "verified": false
     }
   ],
   "heuristics": [
     {
       "name": "Marcy-inspired three-camp route",
-      "note": "Community tech: Q Raptors, Q-pull Red, switch to a melee-minion disguise, Q-pull Krugs while finishing Red; test clear health and timing before ranked use.",
+      "note": "Community tech: Q Raptors, Q-pull Red, switch to melee-minion form, Q-pull Krugs while finishing Red; test clear health and timing before ranked use.",
       "source": "https://www.reddit.com/r/neekomains/comments/1ylmydl/new_blue_side_neeko_jungle_clear/",
       "verified": false
     },
     {
-      "name": "Clone as false reinforcement",
-      "note": "Ally disguise plus W clone can sell a second arrival; use only through partial vision and expect experienced players to recognize the decoy.",
-      "source": "https://teapawt.org/marcypig/highlights",
+      "name": "Clone scout and fake reinforcement",
+      "note": "Use W clone to briefly scout a brush or sell a second arrival; patch 26.5 increased its repeat-use tempo cost. Never treat it as persistent vision.",
+      "source": "https://www.leagueoflegends.com/en-us/news/game-updates/league-of-legends-patch-26-5-notes/",
       "verified": false
     },
     {
@@ -306,9 +278,9 @@
   "statistics": [
     {
       "name": "Patch 26.24 jungle baseline",
-      "note": "Typical full clear 3:01; Master+ 2:50; Master+ first fight before 4:00 in 68% of games. Descriptive, not causal.",
+      "note": "Typical full clear 3:01; Master+ 2:50; Master+ early fight before 4:00 in 68% of games. Descriptive, not causal.",
       "source": "https://metabot.gg/en/league/champion/Neeko/jungle-path?role=JUNGLE",
-      "sample": "MetaBot patch 26.24: 2,073 ranked Neeko jungle games; Master+ subset 187"
+      "sample": "MetaBot patch 26.24: 2,073 ranked games overall; Master+ subset 187"
     }
   ],
   "derived": [],

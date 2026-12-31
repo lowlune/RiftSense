@@ -342,6 +342,15 @@ class CanonicalProfileTests(unittest.TestCase):
         self.assertIsNotNone(jungle_pack)
         self.assertEqual(jungle_pack['packId'], 'neeko_jungle')
 
+    def test_neeko_jungle_signature_calls_fit_runtime_prompt_budget(self):
+        pack = packs.select_pack('Neeko', 'jungle', require_role=True)
+        self.assertIsNotNone(pack)
+        prompt = packs.pack_prompt(pack, packs.DEFAULT_MAX_CHARS)
+        self.assertLessEqual(len(prompt), packs.DEFAULT_MAX_CHARS)
+        self.assertIn('T-60-45s', prompt)
+        self.assertIn('ward', prompt.lower())
+        self.assertIn('clone', prompt.lower())
+
     def test_canonical_profile_requires_all_seven_categories(self):
         pack = fixture_pack(authoringSchema='leaguehelper.champion-profile.v1',
                             Mechanics=[], Decision_Rules=[], Heuristics=[],
