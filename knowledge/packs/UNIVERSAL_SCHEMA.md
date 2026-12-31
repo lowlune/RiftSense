@@ -52,7 +52,7 @@ legacy `itemNotes` and `counters` arrays; these are optional extension sections.
 ## Four expertise layers
 
 Every new profile should declare `expertiseLayers`:
-1. `Layer_1_Laning_Clear_Sequencing`: matchup windows, observable cooldowns,
+1. `Layer_1_Laning_Clear_Sequencing`: matchup windows, conditional ability-commit windows,
    wave decisions and punish windows; Jungle packs use camp sequencing, gank
    volatility and invade windows.
 2. `Layer_2_Champion_Specific_Mechanics`: champion execution and verified

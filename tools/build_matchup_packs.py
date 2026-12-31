@@ -47,6 +47,36 @@ def validate_source(source):
                 errors.append("%s entry %d: required **ACTION** target — payoff syntax" % (pack_id, index))
             elif len(words(line)) > 12:
                 errors.append("%s entry %d: %d words (maximum 12)" % (pack_id, index, len(words(line))))
+        runtime = record.get("runtimeSections", {})
+        if not isinstance(runtime, dict):
+            errors.append("%s: runtimeSections must be an object" % pack_id)
+            runtime = {}
+        runtime_specs = {
+            "Mechanics": ("name", "value", "source"),
+            "Decision_Rules": ("rule", "preconditions", "source"),
+            "Heuristics": ("name", "note", "source"),
+            "Statistics": ("name", "note", "source", "sample"),
+            "Derived_Maths": ("name", "value", "source"),
+            "Abstentions": ("when", "missing", "reason"),
+        }
+        for category, fields in runtime_specs.items():
+            entries = runtime.get(category, [])
+            if not isinstance(entries, list):
+                errors.append("%s: runtimeSections.%s must be a list" % (pack_id, category))
+                continue
+            for index, entry in enumerate(entries, 1):
+                if not isinstance(entry, dict):
+                    errors.append("%s runtimeSections.%s[%d]: expected object" % (pack_id, category, index))
+                    continue
+                for field in fields:
+                    if field not in entry:
+                        errors.append("%s runtimeSections.%s[%d]: missing %s" % (pack_id, category, index, field))
+                if "source" in fields and (not isinstance(entry.get("source"), str) or not entry.get("source", "").startswith("https://")):
+                    errors.append("%s runtimeSections.%s[%d]: source must be HTTPS" % (pack_id, category, index))
+                if category == "Decision_Rules" and not isinstance(entry.get("preconditions"), list):
+                    errors.append("%s runtimeSections.Decision_Rules[%d]: preconditions must be a list" % (pack_id, index))
+                if entry.get("verified") is True:
+                    errors.append("%s runtimeSections.%s[%d]: new research must remain unverified until reviewed" % (pack_id, category, index))
     return errors
 
 
@@ -104,7 +134,7 @@ def compile_all(check_only=False):
         pack["sources"] = sorted(set(record.get("sources", [])))
         pack["review"] = {
             "status": "RESEARCHED_CONDITIONAL_UNVERIFIED",
-            "scope": "Three role-specific conditional exploits; no player habits, live ability observations, or patch-specific numeric claims."
+            "scope": record.get("reviewScope", "Three role-specific conditional exploits; no player habits or live ability observations.")
         }
         pack["counters"] = [
             {"name": matchup, "note": line, "source": record["sources"][0], "verified": False}
@@ -112,15 +142,24 @@ def compile_all(check_only=False):
         ]
         # Remove inherited generic filler so the curated notes are the only
         # champion-specific matchup advice injected by this section.
-        pack["Decision_Rules"] = []
-        pack["decisionRules"] = []
-        pack["Heuristics"] = []
-        pack["heuristics"] = []
+        runtime_sections = record.get("runtimeSections") or {}
+        canonical_runtime = {
+            "Mechanics": "mechanics",
+            "Decision_Rules": "decisionRules",
+            "Heuristics": "heuristics",
+            "Statistics": "statistics",
+            "Derived_Maths": "derived",
+            "Abstentions": "abstentions",
+        }
+        for canonical, runtime_name in canonical_runtime.items():
+            entries = copy.deepcopy(runtime_sections.get(canonical, pack.get(canonical, [])))
+            pack[canonical] = entries
+            pack[runtime_name] = entries
         pack["Patch_Validation"] = [{
             "status": "NOT_VALIDATED",
             "scope": "Patch-sensitive mechanics, numeric breakpoints, matchup rates and exact timings.",
             "checkedOn": source.get("retrieved", ""),
-            "notes": "Conditional strategy only; validate patch-sensitive claims before promoting."
+            "notes": record.get("patchValidationNotes", "Conditional strategy only; validate patch-sensitive claims before promoting.")
         }]
         if record.get("experimental"):
             pack["roleStatus"] = "EXPERIMENTAL_OFF_META"
@@ -156,6 +195,11 @@ def compile_all(check_only=False):
             if len(actual) != 3 or any(len(words(item.get("note", ""))) > 12 for item in actual):
                 print("ERROR: compiled pack violates three-bullet/twelve-word rule:", pack_id)
                 return 1
+            runtime_sections = record.get("runtimeSections") or {}
+            for canonical in runtime_sections:
+                if existing.get(canonical) != runtime_sections[canonical]:
+                    print("ERROR: compiled runtime section differs in", pack_id, canonical)
+                    return 1
             changed += 1
         else:
             write_json(path, pack)
