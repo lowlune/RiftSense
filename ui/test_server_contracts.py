@@ -47,6 +47,9 @@ class ActionStreamTests(unittest.TestCase):
         self.assertEqual(action['priority'], 1)
 
     def test_ttl_expiry_per_kind(self):
+        action, expired = server.select_action([self._candidate('alert', 31)], now=self.NOW)
+        self.assertIsNone(action)
+        self.assertTrue(expired)
         action, expired = server.select_action([self._candidate('death', 61)], now=self.NOW)
         self.assertIsNone(action)
         self.assertTrue(expired)
@@ -161,7 +164,7 @@ class AlertEnvelopeTests(unittest.TestCase):
             self.assertFalse(parsed['ok'])
 
     def test_alert_rejects_session_mismatch_and_session_field_disagreement(self):
-        self._write(self._envelope(session='old'), mtime=self.NOW)
+        self._write(self._envelope(session='old', sessionId='old'), mtime=self.NOW)
         parsed = server._read_alert_envelope(path=self.path, now=self.NOW)
         self.assertTrue(parsed['ok'])
         with mock.patch.object(server, 'ALERT_META_FILE', self.path):
@@ -192,6 +195,15 @@ class AlertPolicyTests(unittest.TestCase):
         self.assertEqual(server.alert_phase_weighted_priority(90, 'macro', 840), 180.0)
         self.assertEqual(server.alert_phase_weighted_priority(72, 'trading', 1500), 7.2)
         self.assertEqual(server.alert_phase_weighted_priority(45, 'wave_management', 600), 78.75)
+
+    def test_powershell_runtime_keeps_the_same_history_contract(self):
+        path = os.path.join(server.ROOT, 'AutoCoach.ps1')
+        with open(path, 'r', encoding='utf-8-sig') as handle:
+            source = handle.read()
+        self.assertIn('$script:AlertHistoryLimit = 20', source)
+        self.assertIn('$script:AlertCooldownSeconds = 300.0', source)
+        self.assertIn('function Select-LocalAlert', source)
+        self.assertIn('Get-LocalAlertCandidates -Data $d', source)
 
     def test_300_second_per_detector_cooldown_and_20_entry_window(self):
         history = [{'detector': 'teamfight_burst', 'firedAtSec': 100.0}]
