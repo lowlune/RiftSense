@@ -464,3 +464,38 @@ The edit UI exposes a dedicated native drag region, whole-window resizing, per-c
 
 Overlay appearance controls remain supporting features. A broader visual redesign is a separate design-review task and must not be mixed into functional recovery work.
 
+
+
+## ADR-020: Installed Desktop Updates Are Scheduled but User-Approved
+
+Status: Accepted
+
+Decision:
+
+Installed Windows desktop builds perform a quiet update check 60 seconds after startup and then approximately every six hours. If the League of Legends game process is running, or Windows cannot confirm that it is closed, the check is deferred and retried after 15 minutes.
+
+When a newer stable release is available:
+- Notify the user.
+- Require explicit approval before downloading/installing.
+- Verify the installer using the published SHA-256 digest.
+- Recheck that the game is closed before update handoff.
+- Preserve the existing per-user data directory.
+- Retain the manual tray-menu update action.
+
+The application must never silently install an update. Portable/source updater behavior remains separate.
+
+## ADR-021: Physical Windows Acceptance Uses an Opt-In Diagnostic Run
+
+Status: Accepted
+
+Decision:
+
+The installed desktop app provides an explicit debugging run for the outstanding Windows/WebView2 acceptance checklist.
+
+The run records selected lifecycle, overlay, hotkey, updater and user-entered Pass/Fail/Blocked events. It persists across app restarts and can export a ZIP containing the run event log plus desktop.log and update.log rotations.
+
+The bundle excludes API keys, configuration files, SQLite timeline/history, runtime game snapshots and screenshots. Desktop logs may contain child-process output and game-context details, so the app must warn the user to inspect the bundle before sharing it.
+
+Diagnostic capture is opt-in. It must not become an always-on telemetry service or collect screen contents, game memory or unrelated personal data.
+
+A log event proves that code executed, not that a visual behavior worked. User-recorded results and actual Windows testing remain the acceptance evidence.

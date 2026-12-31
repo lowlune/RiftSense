@@ -139,13 +139,18 @@ Responsibilities:
 - Manage process shutdown.
 - Manage overlay click-through and edit mode.
 - Preserve user configuration.
-- Handle desktop updater actions.
+- Handle desktop updater actions, including scheduled stable-release checks and safe deferral while the League game process is active.
+- Offer an opt-in debugging run that records desktop lifecycle, overlay and updater events and exports a privacy-scoped diagnostic ZIP.
 
 It does not automatically restart a child process that exits. AutoCoach can be restarted from the tray menu.
 
 The desktop supervisor is optional.
 
 It must never become a hard dependency for the standalone dashboard or coaching scripts.
+
+### tools/desktop_diagnostics.py
+
+Opt-in installed-app verification capture. It persists a test session across app restarts, records selected desktop events and Pass/Fail/Blocked acceptance results, and exports a ZIP containing the run event log plus desktop.log and update.log rotations. It excludes credentials, user configuration, SQLite history, runtime game snapshots and screenshots. The user explicitly confirms before starting and exporting; desktop logs should be reviewed before sharing because child-process output may contain game-context details.
 
 ### Start-Ui.cmd
 

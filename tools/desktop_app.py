@@ -23,12 +23,15 @@ import urllib.error
 import urllib.request
 import webbrowser
 
-from tools import installer_updater
+from tools import desktop_diagnostics, installer_updater
 
 APP_NAME = "LeagueHelper"
 DEFAULT_PORT = 7777
 SERVER_START_TIMEOUT = 240.0
 HEALTH_INTERVAL = 1.0
+AUTO_UPDATE_START_DELAY = 60.0
+AUTO_UPDATE_INTERVAL = 6 * 60 * 60.0
+AUTO_UPDATE_GAME_RETRY = 15 * 60.0
 LOG_MAX_BYTES = 2 * 1024 * 1024
 LOG_BACKUPS = 5
 OVERLAY_TITLE = "LeagueHelper Overlay"
@@ -77,6 +80,24 @@ def dashboard_url(port: int) -> str:
 
 def health_url(port: int) -> str:
     return dashboard_url(port) + "/api/health"
+
+
+def league_game_running(runner=None):
+    """Return True/False for the game process, or None when status is unknown."""
+    if os.name != "nt":
+        return False
+    run = subprocess.run if runner is None else runner
+    try:
+        result = run(
+            ["tasklist.exe", "/FI", "IMAGENAME eq League of Legends.exe", "/FO", "CSV", "/NH"],
+            capture_output=True, text=True, timeout=5, check=False,
+            creationflags=_creation_flags(False)
+        )
+        if result.returncode != 0:
+            return None
+        return '"league of legends.exe"' in (result.stdout or "").casefold()
+    except (OSError, subprocess.SubprocessError):
+        return None
 
 
 def seed_user_config(resources: Path, data_dir: Path) -> None:
@@ -606,6 +627,7 @@ class OverlayBridge:
         user32.SendMessageW.restype = ctypes.c_ssize_t
         user32.ReleaseCapture()
         user32.SendMessageW(ctypes.c_void_p(hwnd), 0x00A1, 2, 0)
+        self.application._record_debug_event("overlay_native_drag_requested")
         return True
 
     def resize_overlay(self, bounds):
@@ -626,8 +648,13 @@ class OverlayBridge:
         ]
         user32.SetWindowPos.restype = ctypes.c_int
         # SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE
-        return bool(user32.SetWindowPos(ctypes.c_void_p(hwnd), None, 0, 0,
-                                        width, height, 0x0002 | 0x0004 | 0x0010))
+        changed = bool(user32.SetWindowPos(
+            ctypes.c_void_p(hwnd), None, 0, 0, width, height, 0x0002 | 0x0004 | 0x0010
+        ))
+        self.application._record_debug_event(
+            "overlay_resize_requested", width=width, height=height, success=changed
+        )
+        return changed
 
 
 class DesktopApplication:
@@ -647,6 +674,21 @@ class DesktopApplication:
         self._window_lock = threading.RLock()
         self._overlay_edit_mode = False
         self._geometry_save_timer = None
+        self.debug_run = desktop_diagnostics.DebugRun(supervisor.data_dir, logger=supervisor.logger)
+        self._update_lock = threading.Lock()
+        self._auto_update_thread = None
+        self.debug_run.record("application_attached", app_version=self._app_version())
+
+    def _app_version(self):
+        try:
+            return (self.supervisor.resources / "VERSION").read_text(encoding="utf-8").strip()
+        except OSError:
+            return "unknown"
+
+    def _record_debug_event(self, event, **details):
+        debug_run = getattr(self, "debug_run", None)
+        if debug_run is not None:
+            debug_run.record(event, **details)
 
     def _toggle_overlay(self, *_):
         with self._window_lock:
@@ -659,9 +701,11 @@ class DesktopApplication:
                 if self._overlay_visible:
                     self.window.hide()
                     self._overlay_visible = False
+                    self._record_debug_event("overlay_hidden")
                 else:
                     self.window.show()
                     self._overlay_visible = True
+                    self._record_debug_event("overlay_shown")
                     if not self.disable_clickthrough:
                         threading.Timer(0.8, self._apply_overlay_clickthrough).start()
             except Exception:
@@ -678,6 +722,7 @@ class DesktopApplication:
             if set_overlay_interactive_styles(hwnd, interactive=self._overlay_edit_mode):
                 mode = "edit mode" if self._overlay_edit_mode else "click-through"
                 self.supervisor.logger.info("Overlay %s styles applied to HWND %s", mode, hwnd)
+                self._record_debug_event("overlay_native_styles_applied", mode=mode)
             if self.window is not None:
                 try:
                     self.window.evaluate_js("window.__leagueHelperSetEditMode(%s)" %
@@ -711,6 +756,7 @@ class DesktopApplication:
             except Exception:
                 pass
         try:
+            self._record_debug_event("application_shutdown_requested")
             if self.icon is not None:
                 self.icon.stop()
         except Exception:
@@ -725,9 +771,20 @@ class DesktopApplication:
 
     def _make_tray(self):
         import pystray
+        verification_items = [
+            pystray.MenuItem(
+                label,
+                lambda icon, item, check_id=check_id, label=label:
+                    self._record_verification_result(check_id, label)
+            )
+            for check_id, label in desktop_diagnostics.VERIFICATION_CHECKS
+        ]
         menu = pystray.Menu(
             pystray.MenuItem("Open Dashboard", lambda icon, item: self.supervisor.open_dashboard()),
             pystray.MenuItem("Check for Updates", self._check_for_updates),
+            pystray.MenuItem("Start Debugging Run", self._start_debug_run),
+            pystray.MenuItem("Record Test Result", pystray.Menu(*verification_items)),
+            pystray.MenuItem("Export Debug Bundle", self._export_debug_bundle),
             pystray.MenuItem("Toggle Borderless Overlay", self._toggle_overlay),
             pystray.MenuItem("Edit Overlay Layout", self._toggle_overlay_edit_mode),
             pystray.MenuItem("Reset Overlay Layout", self._reset_overlay_layout),
@@ -759,6 +816,7 @@ class DesktopApplication:
         threading.Timer(0.25, self._apply_overlay_clickthrough).start()
         self.supervisor.logger.info("Overlay layout edit mode %s",
                                     "enabled" if self._overlay_edit_mode else "disabled")
+        self._record_debug_event("overlay_edit_mode", enabled=self._overlay_edit_mode)
         return True
 
     def _schedule_save_overlay_geometry(self, *_):
@@ -805,8 +863,68 @@ class DesktopApplication:
         except (OSError, ValueError, TypeError):
             self.supervisor.logger.exception("Could not save overlay window geometry")
 
+    def _start_debug_run(self, *_):
+        prompt = (
+            "Start an opt-in LeagueHelper debugging run?\n\n"
+            "It records technical app events and the selected desktop log files. "
+            "It does not capture screenshots or intentionally collect API keys, "
+            "configuration files, the timeline database or game snapshots.\n\n"
+            "You can record Pass/Fail/Blocked for each test from the tray and "
+            "export a ZIP when finished."
+        )
+        if ctypes.windll.user32.MessageBoxW(None, prompt, APP_NAME, 0x34) != 6:
+            return
+        started = self.debug_run.start(self._app_version(), getattr(sys, "frozen", False))
+        if started:
+            self.supervisor.logger.info("Opt-in debugging run started")
+            ctypes.windll.user32.MessageBoxW(
+                None, "Debugging run started. Perform the acceptance checks, "
+                "record their results from the tray, then choose Export Debug Bundle.",
+                APP_NAME, 0x40
+            )
+        else:
+            ctypes.windll.user32.MessageBoxW(None, "A debugging run is already active.", APP_NAME, 0x40)
+
+    def _record_verification_result(self, check_id, label):
+        if not self.debug_run.active:
+            ctypes.windll.user32.MessageBoxW(None, "Start a Debugging Run first.", APP_NAME, 0x30)
+            return
+        prompt = (
+            "Did this test pass?\n\n%s\n\n"
+            "Yes = Pass\nNo = Fail\nCancel = Blocked / could not test"
+        ) % label
+        answer = ctypes.windll.user32.MessageBoxW(None, prompt, APP_NAME, 0x23)
+        result = {6: "pass", 7: "fail", 2: "blocked"}.get(answer)
+        if result:
+            self._record_debug_event("verification_result", check_id=check_id, label=label, result=result)
+            self.supervisor.logger.info("Debug verification result: %s = %s", check_id, result)
+
+    def _export_debug_bundle(self, *_):
+        if not self.debug_run.active:
+            ctypes.windll.user32.MessageBoxW(None, "There is no active debugging run to export.", APP_NAME, 0x30)
+            return
+        prompt = (
+            "Finish the debugging run and create a ZIP?\n\n"
+            "The bundle includes the run event log and desktop.log plus its "
+            "rotated copies. Desktop logs can contain technical error details "
+            "and child-process output; inspect the ZIP before sharing it."
+        )
+        if ctypes.windll.user32.MessageBoxW(None, prompt, APP_NAME, 0x34) != 6:
+            return
+        try:
+            path = self.debug_run.export_bundle()
+            ctypes.windll.user32.MessageBoxW(
+                None, "Debug bundle created:\n\n%s\n\nIt is in the LeagueHelper logs folder." % path,
+                APP_NAME, 0x40
+            )
+            if os.name == "nt":
+                os.startfile(str(path.parent))
+        except Exception:
+            self.supervisor.logger.exception("Could not export debugging bundle")
+            ctypes.windll.user32.MessageBoxW(None, "Could not export the debug bundle. See desktop.log.", APP_NAME, 0x10)
+
     def _check_for_updates(self, *_):
-        """Check GitHub Releases and offer a verified in-place installer upgrade."""
+        """Manually check GitHub Releases and offer a verified in-place upgrade."""
         if not getattr(sys, "frozen", False):
             ctypes.windll.user32.MessageBoxW(
                 None, "Automatic updates are available in the installed Windows build.",
@@ -814,23 +932,74 @@ class DesktopApplication:
             )
             return
         threading.Thread(
-            target=self._perform_update_check,
+            target=self._perform_update_check, kwargs={"source": "manual"},
             name="LeagueHelper-UpdateCheck", daemon=True
         ).start()
 
-    def _perform_update_check(self):
+    def _start_automatic_update_checks(self):
+        if not getattr(sys, "frozen", False) or self._auto_update_thread is not None:
+            return
+        self._auto_update_thread = threading.Thread(
+            target=self._automatic_update_loop, name="LeagueHelper-AutoUpdate", daemon=True
+        )
+        self._auto_update_thread.start()
+        self.supervisor.logger.info(
+            "Automatic update checks scheduled: startup in %.0fs, then every %.1fh",
+            AUTO_UPDATE_START_DELAY, AUTO_UPDATE_INTERVAL / 3600.0
+        )
+        self._record_debug_event("automatic_update_scheduler_started")
+
+    def _automatic_update_loop(self):
+        delay = AUTO_UPDATE_START_DELAY
+        while not self._quit_event.wait(delay):
+            game_status = league_game_running()
+            if game_status is not False:
+                reason = "game_running" if game_status else "game_status_unknown"
+                self.supervisor.logger.info(
+                    "Automatic update check deferred (%s); retrying in %.0f minutes",
+                    reason, AUTO_UPDATE_GAME_RETRY / 60.0
+                )
+                self._record_debug_event("automatic_update_deferred", reason=reason)
+                delay = AUTO_UPDATE_GAME_RETRY
+                continue
+            result = self._perform_update_check(source="automatic")
+            delay = AUTO_UPDATE_GAME_RETRY if result in ("failed", "deferred", "busy") else AUTO_UPDATE_INTERVAL
+
+    def _perform_update_check(self, source="manual"):
+        if not self._update_lock.acquire(False):
+            self.supervisor.logger.info("Update check skipped: another check is already running")
+            self._record_debug_event("update_check_skipped", reason="already_running", source=source)
+            return "busy"
         try:
-            version_file = self.supervisor.resources / "VERSION"
-            current = version_file.read_text(encoding="utf-8").strip()
+            game_status = league_game_running()
+            if game_status is not False:
+                reason = "game_running" if game_status else "game_status_unknown"
+                self.supervisor.logger.info("Update check deferred (%s)", reason)
+                self._record_debug_event("update_check_deferred", reason=reason, source=source)
+                if source == "manual":
+                    ctypes.windll.user32.MessageBoxW(
+                        None, "LeagueHelper will check for updates after the game is closed. "
+                        "No update was downloaded or installed.", APP_NAME, 0x40
+                    )
+                return "deferred"
+
+            self._record_debug_event("update_check_started", source=source)
+            current = (self.supervisor.resources / "VERSION").read_text(encoding="utf-8").strip()
             result = installer_updater.fetch_latest_release(current)
             if not result.get("ok"):
                 raise RuntimeError(result.get("error") or "Update check failed.")
+            self._record_debug_event(
+                "update_check_result", source=source, status=result.get("status"),
+                current=current, latest=result.get("latest")
+            )
             if result.get("status") == "up_to_date":
-                ctypes.windll.user32.MessageBoxW(
-                    None, "LeagueHelper is up to date (version %s)." % current,
-                    APP_NAME, 0x40
-                )
-                return
+                self.supervisor.logger.info("Update check complete: already on %s", current)
+                if source == "manual":
+                    ctypes.windll.user32.MessageBoxW(
+                        None, "LeagueHelper is up to date (version %s)." % current, APP_NAME, 0x40
+                    )
+                return "up_to_date"
+
             prompt = (
                 "LeagueHelper %s is available (you have %s).\n\n"
                 "Install the update now? Your Gemini key and settings will be preserved."
@@ -838,10 +1007,18 @@ class DesktopApplication:
             )
             answer = ctypes.windll.user32.MessageBoxW(None, prompt, APP_NAME, 0x24)
             if answer != 6:
-                return
-            downloaded = installer_updater.download_verified_installer(
-                result, self.supervisor.data_dir
-            )
+                self.supervisor.logger.info("User deferred LeagueHelper %s update", result["latest"])
+                self._record_debug_event("update_install_declined", version=result["latest"])
+                return "declined"
+
+            game_status = league_game_running()
+            if game_status is not False:
+                reason = "game_running" if game_status else "game_status_unknown"
+                self.supervisor.logger.info("Update handoff deferred after prompt (%s)", reason)
+                self._record_debug_event("update_handoff_deferred", reason=reason)
+                return "deferred"
+
+            downloaded = installer_updater.download_verified_installer(result, self.supervisor.data_dir)
             if not downloaded.get("ok"):
                 raise RuntimeError(downloaded.get("error") or "Installer download failed.")
             helper = self.supervisor.resources / "tools" / "apply_installer_update.ps1"
@@ -851,28 +1028,35 @@ class DesktopApplication:
             if not powershell:
                 raise RuntimeError("Windows PowerShell could not be found.")
             command = [
-                powershell, "-NoProfile", "-ExecutionPolicy", "Bypass",
-                "-WindowStyle", "Hidden", "-File", str(helper),
-                "-ParentProcessId", str(os.getpid()),
-                "-InstallerPath", downloaded["path"],
-                "-AppPath", str(Path(sys.executable).resolve()),
+                powershell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden",
+                "-File", str(helper), "-ParentProcessId", str(os.getpid()),
+                "-InstallerPath", downloaded["path"], "-AppPath", str(Path(sys.executable).resolve()),
             ]
+            self._record_debug_event(
+                "update_handoff_started", version=result["latest"],
+                installer_bytes=downloaded.get("bytes")
+            )
             subprocess.Popen(
-                command, cwd=str(self.supervisor.resources),
-                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL, creationflags=_creation_flags(False)
+                command, cwd=str(self.supervisor.resources), stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                creationflags=_creation_flags(False)
             )
             self.supervisor.logger.info(
-                "Verified LeagueHelper %s installer downloaded; handing off update.",
-                result["latest"]
+                "Verified LeagueHelper %s installer downloaded; handing off update.", result["latest"]
             )
             self._on_quit()
+            return "installing"
         except Exception as exc:
             self.supervisor.logger.exception("In-app update failed")
-            ctypes.windll.user32.MessageBoxW(
-                None, "LeagueHelper could not update.\n\n%s\n\nSee the update.log file in the LeagueHelper logs folder." % exc,
-                APP_NAME, 0x10
-            )
+            self._record_debug_event("update_check_failed", source=source, error_type=type(exc).__name__)
+            if source == "manual":
+                ctypes.windll.user32.MessageBoxW(
+                    None, "LeagueHelper could not update.\n\n%s\n\nSee desktop.log in the LeagueHelper logs folder." % exc,
+                    APP_NAME, 0x10
+                )
+            return "failed"
+        finally:
+            self._update_lock.release()
 
     def _restart_from_tray(self):
         try:
@@ -934,14 +1118,17 @@ class DesktopApplication:
             self.supervisor.logger.info(
                 "Overlay shortcuts active: Ctrl+Shift+F10 show/hide; Ctrl+Shift+F11 edit/lock"
             )
+            self._record_debug_event("overlay_hotkeys_registered", hotkey_ids=registered)
             while not self._quit_event.is_set():
                 result = user32.GetMessageW(ctypes.byref(message), None, 0, 0)
                 if result <= 0:
                     break
                 if message.message == 0x0312:  # WM_HOTKEY
                     if message.wParam == 1:
+                        self._record_debug_event("overlay_hotkey_pressed", hotkey="Ctrl+Shift+F10")
                         self._toggle_overlay()
                     elif message.wParam == 2:
+                        self._record_debug_event("overlay_hotkey_pressed", hotkey="Ctrl+Shift+F11")
                         self._toggle_overlay_edit_mode()
         except Exception:
             self.supervisor.logger.exception("Global overlay hotkey loop failed")
@@ -958,6 +1145,7 @@ class DesktopApplication:
             raise RuntimeError("The unified desktop launcher is currently supported on Windows.")
         try:
             self.supervisor.start()
+            self._record_debug_event("desktop_supervisor_started", app_version=self._app_version())
             if not self.no_browser:
                 self.supervisor.open_dashboard()
             # Do not silently wait forever if the tray backend is unavailable:
@@ -970,6 +1158,8 @@ class DesktopApplication:
                 target=self.icon.run, name="LeagueHelperTray", daemon=True
             )
             self._tray_thread.start()
+            self._record_debug_event("tray_thread_started")
+            self._start_automatic_update_checks()
             self._hotkey_thread = threading.Thread(
                 target=self._hotkey_loop, name="LeagueHelperOverlayHotkeys", daemon=True
             )
@@ -999,6 +1189,7 @@ class DesktopApplication:
                 except Exception:
                     self.supervisor.logger.debug("Some WebView2 window events are unavailable")
                 self.supervisor.logger.info("WebView2 overlay initialized (initially hidden)")
+                self._record_debug_event("webview_overlay_initialized")
                 webview.start(
                     gui="edgechromium", debug=self.console, private_mode=False,
                     storage_path=str(self.supervisor.data_dir / "webview")

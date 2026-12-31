@@ -302,8 +302,11 @@ PR #11 implemented adjustable overlay opacity, optional hide-when-idle, selectab
 [BACKLOG]
 Further card spacing and visual refinement (defer to dedicated design review).
 
-[BACKLOG]
-Automatic update checks for installed desktop builds (startup/idle or another user-approved schedule). The current installed updater is manual from the system tray; automatic checks are not implemented. Preserve explicit user approval before installing an update.
+[CHANGELOG]
+PR implementation for v1.0.4 adds a quiet startup update check (60 seconds after launch), six-hour periodic checks, 15-minute retries while League is running or game status is unknown, explicit approval before installation, and a final game-process check before handoff. The manual tray check remains available. Automated tests cover process detection and safe deferral; real installed-app update/relaunch/data-preservation testing remains pending.
+
+[CHANGELOG]
+An opt-in debugging run records selected desktop/overlay/updater events, lets the user mark acceptance checks Pass/Fail/Blocked, persists across app restarts, and exports a ZIP with desktop.log rotations. It excludes credentials, configuration, timeline DB, runtime snapshots and screenshots. The user must inspect the bundle before sharing because desktop.log includes child-process output.
 
 [BACKLOG]
 Additional dashboard customization.
@@ -339,7 +342,8 @@ Use this table as the current status source. Update it whenever a PR changes one
 | Overlay visibility and edit-mode recovery | PR #11 | Hotkey/state-transition tests | Actual Windows hotkey operation pending |
 | Whole-window drag/resize and per-card move/scale | PR #7; usability recovery in PR #11 | Overlay unit/DOM harness tests | WebView2 drag/resize/card interaction and League click-through pending |
 | Opacity, presets and hide-when-idle | PR #11 | Persisted-preference and idle-visibility DOM harness tests | Real WebView2 persistence and live-game/idle behavior pending |
-| Installed-app updater | PR #6; documentation correction in PR #10 | Version/checksum tests and Windows packaging coverage | Real tray update, relaunch and preservation of existing user data not recorded as verified |
+| Installed-app updater | PR #6; automatic scheduling and game-safe deferral in this change | Version/checksum tests, process-detection tests and Windows packaging coverage | Real update notification, in-place handoff/relaunch and preservation of existing user data pending; debugging bundle can capture evidence |
+| Opt-in Windows verification diagnostics | New desktop diagnostic run and tray result capture | ZIP privacy/exclusion, persistence and event-recording tests | Must be exercised on the installed Windows/WebView2 build; exported bundle and recorded results provide evidence |
 | Portable/source updater | Existing dashboard updater; clarified by PR #10 | Repository tests | Manual download/apply/rollback cycle not recorded as verified |
 | Installer wizard branding | PR #9 | v1.0.3 Windows release build succeeded | Visual inspection of installed wizard not recorded here |
 | v1.0.3 release | PR #12 | CI and Windows release workflow succeeded | User-side install/upgrade confirmation not recorded here |
@@ -347,7 +351,7 @@ Use this table as the current status source. Update it whenever a PR changes one
 ## Required Windows acceptance checklist
 
 [BACKLOG]
-Run and record one end-to-end verification on the installed v1.0.3 build. Record Windows version, app version, whether League was running, each result, and any logs/screenshots. Do not mark an item complete from CI alone.
+Run and record one end-to-end verification on the installed v1.0.4 build. From the tray, choose Start Debugging Run, perform each check, record Pass/Fail/Blocked under Record Test Result, then choose Export Debug Bundle. Inspect the ZIP before sharing. The bundle records OS/app versions and event timestamps; do not mark a behavior complete from CI or event logs alone.
 
 - Launch from Start Menu; confirm dashboard, backend and AutoCoach start as expected.
 - Confirm tray icon appears (including Windows overflow) and tray actions work.
