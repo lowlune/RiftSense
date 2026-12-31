@@ -10,74 +10,26 @@
   "patch": "NOT_PATCH_VERIFIED",
   "retrieved": "2026-12-31",
   "review": {
-    "status": "STRATEGIC_SYNTHESIS_UNVALIDATED",
-    "scope": "Conditional matchup heuristics only; no patch-specific numeric or cooldown claims certified."
+    "status": "RESEARCHED_CONDITIONAL_UNVERIFIED",
+    "scope": "Three role-specific conditional exploits; no player habits, live ability observations, or patch-specific numeric claims."
   },
   "sources": [
-    "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-    "https://mobalytics.gg/lol/guides/mobalytics-beginners-guide"
+    "https://mobalytics.gg/lol/champions/volibear/guide?c_role=top",
+    "https://wiki.leagueoflegends.com/en-us/Volibear",
+    "https://www.onetricks.gg/champions/builds/Volibear",
+    "https://www.onetricks.gg/de/guide/rouuika/an-interesting-take-on-volibear-toplane"
   ],
   "Mechanics": [],
-  "Decision_Rules": [
-    {
-      "rule": "BAIT opponent escape before Q engage - convert stun into empowered trade.",
-      "preconditions": [
-        "Champion and role match this pack",
-        "Ability/resource and ally follow-up are available",
-        "Enemy position and relevant cooldowns are player-observed or conditional"
-      ],
-      "triggers": [],
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-      "verified": false
-    },
-    {
-      "rule": "TRADE around E and passive stacks - stop beyond storm range.",
-      "preconditions": [
-        "Champion and role match this pack",
-        "Ability/resource and ally follow-up are available",
-        "Enemy position and relevant cooldowns are player-observed or conditional"
-      ],
-      "triggers": [],
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-      "verified": false
-    },
-    {
-      "rule": "DIVE with confirmed wave, health and jungler location - take plates.",
-      "preconditions": [
-        "Champion and role match this pack",
-        "Ability/resource and ally follow-up are available",
-        "Enemy position and relevant cooldowns are player-observed or conditional"
-      ],
-      "triggers": [],
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-      "verified": false
-    }
-  ],
-  "Heuristics": [
-    {
-      "name": "Tactical heuristic 1",
-      "note": "Use ultimate to change turret/fight geometry - require ally follow-up.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
-    },
-    {
-      "name": "Tactical heuristic 2",
-      "note": "After winning side pressure, rotate first to objective - don't chase second kill.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
-    },
-    {
-      "name": "Tactical heuristic 3",
-      "note": "Behind: peel and control entry instead of unsupported dive.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
-    }
-  ],
+  "Decision_Rules": [],
+  "Heuristics": [],
   "Statistics": [],
   "Derived_Maths": [],
   "Patch_Validation": [
     {
       "status": "NOT_VALIDATED",
-      "scope": "All numerical mechanics, cooldowns, matchup rates and exact level/timing thresholds.",
+      "scope": "Patch-sensitive mechanics, numeric breakpoints, matchup rates and exact timings.",
       "checkedOn": "2026-12-31",
-      "notes": "Strategic prior only. Patch-specific mechanics and exact matchup thresholds require verification."
+      "notes": "Conditional strategy only; validate patch-sensitive claims before promoting."
     }
   ],
   "Abstentions": [
@@ -99,78 +51,28 @@
   ],
   "counters": [
     {
-      "name": "Jax",
-      "note": "HOLD Q until Counter Strike resolves - punish defensive cooldown.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "name": "Melee trading lanes",
+      "note": "**ZONE** with E before Q — shield and lightning punish approaches.",
+      "source": "https://mobalytics.gg/lol/champions/volibear/guide?c_role=top",
       "verified": false
     },
     {
-      "name": "Vayne",
-      "note": "USE brush and wave cover to approach - avoid open-lane chase.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "name": "Extended duels",
+      "note": "**REFRESH** W on the same target — repeated bites win sustained trades.",
+      "source": "https://mobalytics.gg/lol/champions/volibear/guide?c_role=top",
       "verified": false
     },
     {
-      "name": "RANGED COMPS",
-      "note": "FLANK after disengage is used - avoid running through poke.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "name": "Low-health defenders under turret",
+      "note": "**DIVE** with R and allied wave — disable turret for execution.",
+      "source": "https://mobalytics.gg/lol/champions/volibear/guide?c_role=top",
       "verified": false
     }
   ],
   "itemNotes": [],
   "mechanics": [],
-  "decisionRules": [
-    {
-      "rule": "BAIT opponent escape before Q engage - convert stun into empowered trade.",
-      "preconditions": [
-        "Champion and role match this pack",
-        "Ability/resource and ally follow-up are available",
-        "Enemy position and relevant cooldowns are player-observed or conditional"
-      ],
-      "triggers": [],
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-      "verified": false
-    },
-    {
-      "rule": "TRADE around E and passive stacks - stop beyond storm range.",
-      "preconditions": [
-        "Champion and role match this pack",
-        "Ability/resource and ally follow-up are available",
-        "Enemy position and relevant cooldowns are player-observed or conditional"
-      ],
-      "triggers": [],
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-      "verified": false
-    },
-    {
-      "rule": "DIVE with confirmed wave, health and jungler location - take plates.",
-      "preconditions": [
-        "Champion and role match this pack",
-        "Ability/resource and ally follow-up are available",
-        "Enemy position and relevant cooldowns are player-observed or conditional"
-      ],
-      "triggers": [],
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-      "verified": false
-    }
-  ],
-  "heuristics": [
-    {
-      "name": "Tactical heuristic 1",
-      "note": "Use ultimate to change turret/fight geometry - require ally follow-up.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
-    },
-    {
-      "name": "Tactical heuristic 2",
-      "note": "After winning side pressure, rotate first to objective - don't chase second kill.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
-    },
-    {
-      "name": "Tactical heuristic 3",
-      "note": "Behind: peel and control entry instead of unsupported dive.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
-    }
-  ],
+  "decisionRules": [],
+  "heuristics": [],
   "statistics": [],
   "derived": [],
   "abstentions": [

@@ -1,0 +1,104 @@
+{
+  "schema": "riftsense.pack.v2",
+  "authoringSchema": "riftsense.champion-role.v1",
+  "packId": "neeko_jungle",
+  "champion": "Neeko",
+  "aliases": [],
+  "roles": [
+    "jungle"
+  ],
+  "patch": "NOT_PATCH_VERIFIED",
+  "retrieved": "2026-12-31",
+  "review": {
+    "status": "RESEARCHED_CONDITIONAL_UNVERIFIED",
+    "scope": "Three role-specific conditional exploits; no player habits, live ability observations, or patch-specific numeric claims."
+  },
+  "sources": [
+    "https://mobalytics.gg/lol/champions/neeko/build/jungle",
+    "https://wiki.leagueoflegends.com/en-us/Neeko"
+  ],
+  "Mechanics": [],
+  "Decision_Rules": [],
+  "Heuristics": [],
+  "Statistics": [],
+  "Derived_Maths": [],
+  "Patch_Validation": [
+    {
+      "status": "NOT_VALIDATED",
+      "scope": "Patch-sensitive mechanics, numeric breakpoints, matchup rates and exact timings.",
+      "checkedOn": "2026-12-31",
+      "notes": "Conditional strategy only; validate patch-sensitive claims before promoting."
+    }
+  ],
+  "Abstentions": [
+    {
+      "when": "exact damage, cooldown or lethal threshold",
+      "missing": "current-patch sourced mechanics and live ability state",
+      "reason": "Never invent numeric thresholds or enemy cooldowns."
+    },
+    {
+      "when": "gank, invade, dive or roam timing",
+      "missing": "lane state, ally follow-up, enemy location and vision",
+      "reason": "Live Client data does not expose wave state or fog-of-war."
+    },
+    {
+      "when": "opponent habit, duo, OTP or playstyle claim",
+      "missing": "trusted external match-history scouting data",
+      "reason": "Only assert profile traits when sourced from a permitted scouting provider."
+    },
+    {
+      "when": "the role's early clear, gank or duel is unsupported by live evidence",
+      "missing": "reliable lane setup and safe clear state",
+      "reason": "Treat this pick as experimental; do not imply its off-meta route is proven."
+    }
+  ],
+  "counters": [
+    {
+      "name": "Early-game duelists",
+      "note": "**CROSS-MAP** early — avoid duels without lane priority, preserve tempo.",
+      "source": "https://mobalytics.gg/lol/champions/neeko/build/jungle",
+      "verified": false
+    },
+    {
+      "name": "Overextended lanes",
+      "note": "**DISGUISE** as an allied laner before ganking — hide your approach angle.",
+      "source": "https://mobalytics.gg/lol/champions/neeko/build/jungle",
+      "verified": false
+    },
+    {
+      "name": "Grouped objective fights",
+      "note": "**FLANK** before casting Pop Blossom — multi-target crowd control starts the fight.",
+      "source": "https://mobalytics.gg/lol/champions/neeko/build/jungle",
+      "verified": false
+    }
+  ],
+  "itemNotes": [],
+  "mechanics": [],
+  "decisionRules": [],
+  "heuristics": [],
+  "statistics": [],
+  "derived": [],
+  "abstentions": [
+    {
+      "when": "exact damage, cooldown or lethal threshold",
+      "missing": "current-patch sourced mechanics and live ability state",
+      "reason": "Never invent numeric thresholds or enemy cooldowns."
+    },
+    {
+      "when": "gank, invade, dive or roam timing",
+      "missing": "lane state, ally follow-up, enemy location and vision",
+      "reason": "Live Client data does not expose wave state or fog-of-war."
+    },
+    {
+      "when": "opponent habit, duo, OTP or playstyle claim",
+      "missing": "trusted external match-history scouting data",
+      "reason": "Only assert profile traits when sourced from a permitted scouting provider."
+    },
+    {
+      "when": "the role's early clear, gank or duel is unsupported by live evidence",
+      "missing": "reliable lane setup and safe clear state",
+      "reason": "Treat this pick as experimental; do not imply its off-meta route is proven."
+    }
+  ],
+  "roleStatus": "EXPERIMENTAL_OFF_META"
+}

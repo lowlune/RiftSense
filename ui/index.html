@@ -571,6 +571,19 @@
         <div class="statusline" id="planGate"></div>
       </section>
 
+      <section class="setupcard" aria-labelledby="setupGeminiTitle">
+        <h2 id="setupGeminiTitle"><i class="ph-fill ph-sparkle"></i>Gemini coaching connection</h2>
+        <p>Connect Gemini directly. Your key is tested before it is saved and stored locally encrypted for this Windows account.</p>
+        <label for="geminiApiKey">Gemini API key</label>
+        <input id="geminiApiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Google AI Studio API key" style="width:100%;margin:8px 0 12px">
+        <div class="btnrow">
+          <button class="mbtn primary" id="geminiConnectBtn">Save key &amp; test</button>
+          <button class="mbtn" id="geminiTestBtn" hidden>Test saved key</button>
+        </div>
+        <div class="statusline" id="geminiStatus" role="status" aria-live="polite">Checking Gemini setup…</div>
+        <p class="note">AutoCoach uses Gemini when a key is connected. The key is never displayed again or sent to RiftSense servers.</p>
+      </section>
+
       <section class="setupcard" aria-labelledby="setupHealthTitle">
         <h2 id="setupHealthTitle"><i class="ph-fill ph-heartbeat"></i>Health &amp; sources</h2>
         <div class="healthbig" id="setupHealth"></div>
@@ -599,7 +612,7 @@
           <div class="hrow"><b>pack</b><span id="setupPack" class="statusline">none</span></div>
           <div class="hrow"><b>overlay</b><a class="ovlbtn" id="overlayBtnSetup" href="/overlay" target="_blank" rel="noopener">open overlay</a></div>
         </div>
-        <p class="note">Overlay is read-only and consumes the same action stream. Nothing leaves your machine; inference cost is shown in status details.</p>
+        <p class="note">Overlay is read-only and consumes the same action stream. Coaching prompts go to your selected model provider; the cost estimate covers OpenCode sessions only, not direct Gemini usage.</p>
       </section>
 
       <section class="setupcard updatecard" aria-labelledby="setupUpdatesTitle">
@@ -1593,6 +1606,61 @@ async function postJson(url, body, timeoutMs){
     return { status: r.status, ok: r.ok, json: json, badJson: badJson };
   } finally { clearTimeout(to); }
 }
+
+const geminiKeyInput = document.getElementById('geminiApiKey');
+const geminiConnectBtn = document.getElementById('geminiConnectBtn');
+const geminiTestBtn = document.getElementById('geminiTestBtn');
+const geminiStatus = document.getElementById('geminiStatus');
+
+async function refreshGeminiStatus(){
+  if (!geminiStatus) return;
+  try {
+    const r = await fetch('/api/gemini/status', { cache: 'no-store' });
+    const j = await r.json();
+    if (j && j.configured) {
+      geminiStatus.textContent = 'Key saved securely · run a live test to verify access.';
+      geminiTestBtn.hidden = false;
+    } else {
+      geminiStatus.textContent = 'Not connected · paste your Gemini API key above.';
+      geminiTestBtn.hidden = true;
+    }
+  } catch (e) {
+    geminiStatus.textContent = 'Could not check Gemini setup.';
+  }
+}
+
+async function runGeminiCheck(useSaved){
+  const key = geminiKeyInput ? geminiKeyInput.value.trim() : '';
+  if (!useSaved && !key) {
+    geminiStatus.textContent = 'Paste your API key first.';
+    return;
+  }
+  geminiConnectBtn.disabled = true;
+  geminiTestBtn.disabled = true;
+  geminiStatus.textContent = 'Sending a real test request to Gemini…';
+  try {
+    const result = await postJson(useSaved ? '/api/gemini/test' : '/api/gemini/key',
+      useSaved ? {} : { apiKey: key }, 60000);
+    if (result.ok && result.json && result.json.ok) {
+      geminiStatus.textContent = result.json.message + ' · ' + result.json.model +
+        ' · ' + result.json.latencyMs + ' ms';
+      if (geminiKeyInput) geminiKeyInput.value = '';
+      geminiTestBtn.hidden = false;
+    } else {
+      const message = result.json && result.json.message ? result.json.message : 'Gemini connection test failed.';
+      geminiStatus.textContent = message;
+    }
+  } catch (e) {
+    geminiStatus.textContent = 'Connection test failed: ' + String(e && e.message ? e.message : e);
+  } finally {
+    geminiConnectBtn.disabled = false;
+    geminiTestBtn.disabled = false;
+  }
+}
+
+if (geminiConnectBtn) geminiConnectBtn.addEventListener('click', () => runGeminiCheck(false));
+if (geminiTestBtn) geminiTestBtn.addEventListener('click', () => runGeminiCheck(true));
+refreshGeminiStatus();
 
 function setCdnVersion(v){
   if (!validVersion(v) || v === cdnVersion) return;

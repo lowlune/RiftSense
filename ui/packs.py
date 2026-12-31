@@ -301,6 +301,14 @@ def load_packs(directory=None):
         pack['_violations'] = validate_pack(pack)
         storage_key = key
         if storage_key in packs:
+            existing = packs[storage_key]
+            existing_is_profile = existing.get('authoringSchema') == 'riftsense.champion-profile.v1'
+            new_is_profile = pack.get('authoringSchema') == 'riftsense.champion-profile.v1'
+            if new_is_profile and not existing_is_profile:
+                existing_key = existing.get('packId') if isinstance(existing.get('packId'), str) and existing.get('packId').strip() else key + ':' + '|'.join(_pack_roles(existing))
+                packs[existing_key] = existing
+                packs[storage_key] = pack
+                continue
             storage_key = pack.get('packId') if isinstance(pack.get('packId'), str) and pack.get('packId').strip() else key + ':' + '|'.join(_pack_roles(pack))
         packs[storage_key] = pack
     return packs

@@ -338,6 +338,9 @@ class CanonicalProfileTests(unittest.TestCase):
         self.assertEqual(len(pack['Patch_Validation']), 1)
         self.assertEqual(pack['Patch_Validation'][0]['status'], 'NOT_VALIDATED')
         self.assertIsNotNone(packs.select_pack('Neeko', 'mid', require_role=True))
+        jungle_pack = packs.select_pack('Neeko', 'jungle', require_role=True)
+        self.assertIsNotNone(jungle_pack)
+        self.assertEqual(jungle_pack['packId'], 'neeko_jungle')
 
     def test_canonical_profile_requires_all_seven_categories(self):
         pack = fixture_pack(authoringSchema='riftsense.champion-profile.v1',
@@ -523,12 +526,14 @@ class RealPackContentTests(unittest.TestCase):
                     self.assertFalse(entry.get('verified', False),
                                      (pack['champion'], category))
 
-    def test_packs_are_ascii(self):
+    def test_packs_use_only_required_em_dash_as_non_ascii(self):
         for name in sorted(os.listdir(REAL_DIR)):
             if not name.endswith('.json'):
                 continue
-            with open(os.path.join(REAL_DIR, name), 'rb') as f:
-                self.assertLess(max(f.read()), 128, name)
+            with open(os.path.join(REAL_DIR, name), 'r', encoding='utf-8') as f:
+                text = f.read()
+            unexpected = sorted({char for char in text if ord(char) > 127 and char != '—'})
+            self.assertEqual(unexpected, [], name)
 
     def test_nunu_q_healing_disambiguated(self):
         pack = packs.select_pack('Nunu & Willump')
