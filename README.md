@@ -1,6 +1,6 @@
 # RiftSense
 
-A local League of Legends coaching dashboard. It reads Riot's official Live Client Data API on your own machine and renders a compact dashboard: coach readout, death reports, objective timers, gold, matchup bars and your build path. Coaching runs locally through the Gemini API when you connect a key in Dashboard → Setup. OpenCode remains an optional fallback provider; the dashboard itself runs locally.
+A local League of Legends coaching dashboard. It reads Riot's official Live Client Data API on your own machine and renders a compact dashboard: coach readout, death reports, objective timers, gold, matchup bars and your build path. AutoCoach sends coaching prompts directly to Gemini when you connect a key in Dashboard → Setup. The dashboard and credential storage stay local; OpenCode remains an optional fallback provider.
 
 ## Download & install
 
@@ -102,7 +102,7 @@ Actual execution on Windows, with the currently installed opencode, and in each 
 
 1. Run `Start-Ui.cmd` to open the local dashboard at http://127.0.0.1:7777.
 2. Open the **Setup** tab, paste your Gemini API key from Google AI Studio, and click **Save key & test**. RiftSense sends a real test request before saving; the dashboard reports success only after Gemini responds.
-3. On Windows, the key is encrypted for your Windows user with DPAPI and stored under `%LOCALAPPDATA%\\RiftSense`. It is never displayed again or committed to the repository.
+3. On Windows, the key is encrypted for your Windows user with DPAPI and stored under `%LOCALAPPDATA%\RiftSense`. It is never displayed again or committed to the repository.
 4. Run `Start-AutoCoach.cmd`. AutoCoach uses Gemini directly when the key is present; OpenCode is an optional fallback when no Gemini key is configured.
 5. Optional: edit `build_intent.txt` to set per-champion plans. Use `PLAN[Champion]: Item -> Item ...` at the start of the line. AutoCoach matches `PLAN[Champion]` and falls back to `PLAN[default]`.
 
