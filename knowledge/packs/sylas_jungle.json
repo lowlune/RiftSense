@@ -10,74 +10,24 @@
   "patch": "NOT_PATCH_VERIFIED",
   "retrieved": "2026-12-31",
   "review": {
-    "status": "STRATEGIC_SYNTHESIS_UNVALIDATED",
-    "scope": "Conditional matchup heuristics only; no patch-specific numeric or cooldown claims certified."
+    "status": "RESEARCHED_CONDITIONAL_UNVERIFIED",
+    "scope": "Three role-specific conditional exploits; no player habits, live ability observations, or patch-specific numeric claims."
   },
   "sources": [
-    "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-    "https://mobalytics.gg/lol/guides/mobalytics-beginners-guide"
+    "https://mobalytics.gg/lol/champions/sylas/guide/jungle",
+    "https://mobalytics.gg/lol/champions/sylas/guide/mid?s_role=MID"
   ],
   "Mechanics": [],
-  "Decision_Rules": [
-    {
-      "rule": "AVOID ranged duelist invades - reach level 3 healthy.",
-      "preconditions": [
-        "Champion and role match this pack",
-        "Ability/resource and ally follow-up are available",
-        "Enemy position and relevant cooldowns are player-observed or conditional"
-      ],
-      "triggers": [],
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-      "verified": false
-    },
-    {
-      "rule": "GANK lanes with setup - E2 follow-up beats blind max-range engage.",
-      "preconditions": [
-        "Champion and role match this pack",
-        "Ability/resource and ally follow-up are available",
-        "Enemy position and relevant cooldowns are player-observed or conditional"
-      ],
-      "triggers": [],
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-      "verified": false
-    },
-    {
-      "rule": "STEAL high-impact engage or counter-dive ultimate - draft shapes gank value.",
-      "preconditions": [
-        "Champion and role match this pack",
-        "Ability/resource and ally follow-up are available",
-        "Enemy position and relevant cooldowns are player-observed or conditional"
-      ],
-      "triggers": [],
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-      "verified": false
-    }
-  ],
-  "Heuristics": [
-    {
-      "name": "Tactical heuristic 1",
-      "note": "Path toward lanes whose ultimates create valuable gank setups - reassess post-6.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
-    },
-    {
-      "name": "Tactical heuristic 2",
-      "note": "After gank, convert into camps/objective/reset rather than repeat chase.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
-    },
-    {
-      "name": "Tactical heuristic 3",
-      "note": "Use stolen ultimates to answer enemy comp, not maximise personal damage.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
-    }
-  ],
+  "Decision_Rules": [],
+  "Heuristics": [],
   "Statistics": [],
   "Derived_Maths": [],
   "Patch_Validation": [
     {
       "status": "NOT_VALIDATED",
-      "scope": "All numerical mechanics, cooldowns, matchup rates and exact level/timing thresholds.",
+      "scope": "Patch-sensitive mechanics, numeric breakpoints, matchup rates and exact timings.",
       "checkedOn": "2026-12-31",
-      "notes": "Strategic prior only. Patch-specific mechanics and exact matchup thresholds require verification."
+      "notes": "Conditional strategy only; validate patch-sensitive claims before promoting."
     }
   ],
   "Abstentions": [
@@ -99,78 +49,28 @@
   ],
   "counters": [
     {
-      "name": "Kindred",
-      "note": "AVOID isolated mark skirmish - force fights near allied CC.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "name": "Overextended lanes",
+      "note": "**GANK** with E2 gap-close — convert early burst into lane priority.",
+      "source": "https://mobalytics.gg/lol/champions/sylas/guide/jungle",
       "verified": false
     },
     {
-      "name": "Graves",
-      "note": "CLOSE distance only with setup - don't chase into kiting space.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "name": "Teams with strong ultimates",
+      "note": "**STEAL** the fight-winning ultimate before objective setup — amplify your team's engage.",
+      "source": "https://mobalytics.gg/lol/champions/sylas/guide/jungle",
       "verified": false
     },
     {
-      "name": "DIVE COMPS",
-      "note": "STEAL counter-engage ultimate - turn their dive into initiation.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "name": "Low-value gank windows",
+      "note": "**FARM** nearby camps instead — protect jungle experience while waiting for setup.",
+      "source": "https://mobalytics.gg/lol/champions/sylas/guide/jungle",
       "verified": false
     }
   ],
   "itemNotes": [],
   "mechanics": [],
-  "decisionRules": [
-    {
-      "rule": "AVOID ranged duelist invades - reach level 3 healthy.",
-      "preconditions": [
-        "Champion and role match this pack",
-        "Ability/resource and ally follow-up are available",
-        "Enemy position and relevant cooldowns are player-observed or conditional"
-      ],
-      "triggers": [],
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-      "verified": false
-    },
-    {
-      "rule": "GANK lanes with setup - E2 follow-up beats blind max-range engage.",
-      "preconditions": [
-        "Champion and role match this pack",
-        "Ability/resource and ally follow-up are available",
-        "Enemy position and relevant cooldowns are player-observed or conditional"
-      ],
-      "triggers": [],
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-      "verified": false
-    },
-    {
-      "rule": "STEAL high-impact engage or counter-dive ultimate - draft shapes gank value.",
-      "preconditions": [
-        "Champion and role match this pack",
-        "Ability/resource and ally follow-up are available",
-        "Enemy position and relevant cooldowns are player-observed or conditional"
-      ],
-      "triggers": [],
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
-      "verified": false
-    }
-  ],
-  "heuristics": [
-    {
-      "name": "Tactical heuristic 1",
-      "note": "Path toward lanes whose ultimates create valuable gank setups - reassess post-6.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
-    },
-    {
-      "name": "Tactical heuristic 2",
-      "note": "After gank, convert into camps/objective/reset rather than repeat chase.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
-    },
-    {
-      "name": "Tactical heuristic 3",
-      "note": "Use stolen ultimates to answer enemy comp, not maximise personal damage.",
-      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
-    }
-  ],
+  "decisionRules": [],
+  "heuristics": [],
   "statistics": [],
   "derived": [],
   "abstentions": [
