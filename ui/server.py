@@ -26,7 +26,7 @@ try:
 except ImportError:
     msvcrt = None
 if __package__:  # package context: keep one module identity (ui.*)
-    from . import packs, purchase, review, timeline, trends, updater
+    from . import packs, purchase, review, timeline, trends, updater, gemini
 else:  # direct script (python3 ui/server.py)
     import packs
     import purchase
@@ -34,6 +34,7 @@ else:  # direct script (python3 ui/server.py)
     import timeline
     import trends
     import updater
+    import gemini
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(BASE)
@@ -2026,6 +2027,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self._send(version_info())
         elif path == '/api/health':
             self._send(build_health())
+        elif path == '/api/gemini/status':
+            self._send({'ok': True, 'configured': gemini.has_key(), 'model': gemini.MODEL,
+                        'provider': 'gemini'})
         elif path == '/api/update':
             self._send(updater.state())
         elif path == '/api/update/log':
@@ -2187,7 +2191,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         path = self.path.split('?', 1)[0].rstrip('/')
         if path not in ('/api/plan/edit', '/api/events', '/api/coach-modes', '/api/update/check',
-                        '/api/update/download', '/api/update/apply'):
+                        '/api/update/download', '/api/update/apply', '/api/gemini/key', '/api/gemini/test'):
             self._send({'ok': False, 'error': 'not_found'}, code=404)
             return
         denial = check_write_request(self.headers)
@@ -2197,6 +2201,28 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
         if path.startswith('/api/update/'):
             self._post_update(path)
+            return
+        if path in ('/api/gemini/key', '/api/gemini/test'):
+            try:
+                payload = self._read_json_body(8192)
+                if path == '/api/gemini/key':
+                    key = payload.get('apiKey') if isinstance(payload, dict) else None
+                    if not isinstance(key, str) or not key.strip():
+                        self._send({'ok': False, 'error': 'missing_key',
+                                    'message': 'Paste a Gemini API key to connect.'}, code=400)
+                        return
+                    # Verify a real model response before persisting the credential.
+                    result = gemini.test_connection(api_key=key.strip())
+                    gemini.save_key(key.strip())
+                else:
+                    result = gemini.test_connection()
+                self._send({'ok': True, 'status': 'connected',
+                            'message': 'API Connected and working',
+                            'model': result['model'], 'latencyMs': result['latencyMs']})
+            except Exception as ex:
+                message = str(ex).replace('\\n', ' ')[:500]
+                self._send({'ok': False, 'error': 'gemini_connection_failed',
+                            'message': message}, code=503)
             return
         if path == '/api/coach-modes':
             try:
