@@ -1,0 +1,2 @@
+# OpenCode model ID: provider/model. This is the default coaching model.
+opencode-go/deepseek-v4.1-flash
