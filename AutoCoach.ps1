@@ -1314,7 +1314,12 @@ function New-CoachPrompt {
         }
     }
     if (-not $coachModel) { $coachModel = 'opencode-go/deepseek-v4.1-flash' }
-    if ($coachModel -notmatch '^[A-Za-z0-9][A-Za-z0-9._:/-]*
+    if ($coachModel -notmatch '^[A-Za-z0-9][A-Za-z0-9._:/-]*$') {
+        Write-Host "[$script:ts] Invalid RIFTSENSE_MODEL/coach_model.txt value; using default model." -ForegroundColor Yellow
+        $coachModel = 'opencode-go/deepseek-v4.1-flash'
+    }
+    $packBlock = Get-ChampionPackBlock -Champ $Champ -Role $Role
+    $macroBlock = ''
     $macroFile = Join-Path $script:dir 'knowledge\macro\SHARED_GAME_SENSE.md'
     if (Test-Path -LiteralPath $macroFile) { $macroBlock = ([Environment]::NewLine + '=== SHARED MIDGAME AND LATE-GAME MACRO ===' + [Environment]::NewLine + (Get-Content -LiteralPath $macroFile -Raw -Encoding UTF8)) }
     $jungleBlock = ''
