@@ -617,7 +617,9 @@ function Add-GameEvent {
         $null = Send-TimelineEvent -Kind 'objective_taken' -Label $text -Data @{ eventName = $eventName; killer = "$($Event.KillerName)"; eventTime = [double]$Event.EventTime } -GameTime ([double]$Event.EventTime)
     } elseif ($eventName -in @('TurretKilled', 'InhibKilled')) {
         $script:forceTick = $true
-        $null = Send-TimelineEvent -Kind 'structure_taken' -Label $text -Data @{ eventName = $eventName; structure = if ($eventName -eq 'TurretKilled') { "$($Event.TurretKilled)" } else { "$($Event.InhibKilled)" }; eventTime = [double]$Event.EventTime } -GameTime ([double]$Event.EventTime)
+        $structureName = "$($Event.TurretKilled)"
+        if ($eventName -eq 'InhibKilled') { $structureName = "$($Event.InhibKilled)" }
+        $null = Send-TimelineEvent -Kind 'structure_taken' -Label $text -Data @{ eventName = $eventName; structure = $structureName; eventTime = [double]$Event.EventTime } -GameTime ([double]$Event.EventTime)
     }
     while ($script:eventHistory.Count -gt $script:EventHistoryLimit) { $script:eventHistory.RemoveAt(0) }
 }
@@ -1000,7 +1002,7 @@ function Start-DeathWorker {
     }
     $windowBlock = "PRE-DEATH WINDOW (observed snapshots and events from your own game data; use these for OBSERVED lines):`r`n" + "$($ad.Window)"
     if (-not ("$($ad.Window)").Trim()) { $windowBlock = 'PRE-DEATH WINDOW: unavailable.' }
-    $deathPrompt = "DEATH REPORT. You just died at $($ad.Clock) to $($ad.Killer). The live game data, pre-death window, and your build intent are included below - answer directly from them.`r`n$windowBlock`r`nOutput up to 4 hidden reasoning lines first (>>), then the ===DEATH=== block exactly per your Death reports section: DIED, OBSERVED: lines (facts only, from the supplied data), HYPOTHESIS: lines (possible explanations), NOW, NEXT, DO NOW. Say insufficient evidence if the data cannot support a cause. Max 12 lines total."
+    $deathPrompt = "DEATH REPORT. You just died at $($ad.Clock) to $($ad.Killer). The live game data, pre-death window, and your build intent are included below - answer directly from them. Do not output private chain-of-thought. Output the ===DEATH=== block exactly per your Death reports section: DIED, OBSERVED: lines (facts only, from supplied data), HYPOTHESIS: lines (possible explanations), NOW, NEXT, DO NOW. Say insufficient evidence if the data cannot support a cause. Max 12 lines total."
     $prep = New-CoachPrompt -BasePrompt $deathPrompt -Champ $script:sessionChamp -Role $script:myPosition
     if (-not $prep.Ok) {
         if ("$($prep.Error)" -like 'prompt too large*') {
@@ -1068,7 +1070,7 @@ function Handle-TickFailure {
 }
 
 function Start-TickWorker {
-    $tickPrompt = 'Live tick. The live game data and your build intent are included below - answer directly from them. Output up to 4 hidden reasoning lines first (>>), then the ===COACH=== readout exactly per your format.'
+    $tickPrompt = 'Live tick. The live game data and your build intent are included below - answer directly from them. Do not output private chain-of-thought. Output only the ===COACH=== readout exactly per your format.'
     $prep = New-CoachPrompt -BasePrompt $tickPrompt -Champ $script:sessionChamp -Role $script:myPosition
     if (-not $prep.Ok) {
         Handle-TickFailure -Reason ("live snapshot unusable: {0}" -f $prep.Error)
