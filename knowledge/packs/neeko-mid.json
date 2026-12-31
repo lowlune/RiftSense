@@ -170,5 +170,193 @@
       "predictions"
     ],
     "predictionRule": "Every fog-of-war or intent inference must be labeled PREDICTION with an explicit confidence level and evidence. It must never be rendered as confirmed vision."
-  }
+  },
+  "authoringSchema": "riftsense.champion-profile.v1",
+  "Patch_Validation": [
+    {
+      "status": "NOT_VALIDATED",
+      "scope": "Current live League of Legends patch",
+      "checkedOn": "2026-12-31",
+      "notes": "Mechanic descriptions, interaction details, numbers, disguise restrictions and all tactical claims require patch-specific review. No entry in Mechanics is currently verified."
+    }
+  ],
+  "expertiseLayers": {
+    "Layer_1_Laning_Clear_Sequencing": {
+      "focus": [
+        "Matchup trading windows",
+        "Observable cooldown tracking only",
+        "Wave freeze/crash/slow-push/recall decisions",
+        "Punish observable last-hit commitment"
+      ],
+      "abstainIf": [
+        "Wave position/minion counts unavailable",
+        "Enemy cooldown not directly observed"
+      ]
+    },
+    "Layer_2_Champion_Specific_Mechanics": {
+      "focus": [
+        "Passive disguise mind games",
+        "W clone direction and skillshot-blocking hypotheses",
+        "E hold-versus-poke discipline",
+        "R plus Flash flank/counter-engage setup"
+      ],
+      "constraint": "Do not claim disguise deception, vision denial or projectile interaction unless mechanic is verified and the event is observable."
+    },
+    "Layer_3_Jungle_Objective_Intelligence": {
+      "focus": [
+        "Enemy jungle CS/level/item deltas",
+        "Last-seen timestamps only from observed event records",
+        "Camp respawn estimates only when supported by observed camp events",
+        "Grubs/Herald/Dragon/Baron preparation",
+        "Wave sacrifice versus rotation"
+      ],
+      "predictionPolicy": "Enemy route/position inferred from CS, level or item deltas must be PREDICTION with confidence and evidence, never confirmed vision."
+    },
+    "Layer_4_Concise_Tactical_Output": {
+      "format": [
+        "DECISIVE ALL-CAPS CALL",
+        "Context: one short sentence",
+        "Reasoning: one or two actionable sentences",
+        "DO NOW: one immediate action"
+      ],
+      "maxLines": 5
+    }
+  },
+  "Mechanics": [
+    {
+      "name": "Passive - Inherent Glamour",
+      "value": "Neeko can disguise herself as an allied unit; exact current-patch restrictions and break conditions must be verified before being used as hard rules.",
+      "source": "https://wiki.leagueoflegends.com/en-us/Template:Data_Neeko/Inherent_Glamour",
+      "verified": false
+    },
+    {
+      "name": "W - Shapesplitter",
+      "value": "Creates a controllable-looking clone and grants a movement-speed effect; exact current-patch duration, cooldown and interaction details require verification.",
+      "source": "https://wiki.leagueoflegends.com/en-us/Neeko",
+      "verified": false
+    },
+    {
+      "name": "E - Tangle-Barbs",
+      "value": "Linear crowd-control skillshot; penetration through units can affect root duration. Exact values and collision rules require current-patch verification.",
+      "source": "https://wiki.leagueoflegends.com/en-us/Template:Data_Neeko/Tangle-Barbs",
+      "verified": false
+    },
+    {
+      "name": "R - Pop Blossom",
+      "value": "Area-of-effect engage/defensive ultimate with a delayed activation; exact timing, range and interaction details require current-patch verification.",
+      "source": "https://wiki.leagueoflegends.com/en-us/Template:Data_Neeko/Pop_Blossom",
+      "verified": false
+    }
+  ],
+  "Decision_Rules": [
+    {
+      "rule": "If E is the only reliable answer to the opponent's engage, preserve it until the engage begins or the opponent commits to a last-hit pattern that makes the root highly likely.",
+      "preconditions": [
+        "mid lane matchup is known",
+        "opponent engage or dash threat is observable",
+        "E availability is known"
+      ],
+      "triggers": [
+        "e_ready",
+        "enemy_dash",
+        "lane_opponent"
+      ],
+      "source": "RiftSense Advanced strategic hypothesis; matchup-specific review required.",
+      "verified": false
+    },
+    {
+      "rule": "When the wave can be crashed before the next objective setup, convert the priority window into river vision with teammates or a side-lane roam; do not abandon a wave that is still pushing away from the opponent without checking its cost.",
+      "preconditions": [
+        "wave state is observable",
+        "objective timer is available",
+        "roam route and allied follow-up are known"
+      ],
+      "triggers": [
+        "wave_state",
+        "objective_timer"
+      ],
+      "source": "RiftSense Advanced strategic hypothesis; validate against lane state.",
+      "verified": false
+    },
+    {
+      "rule": "Use R/Flash as a committed flank or counter-engage only when the target area is constrained by terrain, allied crowd control or enemy cooldown expenditure; otherwise retain R as a counter-engage threat.",
+      "preconditions": [
+        "R and Flash availability are confirmed",
+        "target positions are visible or supplied by an authorized source",
+        "enemy escape/interrupt tools are accounted for"
+      ],
+      "triggers": [
+        "r_ready",
+        "flash_ready",
+        "enemy_cooldowns"
+      ],
+      "source": "RiftSense Advanced strategic hypothesis; no hidden cooldown inference permitted.",
+      "verified": false
+    },
+    {
+      "rule": "After forcing the opposing mid laner to recall or leave lane, choose between plate, reset and roam by comparing wave arrival, cannon timing, current gold and objective setup time.",
+      "preconditions": [
+        "opponent absence is observed",
+        "wave state and current gold are available"
+      ],
+      "triggers": [
+        "opponent_recall",
+        "wave_state",
+        "gold"
+      ],
+      "source": "RiftSense Advanced strategic hypothesis.",
+      "verified": false
+    }
+  ],
+  "Heuristics": [
+    {
+      "name": "E threat discipline",
+      "note": "Do not spend E on low-probability poke when the opponent's mobility or jungle threat makes the root the only reliable disengage. Hold it to punish a committed dash or a predictable last-hit animation.",
+      "source": "RiftSense Advanced strategic hypothesis; validate in matchup review."
+    },
+    {
+      "name": "R + Flash angle",
+      "note": "Prefer R/Flash from fog, side-lane terrain or an allied engage that constrains enemy movement. Avoid front-to-back telegraphs when the enemy still has multiple interrupt/escape options.",
+      "source": "RiftSense Advanced strategic hypothesis; validate in matchup review."
+    },
+    {
+      "name": "Disguise/clone value",
+      "note": "Use passive disguise and W clone to alter enemy target selection, conceal intent or create a false commitment; do not claim the opponent was deceived without observable evidence.",
+      "source": "RiftSense Advanced strategic hypothesis; validate in matchup review."
+    },
+    {
+      "name": "Wave-to-roam conversion",
+      "note": "Roam only after a wave state creates a real departure window: crash a stacked wave or identify a safe opponent recall. Compare lost plate/cannon value against the likely side-lane conversion.",
+      "source": "RiftSense Advanced strategic hypothesis; validate in matchup review."
+    }
+  ],
+  "Statistics": [],
+  "Derived_Maths": [],
+  "Abstentions": [
+    {
+      "when": "passive disguise or clone mind-game recommendation",
+      "missing": "enemy reaction, target selection or opponent vision state",
+      "reason": "The API does not expose whether an opponent saw or believed a disguise/clone; describe the play as an attempt, never as confirmed deception."
+    },
+    {
+      "when": "R/Flash flank recommendation",
+      "missing": "enemy positions, vision coverage, terrain-side access or relevant cooldowns",
+      "reason": "Do not invent fog-of-war positions, wards, cooldowns or flank access. State which input is missing and abstain from a guaranteed engage call."
+    },
+    {
+      "when": "E hold/release timing",
+      "missing": "E cooldown/availability or opponent movement/commitment",
+      "reason": "Do not assert a punish window from champion identity alone."
+    },
+    {
+      "when": "wave crash, freeze or roam timing",
+      "missing": "minion counts, wave position or next wave arrival",
+      "reason": "The Live Client Data API does not expose lane minion wave state; abstain rather than inventing a crash or roam timer."
+    },
+    {
+      "when": "enemy jungle tracking",
+      "missing": "directly observed enemy jungler position",
+      "reason": "CS, level and item deltas can support a labeled prediction only; never describe a fog-of-war location as confirmed."
+    }
+  ]
 }
