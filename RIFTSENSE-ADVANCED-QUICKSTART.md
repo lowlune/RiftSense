@@ -13,8 +13,7 @@ automatically selected when AutoCoach sees Neeko and the Live Client reports MID
    it is not already configured.
 4. Start the dashboard by double-clicking `Start-Ui.cmd`.
 5. Start coaching by double-clicking `Start-AutoCoach.cmd`.
-6. Enter a live Summoner's Rift game as Neeko Mid. The existing pack loader selects
-   `knowledge/packs/neeko-mid.json` automatically.
+6. Enter a live Summoner's Rift game. Neeko Mid selects the Neeko prototype pack; any Jungler also receives the role-wide Advanced Jungle Intelligence pack automatically.
 
 Wardian remains a separate optional companion. RiftSense does not capture the screen,
 read game memory, inspect the minimap or automate gameplay.
@@ -23,6 +22,7 @@ read game memory, inspect the minimap or automate gameplay.
 
 - Existing RiftSense dashboard, local Live Client API reader and AutoCoach loop.
 - Neeko Mid knowledge pack injected through the existing `knowledge/packs/` pipeline.
+- Role-wide jungle intelligence for every jungler: T-75 Dragon/Grubs/Herald/Baron setup alerts, matchup-based clear archetype priors, enemy-jungle CS/level deltas, and event-driven kill/inventory/gold-spike coaching.
 - Concise Diamond+ tactical output and evidence labels.
 - Explicit abstentions for hidden positions, lane wave state, wards and unobserved cooldowns.
 - Prompt ordering with static instructions and champion pack before changing live state.
@@ -32,7 +32,8 @@ read game memory, inspect the minimap or automate gameplay.
 - The Neeko pack is an initial strategic prototype, not a patch-certified mechanics database.
 - The current Live Client API does not expose lane minion wave state, ward coverage or
   hidden enemy positions. The coach must abstain or label predictions.
-- Provider switching, the expanded 75-second objective-prep triggers and a new signed
-  Windows release are not included in this preview.
+- Recall start/completion cannot be detected through Riot's Live Client Data API; a later purchase may be observed, but its recall timing is not known.
+- Enemy route and camp predictions remain uncertain because CS is not a camp counter and the API does not expose enemy positions, wards or camp states.
+- Provider switching and a new signed Windows release are not included in this preview.
 - This is a source ZIP, not a compiled/signed installer. No claim is made that it has
   passed Windows runtime testing yet.
