@@ -24,7 +24,7 @@ ALL_SECTIONS = CORE_SECTIONS + ('DERIVED', 'HEURISTICS', 'STATISTICS', 'ABSTENTI
 
 def fixture_pack(**overrides):
     pack = {
-        'schema': 'riftsense.pack.v2',
+        'schema': 'leaguehelper.pack.v2',
         'champion': 'Nunu & Willump',
         'aliases': ['Nunu', 'Willump'],
         'roles': ['jungle'],
@@ -77,7 +77,7 @@ class LoadPacksTests(unittest.TestCase):
         self.assertIn('nunuandwillump', loaded)
         self.assertIn('warwick', loaded)
         for pack in loaded.values():
-            self.assertEqual(pack['schema'], 'riftsense.pack.v2')
+            self.assertEqual(pack['schema'], 'leaguehelper.pack.v2')
             self.assertTrue(pack['file'].endswith('.json'))
             self.assertEqual(pack['_violations'], [])
 
@@ -90,7 +90,7 @@ class LoadPacksTests(unittest.TestCase):
         self.assertEqual(loaded['nunuandwillump']['champion'], 'Nunu & Willump')
 
     def test_v1_pack_still_loads(self):
-        legacy = fixture_pack(schema='riftsense.pack.v1')
+        legacy = fixture_pack(schema='leaguehelper.pack.v1')
         for key in ('derived', 'heuristics', 'statistics', 'abstentions'):
             legacy.pop(key)
         with tempfile.TemporaryDirectory() as tmp:
@@ -174,7 +174,7 @@ class SelectPackTests(unittest.TestCase):
             for role, slug in (('middle', 'ezreal_mid'), ('jungle', 'ezreal_jungle')):
                 pack = fixture_pack(champion='Ezreal', roles=[role])
                 pack['packId'] = slug
-                pack['authoringSchema'] = 'riftsense.champion-role.v1'
+                pack['authoringSchema'] = 'leaguehelper.champion-role.v1'
                 pack['Mechanics'] = []
                 pack['Decision_Rules'] = []
                 pack['Heuristics'] = []
@@ -258,7 +258,7 @@ class PackPromptTests(unittest.TestCase):
         text, manifest = packs.pack_prompt(self.pack, 1800, with_manifest=True)
         self.assertIsInstance(text, str)
         self.assertIsInstance(manifest, dict)
-        self.assertEqual(manifest['schema'], 'riftsense.pack.manifest.v1')
+        self.assertEqual(manifest['schema'], 'leaguehelper.pack.manifest.v1')
         self.assertEqual(manifest['id'], 'nunuandwillump')
         self.assertEqual(manifest['version'], '26.19')
         self.assertEqual(manifest['bytes'], len(text))
@@ -328,7 +328,7 @@ class CanonicalProfileTests(unittest.TestCase):
         loaded = packs.load_packs()
         self.assertIn('neeko', loaded)
         pack = loaded['neeko']
-        self.assertEqual(pack['authoringSchema'], 'riftsense.champion-profile.v1')
+        self.assertEqual(pack['authoringSchema'], 'leaguehelper.champion-profile.v1')
         for category in ('Mechanics', 'Decision_Rules', 'Heuristics', 'Statistics',
                          'Derived_Maths', 'Patch_Validation', 'Abstentions'):
             self.assertIn(category, pack)
@@ -343,7 +343,7 @@ class CanonicalProfileTests(unittest.TestCase):
         self.assertEqual(jungle_pack['packId'], 'neeko_jungle')
 
     def test_canonical_profile_requires_all_seven_categories(self):
-        pack = fixture_pack(authoringSchema='riftsense.champion-profile.v1',
+        pack = fixture_pack(authoringSchema='leaguehelper.champion-profile.v1',
                             Mechanics=[], Decision_Rules=[], Heuristics=[],
                             Statistics=[], Derived_Maths=[], Abstentions=[])
         violations = packs.validate_pack(pack)
@@ -351,7 +351,7 @@ class CanonicalProfileTests(unittest.TestCase):
 
     def test_canonical_categories_adapt_to_legacy_runtime(self):
         pack = fixture_pack(
-            authoringSchema='riftsense.champion-profile.v1',
+            authoringSchema='leaguehelper.champion-profile.v1',
             Mechanics=[{'name': 'Passive', 'value': 'test', 'source': 'test'}],
             Decision_Rules=[{'rule': 'test', 'preconditions': ['input'], 'source': 'test'}],
             Heuristics=[{'name': 'test', 'note': 'test', 'source': 'test'}],
@@ -512,7 +512,7 @@ class RealPackContentTests(unittest.TestCase):
 
     def test_required_fields_and_types(self):
         for pack in self._real():
-            self.assertEqual(pack['schema'], 'riftsense.pack.v2')
+            self.assertEqual(pack['schema'], 'leaguehelper.pack.v2')
             for field in ('champion', 'roles', 'patch', 'retrieved', 'mechanics', 'derived',
                           'heuristics', 'statistics', 'itemNotes', 'decisionRules',
                           'counters', 'abstentions'):

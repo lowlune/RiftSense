@@ -130,7 +130,7 @@ class DeathReportTests(unittest.TestCase):
 
     def _meta(self, session='ses-1'):
         return {
-            'schema': 'riftsense.v1', 'kind': 'death', 'status': 'ok',
+            'schema': 'leaguehelper.v1', 'kind': 'death', 'status': 'ok',
             'sessionId': session,
             'observedAt': datetime.now(timezone.utc).isoformat(),
             'facts': ['died to Zed'], 'hypotheses': [], 'doNow': 'recall now',
@@ -198,7 +198,7 @@ class CoachEnvelopeTests(unittest.TestCase):
 
     def _envelope(self, status='ok', text='reset and buy', session='ses-1', seq=7):
         return {
-            'schema': 'riftsense.v1', 'kind': 'coach', 'status': status, 'error': '',
+            'schema': 'leaguehelper.v1', 'kind': 'coach', 'status': status, 'error': '',
             'session': session, 'seq': seq, 'observedGameTime': 420.0,
             'completedAt': datetime.now(timezone.utc).isoformat(), 'text': text,
         }
@@ -672,7 +672,7 @@ class HttpEndpointTests(unittest.TestCase):
         with open(server.DEATH_FILE, 'w', encoding='utf-8') as f:
             f.write('fresh text')
         with open(server.DEATH_META_FILE, 'w', encoding='utf-8') as f:
-            json.dump({'schema': 'riftsense.v1', 'kind': 'death', 'status': 'ok',
+            json.dump({'schema': 'leaguehelper.v1', 'kind': 'death', 'status': 'ok',
                        'sessionId': 'old', 'observedAt': '2026-01-01T00:00:00Z',
                        'facts': ['fact'], 'hypotheses': [], 'doNow': 'old fact'}, f)
         os.utime(server.DEATH_FILE, (now, now))

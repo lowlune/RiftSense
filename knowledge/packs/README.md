@@ -24,13 +24,13 @@ the long-form reference dossier; packs are the curated runtime subset.
 
 ## Schema
 
-Every pack is a single JSON object. `schema` is `"riftsense.pack.v2"`.
-(`"riftsense.pack.v1"` packs still load, annotated with contract violations;
+Every pack is a single JSON object. `schema` is `"leaguehelper.pack.v2"`.
+(`"leaguehelper.pack.v1"` packs still load, annotated with contract violations;
 new packs must use v2.)
 
 | Field | Required | Type | Meaning |
 |---|---|---|---|
-| `schema` | yes | string | `"riftsense.pack.v2"`; unknown schemas are skipped. |
+| `schema` | yes | string | `"leaguehelper.pack.v2"`; unknown schemas are skipped. |
 | `champion` | yes | string | Canonical champion name, e.g. `"Nunu & Willump"`. |
 | `aliases` | no | string[] | Extra names accepted by `select_pack()` (`"Nunu"`, `"WW"`). |
 | `roles` | yes | string[] | `top`/`jungle`/`middle`/`bottom`/`support`. Empty matches any role. |
@@ -73,7 +73,7 @@ Example (minimum v2 pack):
 
 ```json
 {
-  "schema": "riftsense.pack.v2",
+  "schema": "leaguehelper.pack.v2",
   "champion": "Warwick",
   "roles": ["jungle"],
   "patch": "26.19",
@@ -132,16 +132,16 @@ python ui/packs.py --validate [--json]
 
 ```json
 {
-  "schema": "riftsense.pack.cli.v1",
+  "schema": "leaguehelper.pack.cli.v1",
   "ok": true,
   "champ": "Nunu & Willump",
   "role": "jungle",
-  "pack": {"id": "nunuandwillump", "schema": "riftsense.pack.v2",
+  "pack": {"id": "nunuandwillump", "schema": "leaguehelper.pack.v2",
            "file": "nunu.json", "champion": "Nunu & Willump",
            "roles": ["jungle"], "patch": "26.19", "retrieved": "2026-09-23",
            "violations": 0},
   "text": "=== CHAMPION PACK (versioned) ===\n...",
-  "manifest": {"schema": "riftsense.pack.manifest.v1", "id": "nunuandwillump",
+  "manifest": {"schema": "leaguehelper.pack.manifest.v1", "id": "nunuandwillump",
                "version": "26.19", "bytes": 1678, "sha256": "f47bea2a01c5e471",
                "max_chars": 1800, "truncated": true, "state_used": false,
                "sections": [{"id": "header", "bytes": 94, "entries": 1,
@@ -211,7 +211,7 @@ python -m unittest discover -s ui -p 'test_*.py'
 
 New tactical files use deterministic `<champ_slug>_<role>.json` names and a
 matching `packId` (for example `ezreal_mid` / `ezreal_jungle`). Every file
-is a self-contained `riftsense.pack.v2` object with canonical authoring
+is a self-contained `leaguehelper.pack.v2` object with canonical authoring
 categories `Mechanics`, `Decision_Rules`, `Heuristics`, `Statistics`,
 `Derived_Maths`, `Patch_Validation`, and `Abstentions`, plus runtime
 compatibility categories `mechanics`, `decisionRules`, `heuristics`,

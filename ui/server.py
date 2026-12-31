@@ -49,7 +49,7 @@ DEATH_META_FILE = os.path.join(ROOT, 'death_latest.json')
 EPOCH_FILE = os.path.join(ROOT, 'game_epoch.json')
 TOKEN_FILE = os.path.join(ROOT, 'dashboard_token.txt')
 DB_PATH = os.path.join(os.path.expanduser('~'), '.local', 'share', 'opencode', 'opencode.db')
-PORT = int(os.environ.get('RIFTSENSE_PORT', '7777'))
+PORT = int(os.environ.get('LEAGUEHELPER_PORT', '7777'))
 STARTED_AT = time.time()
 
 ACTION_TTL = {'death': 60.0, 'objective': 60.0, 'coach': 90.0}
@@ -59,7 +59,7 @@ COACH_META_MAX_BYTES = 262144
 DEATH_MATCH_WINDOW = 5.0
 HOST_ALLOWLIST = ('127.0.0.1', 'localhost', '::1')
 JSON_CONTENT_TYPE_RE = re.compile(r'^application/json\s*(;|$)', re.IGNORECASE)
-WRITE_TOKEN_HEADER = 'X-RiftSense-Token'
+WRITE_TOKEN_HEADER = 'X-LeagueHelper-Token'
 _WRITE_TOKEN = None
 
 _LCU_STATE = {
@@ -267,7 +267,7 @@ def _fetch_latest_version():
 
 def _download_asset(kind, path, version):
     url = CDN_URL % (version, kind)
-    req = urllib.request.Request(url, headers={'User-Agent': 'RiftSense/1.0'})
+    req = urllib.request.Request(url, headers={'User-Agent': 'LeagueHelper/1.0'})
     with urllib.request.urlopen(req, context=PUBLIC_SSL_CTX, timeout=60) as r:
         payload = r.read()
     obj = json.loads(payload.decode('utf-8-sig'))
@@ -850,7 +850,7 @@ def build_state():
 
 
 _EPOCH_THREAD_LOCK = threading.Lock()
-_EPOCH_LOCK_PATH = os.path.join(tempfile.gettempdir(), 'riftsense_game_epoch.lock')
+_EPOCH_LOCK_PATH = os.path.join(tempfile.gettempdir(), 'leaguehelper_game_epoch.lock')
 
 
 def _acquire_file_lock(handle):
@@ -1428,7 +1428,7 @@ def read_death_structured(now=None, path=None):
         return None
     if not isinstance(obj, dict):
         return None
-    if obj.get('schema') != 'riftsense.v1' or obj.get('kind') != 'death':
+    if obj.get('schema') != 'leaguehelper.v1' or obj.get('kind') != 'death':
         return None
     if obj.get('status') not in DEATH_STRUCTURED_STATUS:
         return None
@@ -1461,7 +1461,7 @@ def read_death_structured(now=None, path=None):
     if isinstance(seq_value, bool) or not isinstance(seq_value, int):
         seq_value = None
     return {
-        'schema': 'riftsense.v1',
+        'schema': 'leaguehelper.v1',
         'sessionId': session_id,
         'seq': seq_value,
         'observedAt': _death_text(obj.get('observedAt') or obj.get('completedAt'), 64),
@@ -1578,7 +1578,7 @@ def _read_coach_envelope(path=None, now=None):
     except (OSError, ValueError):
         result['fileStatus'] = 'error'
         return result
-    if (not isinstance(obj, dict) or obj.get('schema') != 'riftsense.v1'
+    if (not isinstance(obj, dict) or obj.get('schema') != 'leaguehelper.v1'
             or obj.get('kind') != 'coach'):
         result['fileStatus'] = 'invalid'
         return result
@@ -1956,7 +1956,7 @@ def check_write_request(headers, token=None, port=None):
     if origin:
         if not origin_allowed(origin, port=port):
             return {'code': 403, 'error': 'forbidden_origin',
-                    'message': 'Origin must be a loopback RiftSense origin'}
+                    'message': 'Origin must be a loopback LeagueHelper origin'}
         if not valid_token(headers.get(WRITE_TOKEN_HEADER), token):
             return {'code': 403, 'error': 'bad_token',
                     'message': 'missing or invalid %s header' % WRITE_TOKEN_HEADER}

@@ -18,12 +18,12 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 PACKS_DIR = os.path.join(ROOT, 'knowledge', 'packs')
-SCHEMA_V1 = 'riftsense.pack.v1'
-SCHEMA_V2 = 'riftsense.pack.v2'
+SCHEMA_V1 = 'leaguehelper.pack.v1'
+SCHEMA_V2 = 'leaguehelper.pack.v2'
 SCHEMA = SCHEMA_V2
 SUPPORTED_SCHEMAS = (SCHEMA_V1, SCHEMA_V2)
-MANIFEST_SCHEMA = 'riftsense.pack.manifest.v1'
-CLI_SCHEMA = 'riftsense.pack.cli.v1'
+MANIFEST_SCHEMA = 'leaguehelper.pack.manifest.v1'
+CLI_SCHEMA = 'leaguehelper.pack.cli.v1'
 DEFAULT_MAX_CHARS = 1800
 UNVERIFIED_TAG = '[UNVERIFIED - do not quote as fact]'
 GLOBAL_MARKER = '...[truncated]'
@@ -302,8 +302,8 @@ def load_packs(directory=None):
         storage_key = key
         if storage_key in packs:
             existing = packs[storage_key]
-            existing_is_profile = existing.get('authoringSchema') == 'riftsense.champion-profile.v1'
-            new_is_profile = pack.get('authoringSchema') == 'riftsense.champion-profile.v1'
+            existing_is_profile = existing.get('authoringSchema') == 'leaguehelper.champion-profile.v1'
+            new_is_profile = pack.get('authoringSchema') == 'leaguehelper.champion-profile.v1'
             if new_is_profile and not existing_is_profile:
                 existing_key = existing.get('packId') if isinstance(existing.get('packId'), str) and existing.get('packId').strip() else key + ':' + '|'.join(_pack_roles(existing))
                 packs[existing_key] = existing
@@ -777,7 +777,7 @@ def _pack_summary(pack):
 
 
 def _main(argv=None):
-    parser = argparse.ArgumentParser(description='RiftSense champion packs')
+    parser = argparse.ArgumentParser(description='LeagueHelper champion packs')
     parser.add_argument('--prompt', action='store_true', help='print the prompt block for --champ')
     parser.add_argument('--select', action='store_true', help='resolve the pack for --champ/--role')
     parser.add_argument('--validate', action='store_true', help='validate every pack provenance contract')

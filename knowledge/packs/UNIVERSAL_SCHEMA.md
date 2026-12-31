@@ -2,8 +2,8 @@
 
 ## Runtime baseline
 
-The current runtime contract is `riftsense.pack.v2`, implemented by `ui/packs.py`.
-This document records the universal shape to preserve compatibility while RiftSense
+The current runtime contract is `leaguehelper.pack.v2`, implemented by `ui/packs.py`.
+This document records the universal shape to preserve compatibility while LeagueHelper
 Advanced expands champion coverage.
 
 A pack is declarative JSON, never executable code. The loader selects by canonical
@@ -29,7 +29,7 @@ loader adapts them to the legacy v2 renderer so existing packs remain compatible
 
 ## Mandatory canonical profile categories
 
-New champion profiles set `authoringSchema: "riftsense.champion-profile.v1"` and
+New champion profiles set `authoringSchema: "leaguehelper.champion-profile.v1"` and
 must contain these exact JSON keys:
 
 - `Mechanics`: patch-scoped mechanics; entries require `name`, `value`, `source`.
@@ -69,7 +69,7 @@ selectable role modules:
 
 ```json
 {
-  "schema": "riftsense.pack.v3",
+  "schema": "leaguehelper.pack.v3",
   "champion": "Example",
   "aliases": [],
   "roles": ["jungle", "middle", "top"],

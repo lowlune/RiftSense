@@ -9,8 +9,8 @@ from pathlib import Path
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(BASE, 'data')
-DB_PATH = os.environ.get('RIFTSENSE_TIMELINE_DB') or os.path.join(DATA_DIR, 'timeline.db')
-DEFAULT_BUDGET = int(os.environ.get('RIFTSENSE_INFERENCE_BUDGET', '40'))
+DB_PATH = os.environ.get('LEAGUEHELPER_TIMELINE_DB') or os.path.join(DATA_DIR, 'timeline.db')
+DEFAULT_BUDGET = int(os.environ.get('LEAGUEHELPER_INFERENCE_BUDGET', '40'))
 MAX_TEXT = 4000
 MAX_JSON = 8000
 SCHEMA_VERSION = 2

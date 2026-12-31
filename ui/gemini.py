@@ -1,4 +1,4 @@
-"""Local Gemini connection, encrypted key storage, and inference for RiftSense.
+"""Local Gemini connection, encrypted key storage, and inference for LeagueHelper.
 
 Uses Google's Interactions API over HTTPS. API keys are never returned by
 status endpoints or written to application logs. On Windows, DPAPI protects
@@ -18,9 +18,9 @@ ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions"
 def key_path():
     if os.name == "nt":
         base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
-        folder = os.path.join(base, "RiftSense")
+        folder = os.path.join(base, "LeagueHelper")
     else:
-        folder = os.path.join(os.path.expanduser("~"), ".local", "share", "riftsense")
+        folder = os.path.join(os.path.expanduser("~"), ".local", "share", "leaguehelper")
     os.makedirs(folder, exist_ok=True)
     return os.path.join(folder, "gemini_api_key.dpapi")
 
@@ -40,7 +40,7 @@ if os.name == "nt":
             fn.argtypes = [ctypes.POINTER(_Blob), ctypes.c_wchar_p, ctypes.POINTER(_Blob),
                            ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32, ctypes.POINTER(_Blob)]
             fn.restype = ctypes.c_int
-            ok = fn(ctypes.byref(in_blob), "RiftSense Gemini API key", None, None, None, 0, ctypes.byref(out_blob))
+            ok = fn(ctypes.byref(in_blob), "LeagueHelper Gemini API key", None, None, None, 0, ctypes.byref(out_blob))
         else:
             fn = crypt.CryptUnprotectData
             fn.argtypes = [ctypes.POINTER(_Blob), ctypes.POINTER(ctypes.c_wchar_p), ctypes.POINTER(_Blob),
@@ -159,11 +159,11 @@ def test_connection(api_key=None):
         raise RuntimeError("No Gemini API key is saved.")
     started = time.monotonic()
     result = _request(
-        {"model": MODEL, "input": "Reply with exactly this text and nothing else: RIFTSENSE_GEMINI_OK"},
+        {"model": MODEL, "input": "Reply with exactly this text and nothing else: LEAGUEHELPER_GEMINI_OK"},
         key,
         timeout=45,
     )
     text = _extract_text(result)
-    if "RIFTSENSE_GEMINI_OK" not in text:
+    if "LEAGUEHELPER_GEMINI_OK" not in text:
         raise RuntimeError("Gemini responded, but the connection check did not match.")
     return {"ok": True, "model": MODEL, "latencyMs": int((time.monotonic() - started) * 1000)}

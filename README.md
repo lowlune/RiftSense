@@ -1,34 +1,34 @@
-# RiftSense
+# LeagueHelper
 
 A local League of Legends coaching dashboard. It reads Riot's official Live Client Data API on your own machine and renders a compact dashboard: coach readout, death reports, objective timers, gold, matchup bars and your build path. AutoCoach sends coaching prompts directly to Gemini when you connect a key in Dashboard → Setup. The dashboard and credential storage stay local; OpenCode remains an optional fallback provider.
 
 ## Download & install
 
-- **Latest release:** <https://github.com/lowlune/RiftSense/releases/latest>
-- **Portable ZIP:** download `RiftSense-win-x64.zip`, extract it anywhere, then run `Start-Ui.cmd` (dashboard) and `Start-AutoCoach.cmd` (coaching loop). Nothing is installed system-wide.
+- **Latest release:** <https://github.com/leaguebuilderguy/LeagueHelper/releases/latest>
+- **Portable ZIP:** download `LeagueHelper-win-x64.zip`, extract it anywhere, then run `Start-Ui.cmd` (dashboard) and `Start-AutoCoach.cmd` (coaching loop). Nothing is installed system-wide.
 - **One-liner (PowerShell 5.1+, no admin):**
 
   ```powershell
-  irm https://github.com/lowlune/RiftSense/releases/latest/download/install.ps1 | iex
+  irm https://github.com/leaguebuilderguy/LeagueHelper/releases/latest/download/install.ps1 | iex
   ```
 
-  > **Security warning:** piping a remote script into `iex` executes whatever the server returns, so only do this if you trust the source. Prefer downloading [`install.ps1`](https://github.com/lowlune/RiftSense/releases/latest/download/install.ps1), reading it, then running it. Releases also publish `SHA256SUMS.txt` and a build-provenance attestation you can check with `gh attestation verify RiftSense-win-x64.zip --repo lowlune/RiftSense`. The installer itself only downloads the release ZIP, verifies its SHA-256 against GitHub's asset digest (or `SHA256SUMS.txt`), and extracts it to `%LOCALAPPDATA%\RiftSense` (override with `-InstallDir`). It preserves an existing `build_intent.txt`.
+  > **Security warning:** piping a remote script into `iex` executes whatever the server returns, so only do this if you trust the source. Prefer downloading [`install.ps1`](https://github.com/leaguebuilderguy/LeagueHelper/releases/latest/download/install.ps1), reading it, then running it. Releases also publish `SHA256SUMS.txt` and a build-provenance attestation you can check with `gh attestation verify LeagueHelper-win-x64.zip --repo leaguebuilderguy/LeagueHelper`. The installer itself only downloads the release ZIP, verifies its SHA-256 against GitHub's asset digest (or `SHA256SUMS.txt`), and extracts it to `%LOCALAPPDATA%\LeagueHelper` (override with `-InstallDir`). It preserves an existing `build_intent.txt`.
 - **Scoop:**
 
   ```powershell
-  scoop install https://raw.githubusercontent.com/lowlune/RiftSense/main/packaging/scoop/riftsense.json
+  scoop install https://raw.githubusercontent.com/leaguebuilderguy/LeagueHelper/main/packaging/scoop/leaguehelper.json
   ```
 
-  Install by manifest URL for now; a dedicated `lowlune/scoop-bucket` repository (so `scoop bucket add lowlune ...`) is planned. The manifest auto-updates from GitHub releases.
+  Install by manifest URL for now; a dedicated `leaguebuilderguy/scoop-bucket` repository (so `scoop bucket add leaguebuilderguy ...`) is planned. The manifest auto-updates from GitHub releases.
 
 ## Updates
 
-RiftSense is designed to update itself from GitHub Releases:
+LeagueHelper is designed to update itself from GitHub Releases:
 
 - The dashboard is intended to offer a **Check for updates** action (Setup card) plus a lightweight automatic check at startup and when the app goes idle before a match. Updates are never checked for, downloaded, or applied while a game is live; failures are silent and never delay coaching.
 - When available, an update is downloaded to a staging folder, verified against GitHub's per-asset SHA-256 digest, and applied between games by a detached helper process that backs up the current install and rolls back on failure. This in-app flow is the product intent and is still being wired up; until it ships, update as described below.
 - **Manual update:** re-run `install.ps1` (it preserves `build_intent.txt`) or download the latest ZIP over your existing folder. Runtime state (`build_intent.txt`, `ui/data/`, `coach_latest.*`, downloaded `champion.json`/`items.json`) is not part of the app payload and is not overwritten by updates.
-- **Installed with Scoop?** Use the package manager instead: `scoop update riftsense`. Package-manager installs should use their manager and not the in-app updater.
+- **Installed with Scoop?** Use the package manager instead: `scoop update leaguehelper`. Package-manager installs should use their manager and not the in-app updater.
 
 ## What it does
 
@@ -50,7 +50,7 @@ RiftSense is designed to update itself from GitHub Releases:
 
 ## What leaves your machine
 
-RiftSense itself is local: the dashboard binds to `127.0.0.1`, there are no accounts, and **this repository adds no telemetry of its own**.
+LeagueHelper itself is local: the dashboard binds to `127.0.0.1`, there are no accounts, and **this repository adds no telemetry of its own**.
 
 Coaching is optional and provider-based. When `AutoCoach.ps1` runs, it sends the following prompt content to the selected model provider (Gemini directly when connected, otherwise OpenCode). The provider handles it under its own hosting, retention, and billing terms, which this repository does not control. The Gemini API key is stored locally using Windows DPAPI and is never returned by the dashboard API:
 
@@ -67,7 +67,7 @@ The provider cost meter is an **estimate**: it reads OpenCode session records on
 
 ## Data retention
 
-Everything RiftSense stores is local and has no automatic expiry - delete the files to clear it:
+Everything LeagueHelper stores is local and has no automatic expiry - delete the files to clear it:
 
 - `ui/data/` - the timeline SQLite database (games, events, advice, inferences, plan history). Kept until you delete the file; back it up or remove it yourself.
 - `build_intent.txt.bak` - the previous version of your plan, written before each editor save. Add `build_intent.txt` and its `.bak` to any private backup you keep.
@@ -96,13 +96,13 @@ Actual execution on Windows, with the currently installed opencode, and in each 
 | Python | 3.10+ (stdlib only) | Declared |
 | Browsers (dashboard) | Chromium-family and Firefox current versions | Unverified rendering/behavior |
 | OBS browser source (overlay) | OBS current version, 1280x720+ | Unverified rendering/sizing |
-| Ports | `RIFTSENSE_PORT` affects Python; launcher/AutoCoach default to 7777 | Declared; setting a different port requires the launcher and `AutoCoach.ps1` to be edited together |
+| Ports | `LEAGUEHELPER_PORT` affects Python; launcher/AutoCoach default to 7777 | Declared; setting a different port requires the launcher and `AutoCoach.ps1` to be edited together |
 
 ## Setup
 
 1. Run `Start-Ui.cmd` to open the local dashboard at http://127.0.0.1:7777.
-2. Open the **Setup** tab, paste your Gemini API key from Google AI Studio, and click **Save key & test**. RiftSense sends a real test request before saving; the dashboard reports success only after Gemini responds.
-3. On Windows, the key is encrypted for your Windows user with DPAPI and stored under `%LOCALAPPDATA%\RiftSense`. It is never displayed again or committed to the repository.
+2. Open the **Setup** tab, paste your Gemini API key from Google AI Studio, and click **Save key & test**. LeagueHelper sends a real test request before saving; the dashboard reports success only after Gemini responds.
+3. On Windows, the key is encrypted for your Windows user with DPAPI and stored under `%LOCALAPPDATA%\LeagueHelper`. It is never displayed again or committed to the repository.
 4. Run `Start-AutoCoach.cmd`. AutoCoach uses Gemini directly when the key is present; OpenCode is an optional fallback when no Gemini key is configured.
 5. Optional: edit `build_intent.txt` to set per-champion plans. Use `PLAN[Champion]: Item -> Item ...` at the start of the line. AutoCoach matches `PLAN[Champion]` and falls back to `PLAN[default]`.
 
@@ -119,7 +119,7 @@ The numbers in both files are patch-scoped (currently patch 26.19, retrieved 202
 
 ### Using champion packs
 
-`knowledge/packs/*.json` are the curated, patch-scoped subsets that the live path actually injects into the inference prompt as a `=== CHAMPION PACK (versioned) ===` block (`AutoCoach.ps1` -> `ui/packs.py`, capped at 1800 characters). Packs use schema `riftsense.pack.v2` and separate **quoted mechanics**, **derived math**, **heuristics**, **statistics**, and **decision rules** so that derived/preference/statistical claims cannot be marked verified. The renderer budgets each section and truncates inside a section rather than dropping whole categories; callers can read the content manifest (pack id/patch, per-section bytes, truncation flags) to see exactly what reached the model. The dashboard shows the active pack name and patch in the build strip, and the server exposes `GET /api/packs` and `GET /api/pack?champ=&role=`. The long dossier above remains the reference source; promote lines into a pack when they are verified for the current patch. See `knowledge/packs/README.md` for the schema, the CLI/JSON contract, and the contribution rules.
+`knowledge/packs/*.json` are the curated, patch-scoped subsets that the live path actually injects into the inference prompt as a `=== CHAMPION PACK (versioned) ===` block (`AutoCoach.ps1` -> `ui/packs.py`, capped at 1800 characters). Packs use schema `leaguehelper.pack.v2` and separate **quoted mechanics**, **derived math**, **heuristics**, **statistics**, and **decision rules** so that derived/preference/statistical claims cannot be marked verified. The renderer budgets each section and truncates inside a section rather than dropping whole categories; callers can read the content manifest (pack id/patch, per-section bytes, truncation flags) to see exactly what reached the model. The dashboard shows the active pack name and patch in the build strip, and the server exposes `GET /api/packs` and `GET /api/pack?champ=&role=`. The long dossier above remains the reference source; promote lines into a pack when they are verified for the current patch. See `knowledge/packs/README.md` for the schema, the CLI/JSON contract, and the contribution rules.
 
 Packs can also declare `abstentions` - the missing-field conditions under which the agent must output `ABSTAIN: <missing field>` instead of guessing. Those lines form the start of the abstention ledger; the UI is expected to collect `ABSTAIN:` lines from coach and death output after the game rather than presenting them as another live warning.
 
@@ -129,7 +129,7 @@ AutoCoach publishes each result as a `coach_latest.json` / `death_latest.json` e
 
 | Field | Meaning |
 |---|---|
-| `schema` | `riftsense.v1` |
+| `schema` | `leaguehelper.v1` |
 | `kind` | `coach` or `death` |
 | `session` | session id the result belongs to |
 | `seq` | monotonic sequence within the session |
@@ -143,7 +143,7 @@ The UI is expected to consume `status`, `error`, `observedGameTime`, `completedA
 
 ## Compliance
 
-RiftSense uses only Riot's official local interfaces: the Live Client Data API (`127.0.0.1:2999`) and the League client's local API. No game process memory is read and no gameplay is automated. Personal fan project - not endorsed by Riot Games. See Riot's Third-Party Applications policy.
+LeagueHelper uses only Riot's official local interfaces: the Live Client Data API (`127.0.0.1:2999`) and the League client's local API. No game process memory is read and no gameplay is automated. Personal fan project - not endorsed by Riot Games. See Riot's Third-Party Applications policy.
 
 **A current Riot policy review is required before wider distribution.** The feature-policy matrix below records the intended boundaries; each row still has to be checked against the current published policy:
 

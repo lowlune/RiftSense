@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run one RiftSense coaching prompt through the locally configured Gemini API."""
+"""Run one LeagueHelper coaching prompt through the locally configured Gemini API."""
 import argparse
 import os
 import sys
@@ -22,7 +22,7 @@ def main():
         sys.stdout.write(answer.strip() + "\n")
         return 0
     except Exception as exc:
-        sys.stderr.write("RiftSense Gemini inference failed: %s\n" % str(exc)[:500])
+        sys.stderr.write("LeagueHelper Gemini inference failed: %s\n" % str(exc)[:500])
         return 1
     finally:
         try:

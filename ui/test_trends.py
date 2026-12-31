@@ -9,8 +9,8 @@ import urllib.error
 import urllib.request
 from unittest import mock
 
-_IMPORT_TMP = tempfile.mkdtemp(prefix='riftsense-trends-import-')
-os.environ.setdefault('RIFTSENSE_TIMELINE_DB', os.path.join(_IMPORT_TMP, 'timeline.db'))
+_IMPORT_TMP = tempfile.mkdtemp(prefix='leaguehelper-trends-import-')
+os.environ.setdefault('LEAGUEHELPER_TIMELINE_DB', os.path.join(_IMPORT_TMP, 'timeline.db'))
 
 from ui import server  # noqa: E402
 from ui import trends  # noqa: E402

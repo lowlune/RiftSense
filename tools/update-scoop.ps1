@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Refreshes packaging/scoop/riftsense.json from the latest GitHub release.
+    Refreshes packaging/scoop/leaguehelper.json from the latest GitHub release.
 
 .DESCRIPTION
     Fetches the latest stable release from the GitHub REST API, reads the
@@ -16,7 +16,7 @@
     baseline honest.
 
 .PARAMETER Repository
-    owner/name of the GitHub repository. Defaults to lowlune/RiftSense.
+    owner/name of the GitHub repository. Defaults to leaguebuilderguy/LeagueHelper.
 
 .PARAMETER Token
     Optional GitHub token (raises the API rate limit).
@@ -32,7 +32,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Repository = 'lowlune/RiftSense',
+    [string]$Repository = 'leaguebuilderguy/LeagueHelper',
     [string]$Token,
     [switch]$DryRun
 )
@@ -42,12 +42,12 @@ Set-StrictMode -Version Latest
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$manifestPath = Join-Path $repoRoot (Join-Path 'packaging\scoop' 'riftsense.json')
-$stableName = 'RiftSense-win-x64.zip'
+$manifestPath = Join-Path $repoRoot (Join-Path 'packaging\scoop' 'leaguehelper.json')
+$stableName = 'LeagueHelper-win-x64.zip'
 
 $headers = @{
     'Accept'               = 'application/vnd.github+json'
-    'User-Agent'           = 'RiftSense-update-scoop'
+    'User-Agent'           = 'LeagueHelper-update-scoop'
     'X-GitHub-Api-Version' = '2022-11-28'
 }
 if ($Token) { $headers['Authorization'] = "Bearer $Token" }
@@ -66,7 +66,7 @@ if ($version -notmatch '^\d+\.\d+\.\d+$') {
     throw "Unexpected release tag '$tag': expected vMAJOR.MINOR.PATCH."
 }
 
-$versionedName = "RiftSense-win-x64-v$version.zip"
+$versionedName = "LeagueHelper-win-x64-v$version.zip"
 $asset = @($release.assets) | Where-Object { $_.name -eq $versionedName } | Select-Object -First 1
 if (-not $asset) {
     Write-Warning "Release $tag has no $versionedName; falling back to $stableName."
@@ -84,7 +84,7 @@ if ($digestProperty -and ($digestProperty.Value -match '^sha256:([0-9a-fA-F]{64}
 if (-not $hash) {
     Write-Warning "No asset digest available for $($asset.name); falling back to SHA256SUMS.txt."
     $sumsUrl = "https://github.com/$Repository/releases/download/$tag/SHA256SUMS.txt"
-    $sums = (Invoke-WebRequest -Uri $sumsUrl -UseBasicParsing -Headers @{ 'User-Agent' = 'RiftSense-update-scoop' }).Content
+    $sums = (Invoke-WebRequest -Uri $sumsUrl -UseBasicParsing -Headers @{ 'User-Agent' = 'LeagueHelper-update-scoop' }).Content
     foreach ($line in ($sums -split "`n")) {
         if ($line -match ('^([0-9a-fA-F]{64})\s+\*?' + [regex]::Escape($asset.name) + '\s*$')) {
             $hash = $Matches[1].ToLowerInvariant()
@@ -99,9 +99,9 @@ if (-not $hash) {
 $url = "https://github.com/$Repository/releases/download/$tag/$($asset.name)"
 
 $literalVersion = '$version'
-$autoupdateUrl = "https://github.com/$Repository/releases/download/v$literalVersion/RiftSense-win-x64-v$literalVersion.zip"
+$autoupdateUrl = "https://github.com/$Repository/releases/download/v$literalVersion/LeagueHelper-win-x64-v$literalVersion.zip"
 $autoupdateApi = "https://api.github.com/repos/$Repository/releases/tags/v$literalVersion"
-$autoupdateJsonPath = '$.assets[?(@.name == ''RiftSense-win-x64-v$version.zip'')].digest'
+$autoupdateJsonPath = '$.assets[?(@.name == ''LeagueHelper-win-x64-v$version.zip'')].digest'
 
 if (Test-Path -LiteralPath $manifestPath) {
     $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
@@ -114,8 +114,8 @@ else {
         homepage     = "https://github.com/$Repository"
         license      = 'MIT'
         architecture = [pscustomobject]@{ '64bit' = [pscustomobject]@{ url = ''; hash = '' } }
-        extract_dir  = 'RiftSense'
-        shortcuts    = @(@('Start-Ui.cmd', 'RiftSense UI'), @('Start-AutoCoach.cmd', 'RiftSense AutoCoach'))
+        extract_dir  = 'LeagueHelper'
+        shortcuts    = @(@('Start-Ui.cmd', 'LeagueHelper UI'), @('Start-AutoCoach.cmd', 'LeagueHelper AutoCoach'))
         checkver     = 'github'
         autoupdate   = [pscustomobject]@{
             architecture = [pscustomobject]@{
@@ -140,7 +140,7 @@ if (-not $manifest.architecture.PSObject.Properties['64bit']) {
 $arch = $manifest.architecture.'64bit'
 $alreadyCurrent = ($manifest.version -eq $version) -and ($arch.url -eq $url) -and ($arch.hash -eq $hash)
 if ($alreadyCurrent) {
-    Write-Host "Already current: riftsense $version ($hash)"
+    Write-Host "Already current: leaguehelper $version ($hash)"
     return
 }
 
@@ -160,4 +160,4 @@ Write-Host "  version: $version"
 Write-Host "  url:     $url"
 Write-Host "  hash:    $hash"
 Write-Host ''
-Write-Host "Commit the manifest change (e.g. git add packaging/scoop/riftsense.json) once the release is live."
+Write-Host "Commit the manifest change (e.g. git add packaging/scoop/leaguehelper.json) once the release is live."

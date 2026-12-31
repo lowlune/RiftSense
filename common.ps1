@@ -114,7 +114,7 @@ function Update-DdragonAsset {
         $file = $name
         if ($script:DdragonAssetFiles.ContainsKey($name)) { $file = $script:DdragonAssetFiles[$name] }
         $dest = Join-Path $PSScriptRoot $file
-        $tmp = Join-Path $env:TEMP ("riftsense_" + $file + "_" + [guid]::NewGuid().ToString('N') + ".json")
+        $tmp = Join-Path $env:TEMP ("leaguehelper_" + $file + "_" + [guid]::NewGuid().ToString('N') + ".json")
         try {
             Invoke-WebRequest -Uri ("https://ddragon.leagueoflegends.com/cdn/{0}/data/en_US/{1}.json" -f $ver, $name) -OutFile $tmp -TimeoutSec 60 -UseBasicParsing -ErrorAction Stop
             if ((Test-Path -LiteralPath $tmp) -and ((Get-Item -LiteralPath $tmp).Length -gt 0)) {

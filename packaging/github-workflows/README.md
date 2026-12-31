@@ -26,7 +26,7 @@ git push
 Option C — classic PAT with `repo` + `workflow` scopes:
 
 ```bash
-git remote set-url origin https://<user>:<pat>@github.com/lowlune/RiftSense.git
+git remote set-url origin https://<user>:<pat>@github.com/leaguebuilderguy/LeagueHelper.git
 # move the file and push, then reset the remote URL
 ```
 

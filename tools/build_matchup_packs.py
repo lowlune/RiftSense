@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compile manually curated champion-role notes into RiftSense packs.
+"""Compile manually curated champion-role notes into LeagueHelper packs.
 
 This is an offline compiler/validator only. It never fetches the web, scrapes
 sites, or builds datasets. Research is performed separately and recorded as
@@ -24,7 +24,7 @@ def words(line):
 
 def validate_source(source):
     errors = []
-    if source.get("schema") != "riftsense.curated-role-exploits.v1":
+    if source.get("schema") != "leaguehelper.curated-role-exploits.v1":
         errors.append("unsupported curated source schema")
     for pack_id, record in source.get("packs", {}).items():
         entries = record.get("entries")
@@ -95,8 +95,8 @@ def compile_all(check_only=False):
                 print("ERROR: no template for", pack_id)
                 return 1
             pack = copy.deepcopy(template)
-        pack["schema"] = "riftsense.pack.v2"
-        pack["authoringSchema"] = "riftsense.champion-role.v1"
+        pack["schema"] = "leaguehelper.pack.v2"
+        pack["authoringSchema"] = "leaguehelper.champion-role.v1"
         pack["packId"] = pack_id
         pack["champion"] = record["champion"]
         pack["roles"] = [record["role"]]
@@ -139,7 +139,7 @@ def compile_all(check_only=False):
                 print("ERROR: missing compiled pack", pack_id)
                 return 1
             existing = read_json(path)
-            if existing.get("schema") != "riftsense.pack.v2" or existing.get("packId") != pack_id:
+            if existing.get("schema") != "leaguehelper.pack.v2" or existing.get("packId") != pack_id:
                 print("ERROR: schema or packId mismatch in", pack_id)
                 return 1
             if existing.get("roles") != [record["role"]]:

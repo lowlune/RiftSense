@@ -1,10 +1,10 @@
 # Pester-style tests for ui/update_apply.ps1.
 #
 # Static and isolated checks only: no network, no administrator rights, and no
-# running RiftSense processes are required. Conservative PowerShell 5.1 syntax
+# running LeagueHelper processes are required. Conservative PowerShell 5.1 syntax
 # and Pester 4.4+ / Pester 5 compatible assertions (no Pester 5-only features).
 
-Describe 'RiftSense update_apply helper' {
+Describe 'LeagueHelper update_apply helper' {
     BeforeAll {
         $scriptPath = Join-Path $PSScriptRoot 'update_apply.ps1'
         . $scriptPath
@@ -126,31 +126,31 @@ Describe 'RiftSense update_apply helper' {
 
     Context 'version comparison' {
         It 'parses valid and rejects invalid versions' {
-            (ConvertTo-RiftSenseVersion '1.2.3') | Should -Not -BeNullOrEmpty
-            (ConvertTo-RiftSenseVersion '1.2.3').Normalized | Should -Be '1.2.3'
-            (ConvertTo-RiftSenseVersion 'v1.2.3-beta.1').Prerelease | Should -Be 'beta.1'
-            (ConvertTo-RiftSenseVersion '1.2') | Should -BeNullOrEmpty
-            (ConvertTo-RiftSenseVersion 'nope') | Should -BeNullOrEmpty
-            (ConvertTo-RiftSenseVersion '') | Should -BeNullOrEmpty
+            (ConvertTo-LeagueHelperVersion '1.2.3') | Should -Not -BeNullOrEmpty
+            (ConvertTo-LeagueHelperVersion '1.2.3').Normalized | Should -Be '1.2.3'
+            (ConvertTo-LeagueHelperVersion 'v1.2.3-beta.1').Prerelease | Should -Be 'beta.1'
+            (ConvertTo-LeagueHelperVersion '1.2') | Should -BeNullOrEmpty
+            (ConvertTo-LeagueHelperVersion 'nope') | Should -BeNullOrEmpty
+            (ConvertTo-LeagueHelperVersion '') | Should -BeNullOrEmpty
         }
 
         It 'compares numeric parts' {
-            (Compare-RiftSenseVersion -A '1.2.3' -B '1.2.4') | Should -Be -1
-            (Compare-RiftSenseVersion -A '1.2.3' -B '1.2.3') | Should -Be 0
-            (Compare-RiftSenseVersion -A '2.0.0' -B '1.9.9') | Should -Be 1
-            (Compare-RiftSenseVersion -A 'v1.2.3' -B '1.2.3') | Should -Be 0
-            (Compare-RiftSenseVersion -A 'bad' -B '1.0.0') | Should -BeNullOrEmpty
+            (Compare-LeagueHelperVersion -A '1.2.3' -B '1.2.4') | Should -Be -1
+            (Compare-LeagueHelperVersion -A '1.2.3' -B '1.2.3') | Should -Be 0
+            (Compare-LeagueHelperVersion -A '2.0.0' -B '1.9.9') | Should -Be 1
+            (Compare-LeagueHelperVersion -A 'v1.2.3' -B '1.2.3') | Should -Be 0
+            (Compare-LeagueHelperVersion -A 'bad' -B '1.0.0') | Should -BeNullOrEmpty
         }
 
         It 'treats a release as newer than its prerelease' {
-            (Compare-RiftSenseVersion -A '1.2.3' -B '1.2.3-beta.1') | Should -Be 1
-            (Compare-RiftSenseVersion -A '1.2.3-beta.1' -B '1.2.3') | Should -Be -1
+            (Compare-LeagueHelperVersion -A '1.2.3' -B '1.2.3-beta.1') | Should -Be 1
+            (Compare-LeagueHelperVersion -A '1.2.3-beta.1' -B '1.2.3') | Should -Be -1
         }
 
         It 'orders prerelease identifiers per semver' {
-            (Compare-RiftSenseVersion -A '1.2.3-beta.2' -B '1.2.3-beta.1') | Should -Be 1
-            (Compare-RiftSenseVersion -A '1.2.3-beta.10' -B '1.2.3-beta.9') | Should -Be 1
-            (Compare-RiftSenseVersion -A '1.2.3-beta.1' -B '1.2.3-beta.1.1') | Should -Be -1
+            (Compare-LeagueHelperVersion -A '1.2.3-beta.2' -B '1.2.3-beta.1') | Should -Be 1
+            (Compare-LeagueHelperVersion -A '1.2.3-beta.10' -B '1.2.3-beta.9') | Should -Be 1
+            (Compare-LeagueHelperVersion -A '1.2.3-beta.1' -B '1.2.3-beta.1.1') | Should -Be -1
         }
     }
 
@@ -217,7 +217,7 @@ Describe 'RiftSense update_apply helper' {
             Set-Content -LiteralPath (Join-Path $install 'AutoCoach.ps1') -Value 'old-coach' -Encoding Ascii
             Set-Content -LiteralPath (Join-Path $staged 'VERSION') -Value '2.0.0' -Encoding Ascii
             Set-Content -LiteralPath (Join-Path $staged 'AutoCoach.ps1') -Value 'new-coach' -Encoding Ascii
-            Set-Content -LiteralPath (Join-Path $staged 'SHA256SUMS.txt') -Value '1111111111111111111111111111111111111111111111111111111111111111  RiftSense-win-x64-v2.0.0.zip' -Encoding Ascii
+            Set-Content -LiteralPath (Join-Path $staged 'SHA256SUMS.txt') -Value '1111111111111111111111111111111111111111111111111111111111111111  LeagueHelper-win-x64-v2.0.0.zip' -Encoding Ascii
 
             $code = Invoke-UpdateApply -Staged $staged -InstallDir $install -Version '2.0.0' -BackupDir $backup -LogDir (Join-Path $TestDrive 'logs-sums') -SkipProcessStop
             $code | Should -Be 0

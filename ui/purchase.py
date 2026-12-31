@@ -1,4 +1,4 @@
-"""Deterministic purchase assistant for RiftSense.
+"""Deterministic purchase assistant for LeagueHelper.
 
 Pure, dependency-free item logic: item-ID recipe graph, quantity-aware owned
 component allocation, inventory-slot checks with stack/trinket rules, map

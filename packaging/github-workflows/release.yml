@@ -1,11 +1,11 @@
-# RiftSense release workflow.
+# LeagueHelper release workflow.
 #
 # Triggered by tags: `v1.0.0` (stable) or `v1.1.0-beta.1` (prerelease).
 #
 # Produces and publishes, for each tag:
-#   RiftSense-win-x64.zip           stable asset name used by
+#   LeagueHelper-win-x64.zip           stable asset name used by
 #                                   /releases/latest/download/ and install.ps1
-#   RiftSense-win-x64-v<ver>.zip    versioned name used by the Scoop manifest
+#   LeagueHelper-win-x64-v<ver>.zip    versioned name used by the Scoop manifest
 #   SHA256SUMS.txt                  one SHA-256 line per asset
 #   install.ps1                     per-user bootstrap installer (release asset)
 #
@@ -27,7 +27,7 @@ permissions:
   attestations: write
 
 env:
-  ZIP_STABLE: RiftSense-win-x64.zip
+  ZIP_STABLE: LeagueHelper-win-x64.zip
 
 jobs:
   test:
@@ -94,7 +94,7 @@ jobs:
           $expected = @(
             'Start-AutoCoach.cmd',
             'Start-Ui.cmd',
-            'packaging/inno/riftsense.iss'
+            'packaging/inno/leaguehelper.iss'
           )
           foreach ($file in $expected) {
             if (-not (Test-Path -LiteralPath $file -PathType Leaf)) {
@@ -125,7 +125,7 @@ jobs:
           set -euo pipefail
           rm -rf build
           mkdir -p build
-          git archive --format=zip --prefix=RiftSense/ -o "build/${ZIP_STABLE}" HEAD
+          git archive --format=zip --prefix=LeagueHelper/ -o "build/${ZIP_STABLE}" HEAD
           python3 - <<'PY'
           import os
           import zipfile
@@ -137,25 +137,25 @@ jobs:
               found = False
               for item in zin.infolist():
                   data = zin.read(item.filename)
-                  if item.filename == 'RiftSense/VERSION':
+                  if item.filename == 'LeagueHelper/VERSION':
                       data = (version + '\n').encode('utf-8')
                       found = True
                   zout.writestr(item, data)
               if not found:
-                  raise SystemExit('RiftSense/VERSION missing from archive')
+                  raise SystemExit('LeagueHelper/VERSION missing from archive')
           os.replace(tmp, src)
 
           with zipfile.ZipFile(src) as archive:
               names = set(archive.namelist())
-              for required in ('RiftSense/VERSION', 'RiftSense/ui/server.py', 'RiftSense/Start-Ui.cmd'):
+              for required in ('LeagueHelper/VERSION', 'LeagueHelper/ui/server.py', 'LeagueHelper/Start-Ui.cmd'):
                   if required not in names:
                       raise SystemExit('missing from archive: ' + required)
-              stamped = archive.read('RiftSense/VERSION').decode('utf-8').strip()
+              stamped = archive.read('LeagueHelper/VERSION').decode('utf-8').strip()
               if stamped != version:
                   raise SystemExit('VERSION stamp mismatch: %r != %r' % (stamped, version))
               print('release zip ok: %d entries, VERSION=%s' % (len(names), stamped))
           PY
-          cp "build/${ZIP_STABLE}" "build/RiftSense-win-x64-v${VERSION}.zip"
+          cp "build/${ZIP_STABLE}" "build/LeagueHelper-win-x64-v${VERSION}.zip"
           cp install.ps1 build/install.ps1
           ls -l build/
 
@@ -167,7 +167,7 @@ jobs:
           set -euo pipefail
           sha256sum \
             "${ZIP_STABLE}" \
-            "RiftSense-win-x64-v${VERSION}.zip" \
+            "LeagueHelper-win-x64-v${VERSION}.zip" \
             install.ps1 > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
@@ -176,8 +176,8 @@ jobs:
         with:
           name: release-assets
           path: |
-            build/RiftSense-win-x64.zip
-            build/RiftSense-win-x64-v*.zip
+            build/LeagueHelper-win-x64.zip
+            build/LeagueHelper-win-x64-v*.zip
             build/SHA256SUMS.txt
             build/install.ps1
           if-no-files-found: error
@@ -197,8 +197,8 @@ jobs:
         uses: actions/attest-build-provenance@v2
         with:
           subject-path: |
-            assets/RiftSense-win-x64.zip
-            assets/RiftSense-win-x64-v*.zip
+            assets/LeagueHelper-win-x64.zip
+            assets/LeagueHelper-win-x64-v*.zip
             assets/SHA256SUMS.txt
             assets/install.ps1
 
@@ -225,25 +225,25 @@ jobs:
             *-*) PRERELEASE_FLAG="--prerelease" ;;
           esac
           cat > RELEASE_NOTES.md <<EOF
-          RiftSense ${GITHUB_REF_NAME}
+          LeagueHelper ${GITHUB_REF_NAME}
 
           Assets:
-          - RiftSense-win-x64.zip - portable build; extract, then run Start-Ui.cmd and Start-AutoCoach.cmd
-          - RiftSense-win-x64-v${VERSION}.zip - same payload under the versioned name used by the Scoop manifest
+          - LeagueHelper-win-x64.zip - portable build; extract, then run Start-Ui.cmd and Start-AutoCoach.cmd
+          - LeagueHelper-win-x64-v${VERSION}.zip - same payload under the versioned name used by the Scoop manifest
           - SHA256SUMS.txt - SHA-256 checksums for the assets above
           - install.ps1 - per-user bootstrap installer for the latest stable release
 
           Verify before running anything:
             sha256sum -c SHA256SUMS.txt
-            gh attestation verify RiftSense-win-x64.zip --repo ${GITHUB_REPOSITORY}
+            gh attestation verify LeagueHelper-win-x64.zip --repo ${GITHUB_REPOSITORY}
           EOF
           gh release create "$GITHUB_REF_NAME" \
-            "RiftSense-win-x64.zip" \
-            "RiftSense-win-x64-v${VERSION}.zip" \
+            "LeagueHelper-win-x64.zip" \
+            "LeagueHelper-win-x64-v${VERSION}.zip" \
             SHA256SUMS.txt \
             install.ps1 \
             --repo "$GITHUB_REPOSITORY" \
-            --title "RiftSense ${GITHUB_REF_NAME}" \
+            --title "LeagueHelper ${GITHUB_REF_NAME}" \
             --notes-file RELEASE_NOTES.md \
             --verify-tag \
             $PRERELEASE_FLAG

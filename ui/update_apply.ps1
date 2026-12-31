@@ -1,4 +1,4 @@
-# RiftSense detached update helper.
+# LeagueHelper detached update helper.
 #
 # Applies a staged (already downloaded and verified) update to an install
 # directory. Designed to be copied to %TEMP% and launched detached by the UI
@@ -105,7 +105,7 @@ function Get-RelativePath {
     return ''
 }
 
-function ConvertTo-RiftSenseVersion {
+function ConvertTo-LeagueHelperVersion {
     # Parses v?MAJOR.MINOR.PATCH[-prerelease][+build]. Returns $null when invalid.
     param([string]$Text)
     if ($null -eq $Text) { return $null }
@@ -129,7 +129,7 @@ function ConvertTo-RiftSenseVersion {
     }
 }
 
-function Compare-RiftSensePrerelease {
+function Compare-LeagueHelperPrerelease {
     param([string]$A, [string]$B)
     if ((-not $A) -and (-not $B)) { return 0 }
     if (-not $A) { return 1 }
@@ -162,11 +162,11 @@ function Compare-RiftSensePrerelease {
     return 0
 }
 
-function Compare-RiftSenseVersion {
+function Compare-LeagueHelperVersion {
     # -1 when A < B, 0 when equal, 1 when A > B, $null when either is invalid.
     param([string]$A, [string]$B)
-    $va = ConvertTo-RiftSenseVersion $A
-    $vb = ConvertTo-RiftSenseVersion $B
+    $va = ConvertTo-LeagueHelperVersion $A
+    $vb = ConvertTo-LeagueHelperVersion $B
     if (-not $va -or -not $vb) { return $null }
     if ($va.Major -gt $vb.Major) { return 1 }
     if ($va.Major -lt $vb.Major) { return -1 }
@@ -174,7 +174,7 @@ function Compare-RiftSenseVersion {
     if ($va.Minor -lt $vb.Minor) { return -1 }
     if ($va.Patch -gt $vb.Patch) { return 1 }
     if ($va.Patch -lt $vb.Patch) { return -1 }
-    return (Compare-RiftSensePrerelease -A $va.Prerelease -B $vb.Prerelease)
+    return (Compare-LeagueHelperPrerelease -A $va.Prerelease -B $vb.Prerelease)
 }
 
 function Test-IsUserStatePath {
@@ -236,14 +236,14 @@ function Resolve-DefaultBackupDir {
     if (-not $ver) { $ver = 'unknown' }
     $ver = $ver -replace '[^0-9A-Za-z\.\-]', '_'
     $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-    return (Join-Path $base ("RiftSense\backup\previous-" + $ver + '-' + $stamp))
+    return (Join-Path $base ("LeagueHelper\backup\previous-" + $ver + '-' + $stamp))
 }
 
 function Resolve-DefaultLogDir {
     $base = $env:LOCALAPPDATA
     if (-not $base) { $base = $env:TEMP }
     if (-not $base) { $base = [System.IO.Path]::GetTempPath() }
-    return (Join-Path $base 'RiftSense\logs')
+    return (Join-Path $base 'LeagueHelper\logs')
 }
 
 function Write-UpdateLog {
@@ -359,7 +359,7 @@ function Stop-InstallProcesses {
     } catch { }
 
     if ($targets.Count -eq 0) {
-        Write-UpdateLog 'No running RiftSense processes found inside the install dir.'
+        Write-UpdateLog 'No running LeagueHelper processes found inside the install dir.'
         return
     }
     foreach ($procId in @($targets)) {
@@ -438,7 +438,7 @@ function Remove-UpdateStaging {
     }
 }
 
-function Start-RiftSenseApps {
+function Start-LeagueHelperApps {
     param([string]$InstallDir)
     foreach ($name in @('Start-AutoCoach.cmd', 'Start-Ui.cmd')) {
         $exe = Join-Path $InstallDir $name
@@ -495,7 +495,7 @@ function Invoke-UpdateApply {
         $script:UpdateApplyLogFile = ''
     }
 
-    Write-UpdateLog ("RiftSense update helper start (pid={0}, whatIf={1}, restart={2})" -f $PID, [bool]$WhatIf, [bool]$Restart)
+    Write-UpdateLog ("LeagueHelper update helper start (pid={0}, whatIf={1}, restart={2})" -f $PID, [bool]$WhatIf, [bool]$Restart)
 
     # ---- validation (exit 2) ----
     if (-not $Staged) {
@@ -533,13 +533,13 @@ function Invoke-UpdateApply {
         Write-UpdateLog ("Validation: could not read staged VERSION: {0}" -f $_.Exception.Message) 'ERROR'
         return 2
     }
-    $parsedStaged = ConvertTo-RiftSenseVersion $stagedVersionText
+    $parsedStaged = ConvertTo-LeagueHelperVersion $stagedVersionText
     if (-not $parsedStaged) {
         Write-UpdateLog ("Validation: staged VERSION is not valid semver: {0}" -f $stagedVersionText) 'ERROR'
         return 2
     }
     if ($Version) {
-        $parsedGiven = ConvertTo-RiftSenseVersion $Version
+        $parsedGiven = ConvertTo-LeagueHelperVersion $Version
         if (-not $parsedGiven) {
             Write-UpdateLog ("Validation: -Version is not valid semver: {0}" -f $Version) 'ERROR'
             return 2
@@ -556,7 +556,7 @@ function Invoke-UpdateApply {
         try { $installedVersionText = "$(Get-Content -LiteralPath $installedVersionFile -Raw -Encoding UTF8)".Trim() } catch { $installedVersionText = '' }
     }
     if ($installedVersionText) {
-        $cmp = Compare-RiftSenseVersion -A $parsedStaged.Normalized -B $installedVersionText
+        $cmp = Compare-LeagueHelperVersion -A $parsedStaged.Normalized -B $installedVersionText
         if ($null -eq $cmp) {
             Write-UpdateLog ("Validation: installed VERSION is not valid semver: {0}" -f $installedVersionText) 'ERROR'
             return 2
@@ -595,7 +595,7 @@ function Invoke-UpdateApply {
     $markerPath = Join-Path $InstallDir '.update_in_progress'
     try {
         if (-not $SkipProcessStop) {
-            Write-UpdateLog 'Waiting for and stopping RiftSense processes (install-scoped only).'
+            Write-UpdateLog 'Waiting for and stopping LeagueHelper processes (install-scoped only).'
             Stop-InstallProcesses -InstallDir $InstallDir -WaitPid $WaitPid -TimeoutSeconds $WaitTimeoutSeconds
         } else {
             Write-UpdateLog 'Process handling skipped by request.' 'WARN'
@@ -677,7 +677,7 @@ function Invoke-UpdateApply {
         }
 
         $installedNowRaw = "$(Get-Content -LiteralPath (Join-Path $InstallDir 'VERSION') -Raw -Encoding UTF8)".Trim()
-        $installedNow = ConvertTo-RiftSenseVersion $installedNowRaw
+        $installedNow = ConvertTo-LeagueHelperVersion $installedNowRaw
         if (-not $installedNow -or ($installedNow.Normalized -ne $parsedStaged.Normalized)) {
             throw ("installed VERSION is {0} after copy, expected {1}" -f $installedNowRaw, $parsedStaged.Normalized)
         }
@@ -685,7 +685,7 @@ function Invoke-UpdateApply {
         Remove-Item -LiteralPath $markerPath -Force -ErrorAction SilentlyContinue
         Write-UpdateLog ("Update to {0} applied successfully" -f $parsedStaged.Normalized)
         Remove-UpdateStaging -Staged $stagedFull -InstallDir $installFull
-        if ($Restart) { Start-RiftSenseApps -InstallDir $InstallDir }
+        if ($Restart) { Start-LeagueHelperApps -InstallDir $InstallDir }
         return 0
     } catch {
         Write-UpdateLog ("Update failed: {0}" -f $_.Exception.Message) 'ERROR'
@@ -693,7 +693,7 @@ function Invoke-UpdateApply {
             Write-UpdateLog ("Rollback error: {0}" -f $_.Exception.Message) 'ERROR'
         }
         Remove-Item -LiteralPath $markerPath -Force -ErrorAction SilentlyContinue
-        if ($Restart) { Start-RiftSenseApps -InstallDir $InstallDir }
+        if ($Restart) { Start-LeagueHelperApps -InstallDir $InstallDir }
         return 1
     }
 }
