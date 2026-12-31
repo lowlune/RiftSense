@@ -1,0 +1,160 @@
+{
+  "schema": "riftsense.pack.v2",
+  "authoringSchema": "riftsense.champion-profile.v1",
+  "champion": "Volibear",
+  "aliases": [],
+  "roles": [
+    "top"
+  ],
+  "patch": "NOT_PATCH_VERIFIED",
+  "retrieved": "2026-12-31",
+  "review": {
+    "status": "STRATEGIC_PROFILE_ONLY",
+    "scope": "Champion identity and conditional decision heuristics; no patch-specific numbers verified."
+  },
+  "sources": [
+    "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+  ],
+  "Mechanics": [],
+  "Decision_Rules": [
+    {
+      "rule": "DIVE ONLY WITH A REAL ADVANTAGE: Use dive threat only when allied damage, minion/wave conditions, enemy health and escape timing are confirmed; never infer a free dive from ultimate availability.",
+      "preconditions": [
+        "allied follow-up and target health known",
+        "wave/turret situation confirmed by player",
+        "enemy countergank threat assessed"
+      ],
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic.",
+      "verified": false
+    },
+    {
+      "rule": "CHOOSE FRONTLINE OR SIDE PRESSURE: Decide whether the team needs engage/frontline or whether a side-lane pressure window is more valuable; don't split without objective timing and escape info.",
+      "preconditions": [
+        "team composition and objective timer known",
+        "side-lane threat access assessed"
+      ],
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic.",
+      "verified": false
+    },
+    {
+      "rule": "ULTIMATE IS A COMMITMENT TOOL: Use Stormbringer when the landing and follow-up create durable value; preserve it if the fight is not actually available.",
+      "preconditions": [
+        "ultimate availability known",
+        "target/landing access and allied follow-up supported"
+      ],
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic.",
+      "verified": false
+    }
+  ],
+  "Heuristics": [
+    {
+      "name": "Champion policy 1",
+      "note": "Volibear's threat is strongest when allied follow-up and target access exist; avoid solo overcommitment.",
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+    },
+    {
+      "name": "Champion policy 2",
+      "note": "Top and jungle Volibear require different early-game plans; only the declared role-specific module applies.",
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+    },
+    {
+      "name": "Champion policy 3",
+      "note": "When behind, peel and protect space rather than assuming the champion can force a dive.",
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+    }
+  ],
+  "Statistics": [],
+  "Derived_Maths": [],
+  "Patch_Validation": [
+    {
+      "status": "NOT_VALIDATED",
+      "scope": "All numerical mechanics, cooldowns, damage values, item stats and matchup statistics."
+    }
+  ],
+  "Abstentions": [
+    {
+      "when": "exact combo, damage or cooldown claim",
+      "missing": "current-patch sourced champion data and live ability state",
+      "reason": "do not invent numbers, cooldowns or lethal thresholds"
+    },
+    {
+      "when": "lane/river/side-lane move",
+      "missing": "wave state, ward coverage and hidden enemy positions",
+      "reason": "make the recommendation conditional or abstain"
+    },
+    {
+      "when": "build or matchup recommendation",
+      "missing": "actual items, enemy composition and current game state",
+      "reason": "do not apply a static build or matchup script"
+    }
+  ],
+  "mechanics": [],
+  "decisionRules": [
+    {
+      "rule": "DIVE ONLY WITH A REAL ADVANTAGE: Use dive threat only when allied damage, minion/wave conditions, enemy health and escape timing are confirmed; never infer a free dive from ultimate availability.",
+      "preconditions": [
+        "allied follow-up and target health known",
+        "wave/turret situation confirmed by player",
+        "enemy countergank threat assessed"
+      ],
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic.",
+      "verified": false
+    },
+    {
+      "rule": "CHOOSE FRONTLINE OR SIDE PRESSURE: Decide whether the team needs engage/frontline or whether a side-lane pressure window is more valuable; don't split without objective timing and escape info.",
+      "preconditions": [
+        "team composition and objective timer known",
+        "side-lane threat access assessed"
+      ],
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic.",
+      "verified": false
+    },
+    {
+      "rule": "ULTIMATE IS A COMMITMENT TOOL: Use Stormbringer when the landing and follow-up create durable value; preserve it if the fight is not actually available.",
+      "preconditions": [
+        "ultimate availability known",
+        "target/landing access and allied follow-up supported"
+      ],
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic.",
+      "verified": false
+    }
+  ],
+  "heuristics": [
+    {
+      "name": "Champion policy 1",
+      "note": "Volibear's threat is strongest when allied follow-up and target access exist; avoid solo overcommitment.",
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+    },
+    {
+      "name": "Champion policy 2",
+      "note": "Top and jungle Volibear require different early-game plans; only the declared role-specific module applies.",
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+    },
+    {
+      "name": "Champion policy 3",
+      "note": "When behind, peel and protect space rather than assuming the champion can force a dive.",
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+    }
+  ],
+  "statistics": [],
+  "derived": [],
+  "itemNotes": [],
+  "counters": [],
+  "abstentions": [
+    {
+      "when": "exact combo, damage or cooldown claim",
+      "missing": "current-patch sourced champion data and live ability state",
+      "reason": "do not invent numbers, cooldowns or lethal thresholds"
+    },
+    {
+      "when": "lane/river/side-lane move",
+      "missing": "wave state, ward coverage and hidden enemy positions",
+      "reason": "make the recommendation conditional or abstain"
+    },
+    {
+      "when": "build or matchup recommendation",
+      "missing": "actual items, enemy composition and current game state",
+      "reason": "do not apply a static build or matchup script"
+    }
+  ]
+}
