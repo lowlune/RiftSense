@@ -173,6 +173,50 @@
   body.preset-second-monitor #death .text { font-size: calc(34px * var(--action-scale)); }
   body.preset-second-monitor .obj .val { font-size: calc(48px * var(--timer-scale)); }
 
+  /* Edit mode is enabled from the LeagueHelper tray menu. */
+  body.layout-edit .top,
+  body.layout-edit .actions,
+  body.layout-edit .objs {
+    position: relative;
+    outline: 1px dashed rgba(0, 235, 190, .9);
+    outline-offset: 3px;
+    border-radius: 6px;
+    cursor: move;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+  body.layout-edit .top::after,
+  body.layout-edit .actions::after,
+  body.layout-edit .objs::after {
+    content: "DRAG";
+    position: absolute;
+    top: -15px;
+    right: 0;
+    color: #00ebbe;
+    background: rgba(5, 12, 24, .9);
+    font: 700 9px/1.2 "Segoe UI", sans-serif;
+    letter-spacing: .12em;
+    padding: 2px 4px;
+    border-radius: 3px;
+  }
+  body.layout-edit #wrap { cursor: move; }
+  #resizeHandle { display: none; }
+  body.layout-edit #resizeHandle {
+    display: block;
+    position: fixed;
+    right: 3px;
+    bottom: 3px;
+    width: 18px;
+    height: 18px;
+    z-index: 9999;
+    cursor: nwse-resize;
+    border-right: 3px solid #00ebbe;
+    border-bottom: 3px solid #00ebbe;
+    filter: drop-shadow(0 1px 2px #001);
+    touch-action: none;
+  }
+
   @media (max-width: 640px) {
     .wrap { padding: calc(10px * var(--scale)) calc(12px * var(--scale)); gap: calc(8px * var(--scale)); }
     .clock { font-size: calc(44px * var(--clock-scale)); }
@@ -209,6 +253,7 @@
   </section>
   <div class="sources" id="sources"></div>
 </div>
+<div id="resizeHandle" aria-hidden="true"></div>
 <script>
 /* Overlay model: poll /api/action as the authoritative action when the server
    exposes it; otherwise fall back to the coach DO NOW and fresh death reports.
@@ -832,6 +877,126 @@ function scheduleLoop(fn, ms){
   step();
 }
 
+var layoutEditMode = false;
+var CARD_LAYOUT_KEY = 'leaguehelper.overlay.cards.v1';
+var cardNodes = null;
+var cardPositions = {};
+
+function readCardPositions(){
+  try {
+    var raw = localStorage.getItem(CARD_LAYOUT_KEY);
+    var parsed = raw ? JSON.parse(raw) : {};
+    return isObj(parsed) ? parsed : {};
+  } catch (e) { return {}; }
+}
+function saveCardPositions(){
+  try { localStorage.setItem(CARD_LAYOUT_KEY, JSON.stringify(cardPositions)); } catch (e) {}
+}
+function applyCardPositions(){
+  if (!cardNodes) return;
+  for (var i = 0; i < cardNodes.length; i++) {
+    var node = cardNodes[i];
+    var key = node.id;
+    var pos = isObj(cardPositions[key]) ? cardPositions[key] : { x: 0, y: 0 };
+    var x = clamp(num(pos.x) || 0, -900, 900);
+    var y = clamp(num(pos.y) || 0, -700, 700);
+    node.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0)';
+  }
+}
+function installCardDragging(){
+  var wrap = document.getElementById('wrap');
+  if (wrap) {
+    wrap.addEventListener('pointerdown', function(event){
+      if (!layoutEditMode || event.target !== wrap) return;
+      event.preventDefault();
+      try {
+        if (window.pywebview && window.pywebview.api) window.pywebview.api.begin_overlay_drag();
+      } catch (e) {}
+    });
+  }
+  var resizeHandle = document.getElementById('resizeHandle');
+  if (resizeHandle) {
+    var resize = null;
+    resizeHandle.addEventListener('pointerdown', function(event){
+      if (!layoutEditMode || event.button !== 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      resize = { id: event.pointerId, x: event.clientX, y: event.clientY,
+                 width: document.documentElement.clientWidth,
+                 height: document.documentElement.clientHeight };
+      try { resizeHandle.setPointerCapture(event.pointerId); } catch (e) {}
+    });
+    resizeHandle.addEventListener('pointermove', function(event){
+      if (!resize || resize.id !== event.pointerId) return;
+      var width = clamp(resize.width + event.clientX - resize.x, 320, 1400);
+      var height = clamp(resize.height + event.clientY - resize.y, 180, 1000);
+      try {
+        if (window.pywebview && window.pywebview.api) window.pywebview.api.resize_overlay({width: width, height: height});
+      } catch (e) {}
+    });
+    function finishResize(event) {
+      if (!resize || (event && resize.id !== event.pointerId)) return;
+      resize = null;
+    }
+    resizeHandle.addEventListener('pointerup', finishResize);
+    resizeHandle.addEventListener('pointercancel', finishResize);
+  }
+  cardNodes = [
+    document.querySelector('.top'),
+    document.querySelector('.actions'),
+    document.querySelector('.objs')
+  ].filter(Boolean);
+  cardPositions = readCardPositions();
+  applyCardPositions();
+  for (var i = 0; i < cardNodes.length; i++) {
+    (function(node){
+      var drag = null;
+      node.addEventListener('pointerdown', function(event){
+        if (!layoutEditMode || event.button !== 0) return;
+        event.preventDefault();
+        event.stopPropagation();
+        var current = isObj(cardPositions[node.id]) ? cardPositions[node.id] : {x:0,y:0};
+        drag = {
+          pointerId: event.pointerId,
+          startX: event.clientX,
+          startY: event.clientY,
+          x: num(current.x) || 0,
+          y: num(current.y) || 0
+        };
+        try { node.setPointerCapture(event.pointerId); } catch (e) {}
+      });
+      node.addEventListener('pointermove', function(event){
+        if (!drag || drag.pointerId !== event.pointerId) return;
+        cardPositions[node.id] = {
+          x: clamp(drag.x + event.clientX - drag.startX, -900, 900),
+          y: clamp(drag.y + event.clientY - drag.startY, -700, 700)
+        };
+        applyCardPositions();
+      });
+      function finish(event){
+        if (!drag || (event && drag.pointerId !== event.pointerId)) return;
+        drag = null;
+        saveCardPositions();
+      }
+      node.addEventListener('pointerup', finish);
+      node.addEventListener('pointercancel', finish);
+      node.addEventListener('lostpointercapture', finish);
+    })(cardNodes[i]);
+  }
+}
+function setOverlayEditMode(enabled){
+  layoutEditMode = !!enabled;
+  if (document.body) document.body.classList.toggle('layout-edit', layoutEditMode);
+  if (!cardNodes) installCardDragging();
+  applyCardPositions();
+}
+window.__leagueHelperSetEditMode = setOverlayEditMode;
+window.__leagueHelperResetLayout = function(){
+  cardPositions = {};
+  try { localStorage.removeItem(CARD_LAYOUT_KEY); } catch (e) {}
+  applyCardPositions();
+};
+
 function applyConfig(){
   var body = document.body;
   if (!body) return;
@@ -847,6 +1012,7 @@ function applyConfig(){
 
 function init(){
   applyConfig();
+  installCardDragging();
   tick();
   scheduleLoop(pollGameGuarded, pollParam);
   scheduleLoop(pollCoachGuarded, pollParam);

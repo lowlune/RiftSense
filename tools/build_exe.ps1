@@ -18,6 +18,8 @@ $python = Join-Path $venv 'Scripts\python.exe'
 $pyinstaller = Join-Path $venv 'Scripts\pyinstaller.exe'
 $requirements = Join-Path $repoRoot 'packaging\requirements-desktop.txt'
 $desktopEntry = Join-Path $repoRoot 'tools\desktop_app.py'
+$iconGenerator = Join-Path $repoRoot 'tools\generate_icon.py'
+$iconPath = Join-Path $buildRoot 'LeagueHelper.ico'
 
 if (-not $Version) { $Version = (Get-Content -LiteralPath (Join-Path $repoRoot 'VERSION') -Raw).Trim() }
 if ($Version -notmatch '^\d+\.\d+\.\d+([-.][0-9A-Za-z.-]+)?$') {
@@ -39,10 +41,15 @@ if (-not (Test-Path -LiteralPath $pyinstaller)) { throw 'PyInstaller was not ins
 if (Test-Path -LiteralPath $distRoot) { Remove-Item -LiteralPath $distRoot -Recurse -Force }
 if (Test-Path -LiteralPath $buildRoot) { Remove-Item -LiteralPath $buildRoot -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $distRoot, $buildRoot | Out-Null
+& $python $iconGenerator --output $iconPath
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $iconPath)) {
+    throw 'Could not generate the LeagueHelper application icon.'
+}
 
 $arguments = @(
     '--noconfirm', '--clean', '--onedir', '--noconsole',
     '--name', 'LeagueHelper',
+    '--icon', $iconPath,
     '--distpath', $distRoot,
     '--workpath', (Join-Path $buildRoot 'main'),
     '--specpath', (Join-Path $buildRoot 'spec'),
@@ -64,6 +71,7 @@ $arguments = @(
     '--collect-all', 'PIL'
 )
 $addData = @(
+    ($iconPath + ';assets/LeagueHelper.ico'),
     ((Join-Path $repoRoot 'ui') + ';ui'),
     ((Join-Path $repoRoot 'knowledge') + ';knowledge'),
     ((Join-Path $repoRoot 'agent') + ';agent'),

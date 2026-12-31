@@ -127,6 +127,34 @@ def wait_for_health(port: int, timeout: float = SERVER_START_TIMEOUT,
     return False
 
 
+def load_overlay_geometry(data_dir: Path, screen_width: int = 1920):
+    """Load saved overlay bounds, defaulting to the top-right of the primary display."""
+    default = {"x": max(0, int(screen_width) - OVERLAY_WIDTH - 24), "y": 32,
+               "width": OVERLAY_WIDTH, "height": OVERLAY_HEIGHT}
+    try:
+        value = json.loads((Path(data_dir) / "overlay_layout.json").read_text(encoding="utf-8"))
+        if not isinstance(value, dict):
+            return default
+        return {"x": int(value.get("x", default["x"])),
+                "y": int(value.get("y", default["y"])),
+                "width": max(320, min(1400, int(value.get("width", default["width"])))),
+                "height": max(180, min(1000, int(value.get("height", default["height"]))))}
+    except (OSError, ValueError, TypeError):
+        return default
+
+
+def save_overlay_geometry(data_dir: Path, bounds: dict):
+    """Atomically persist overlay bounds without touching other user settings."""
+    path = Path(data_dir) / "overlay_layout.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    safe = {"x": int(bounds["x"]), "y": int(bounds["y"]),
+            "width": max(320, min(1400, int(bounds["width"]))),
+            "height": max(180, min(1000, int(bounds["height"])))}
+    temporary = path.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps(safe, indent=2), encoding="utf-8")
+    temporary.replace(path)
+
+
 def configure_logging(data_dir: Path) -> logging.Logger:
     logs_dir = data_dir / "logs"
     logs_dir.mkdir(parents=True, exist_ok=True)
@@ -502,43 +530,91 @@ def find_overlay_hwnd(title=OVERLAY_TITLE, pid=None):
     return found[0] if found else None
 
 
-def apply_clickthrough_styles(hwnd):
-    """Apply layered, transparent, tool-window styles to the WebView HWND."""
+def set_overlay_interactive_styles(hwnd, interactive=False):
+    """Switch the overlay between editable input and League click-through mode."""
     if os.name != "nt" or not hwnd:
         return False
     user32 = ctypes.WinDLL("user32", use_last_error=True)
     pointer_bits = ctypes.sizeof(ctypes.c_void_p) * 8
     get_name = "GetWindowLongPtrW" if pointer_bits == 64 else "GetWindowLongW"
     set_name = "SetWindowLongPtrW" if pointer_bits == 64 else "SetWindowLongW"
-    get_long = getattr(user32, get_name)
-    set_long = getattr(user32, set_name)
+    get_long, set_long = getattr(user32, get_name), getattr(user32, set_name)
     get_long.argtypes = [ctypes.c_void_p, ctypes.c_int]
     get_long.restype = ctypes.c_ssize_t
     set_long.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_ssize_t]
     set_long.restype = ctypes.c_ssize_t
-    user32.SetWindowPos.argtypes = [
-        ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int,
-        ctypes.c_int, ctypes.c_int, ctypes.c_uint32
-    ]
+    user32.SetWindowPos.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int,
+                                    ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint32]
     user32.SetWindowPos.restype = ctypes.c_int
-    gwl_exstyle = -20
-    flags = 0x00080000 | 0x00000020 | 0x00000080 | 0x08000000
+    exstyle = -20
     ctypes.set_last_error(0)
-    current = int(get_long(hwnd, gwl_exstyle))
+    current = int(get_long(hwnd, exstyle))
     last_error = ctypes.get_last_error()
     if current == 0 and last_error:
         raise ctypes.WinError(last_error)
+    transparent, no_activate = 0x00000020, 0x08000000
+    current |= 0x00080000 | 0x00000080  # layered + tool window
+    if interactive:
+        current &= ~(transparent | no_activate)
+    else:
+        current |= transparent | no_activate
     ctypes.set_last_error(0)
-    previous = int(set_long(hwnd, gwl_exstyle, current | flags))
+    previous = int(set_long(hwnd, exstyle, current))
     last_error = ctypes.get_last_error()
     if previous == 0 and last_error:
         raise ctypes.WinError(last_error)
-    if not user32.SetWindowPos(
-        ctypes.c_void_p(hwnd), ctypes.c_void_p(-1), 0, 0, 0, 0,
-        0x0001 | 0x0002 | 0x0010 | 0x0020
-    ):
+    if not user32.SetWindowPos(ctypes.c_void_p(hwnd), ctypes.c_void_p(-1), 0, 0, 0, 0,
+                               0x0001 | 0x0002 | 0x0010 | 0x0020):
         raise ctypes.WinError(ctypes.get_last_error())
     return True
+
+
+def apply_clickthrough_styles(hwnd):
+    """Compatibility wrapper for normal, non-interactive overlay mode."""
+    return set_overlay_interactive_styles(hwnd, interactive=False)
+
+
+class OverlayBridge:
+    """pywebview bridge for native whole-window dragging while editing."""
+    def __init__(self, application):
+        self.application = application
+
+    def begin_overlay_drag(self):
+        if not self.application._overlay_edit_mode or os.name != "nt":
+            return False
+        hwnd = find_overlay_hwnd()
+        if not hwnd:
+            return False
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        user32.ReleaseCapture.restype = ctypes.c_int
+        user32.SendMessageW.argtypes = [
+            ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_ssize_t
+        ]
+        user32.SendMessageW.restype = ctypes.c_ssize_t
+        user32.ReleaseCapture()
+        user32.SendMessageW(ctypes.c_void_p(hwnd), 0x00A1, 2, 0)
+        return True
+
+    def resize_overlay(self, bounds):
+        """Resize the native overlay window while layout edit mode is active."""
+        if not self.application._overlay_edit_mode or os.name != "nt":
+            return False
+        if not isinstance(bounds, dict):
+            return False
+        hwnd = find_overlay_hwnd()
+        if not hwnd:
+            return False
+        width = max(320, min(1400, int(bounds.get("width", OVERLAY_WIDTH))))
+        height = max(180, min(1000, int(bounds.get("height", OVERLAY_HEIGHT))))
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        user32.SetWindowPos.argtypes = [
+            ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int,
+            ctypes.c_int, ctypes.c_int, ctypes.c_uint32
+        ]
+        user32.SetWindowPos.restype = ctypes.c_int
+        # SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE
+        return bool(user32.SetWindowPos(ctypes.c_void_p(hwnd), None, 0, 0,
+                                        width, height, 0x0002 | 0x0004 | 0x0010))
 
 
 class DesktopApplication:
@@ -554,6 +630,8 @@ class DesktopApplication:
         self._quit_event = threading.Event()
         self._tray_thread = None
         self._window_lock = threading.RLock()
+        self._overlay_edit_mode = False
+        self._geometry_save_timer = None
 
     def _toggle_overlay(self, *_):
         with self._window_lock:
@@ -582,8 +660,15 @@ class DesktopApplication:
             self.supervisor.logger.warning("Overlay HWND not found; click-through styles were not applied")
             return
         try:
-            if apply_clickthrough_styles(hwnd):
-                self.supervisor.logger.info("Overlay click-through styles applied to HWND %s", hwnd)
+            if set_overlay_interactive_styles(hwnd, interactive=self._overlay_edit_mode):
+                mode = "edit mode" if self._overlay_edit_mode else "click-through"
+                self.supervisor.logger.info("Overlay %s styles applied to HWND %s", mode, hwnd)
+            if self.window is not None:
+                try:
+                    self.window.evaluate_js("window.__leagueHelperSetEditMode(%s)" %
+                                            ("true" if self._overlay_edit_mode else "false"))
+                except Exception:
+                    pass
         except Exception:
             self.supervisor.logger.exception("Failed to apply overlay click-through styles")
 
@@ -609,6 +694,7 @@ class DesktopApplication:
         except Exception:
             pass
         try:
+            self._save_overlay_geometry()
             if self.window is not None:
                 self.window.destroy()
         except Exception:
@@ -621,12 +707,77 @@ class DesktopApplication:
             pystray.MenuItem("Open Dashboard", lambda icon, item: self.supervisor.open_dashboard()),
             pystray.MenuItem("Check for Updates", self._check_for_updates),
             pystray.MenuItem("Toggle Borderless Overlay", self._toggle_overlay),
+            pystray.MenuItem("Edit Overlay Layout", self._toggle_overlay_edit_mode),
+            pystray.MenuItem("Reset Overlay Layout", self._reset_overlay_layout),
             pystray.MenuItem("Restart AutoCoach", lambda icon, item: self._restart_from_tray()),
             pystray.MenuItem("Open Logs Folder", lambda icon, item: self.supervisor.open_logs()),
             pystray.MenuItem("Quit", self._on_quit)
         )
         return pystray.Icon(APP_NAME, create_tray_image(self.supervisor.resources),
                             "LeagueHelper", menu)
+
+    def _toggle_overlay_edit_mode(self, *_):
+        """Temporarily enable pointer input, per-card dragging and window resizing."""
+        self._overlay_edit_mode = not self._overlay_edit_mode
+        if self.window is None:
+            self._overlay_edit_mode = False
+            self.supervisor.logger.warning("Cannot edit overlay: WebView2 window is unavailable")
+            return
+        if not self._overlay_visible:
+            try:
+                self.window.show()
+                self._overlay_visible = True
+            except Exception:
+                self.supervisor.logger.exception("Could not show overlay for layout editing")
+                self._overlay_edit_mode = False
+                return
+        threading.Timer(0.45, self._apply_overlay_clickthrough).start()
+        self.supervisor.logger.info("Overlay layout edit mode %s",
+                                    "enabled" if self._overlay_edit_mode else "disabled")
+
+    def _schedule_save_overlay_geometry(self, *_):
+        if self._geometry_save_timer is not None:
+            self._geometry_save_timer.cancel()
+        self._geometry_save_timer = threading.Timer(0.35, self._save_overlay_geometry)
+        self._geometry_save_timer.daemon = True
+        self._geometry_save_timer.start()
+
+    def _reset_overlay_layout(self, *_):
+        """Restore the overlay's default top-right window and card positions."""
+        if self.window is None:
+            return
+        try:
+            screen_width = ctypes.windll.user32.GetSystemMetrics(0)
+            x = max(0, screen_width - OVERLAY_WIDTH - 24)
+            self.window.move(x, 32)
+            self.window.resize(OVERLAY_WIDTH, OVERLAY_HEIGHT)
+            self.window.evaluate_js("window.__leagueHelperResetLayout()")
+            self._schedule_save_overlay_geometry()
+            self.supervisor.logger.info("Overlay layout reset to defaults")
+        except Exception:
+            self.supervisor.logger.exception("Could not reset overlay layout")
+
+    def _save_overlay_geometry(self, *_):
+        if os.name != "nt":
+            return
+        hwnd = find_overlay_hwnd()
+        if not hwnd:
+            return
+        class RECT(ctypes.Structure):
+            _fields_ = [("left", ctypes.c_long), ("top", ctypes.c_long),
+                        ("right", ctypes.c_long), ("bottom", ctypes.c_long)]
+        rect = RECT()
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        user32.GetWindowRect.argtypes = [ctypes.c_void_p, ctypes.POINTER(RECT)]
+        user32.GetWindowRect.restype = ctypes.c_int
+        if not user32.GetWindowRect(ctypes.c_void_p(hwnd), ctypes.byref(rect)):
+            return
+        try:
+            save_overlay_geometry(self.supervisor.data_dir, {
+                "x": rect.left, "y": rect.top,
+                "width": rect.right - rect.left, "height": rect.bottom - rect.top})
+        except (OSError, ValueError, TypeError):
+            self.supervisor.logger.exception("Could not save overlay window geometry")
 
     def _check_for_updates(self, *_):
         """Check GitHub Releases and offer a verified in-place installer upgrade."""
@@ -724,21 +875,27 @@ class DesktopApplication:
                     screen_width = ctypes.windll.user32.GetSystemMetrics(0)
                 except Exception:
                     pass
-                x = max(0, screen_width - OVERLAY_WIDTH - 24)
+                bounds = load_overlay_geometry(self.supervisor.data_dir, screen_width)
                 overlay_url = dashboard_url(self.supervisor.port) + "/overlay?bg=transparent&preset=corner"
                 self.window = webview.create_window(
-                    OVERLAY_TITLE, overlay_url, width=OVERLAY_WIDTH, height=OVERLAY_HEIGHT,
-                    x=x, y=32, frameless=True, transparent=True, on_top=True,
-                    easy_drag=False, hidden=True, resizable=False, confirm_close=False
+                    OVERLAY_TITLE, overlay_url, width=bounds["width"], height=bounds["height"],
+                    x=bounds["x"], y=bounds["y"], frameless=True, transparent=True, on_top=True,
+                    easy_drag=False, hidden=True, resizable=True, confirm_close=False,
+                    js_api=OverlayBridge(self)
                 )
                 try:
                     self.window.events.shown += self._apply_overlay_clickthrough
                     self.window.events.loaded += self._apply_overlay_clickthrough
                     self.window.events.closing += self._on_overlay_closing
+                    self.window.events.moved += self._schedule_save_overlay_geometry
+                    self.window.events.resized += self._schedule_save_overlay_geometry
                 except Exception:
                     self.supervisor.logger.debug("Some WebView2 window events are unavailable")
                 self.supervisor.logger.info("WebView2 overlay initialized (initially hidden)")
-                webview.start(gui="edgechromium", debug=self.console)
+                webview.start(
+                    gui="edgechromium", debug=self.console, private_mode=False,
+                    storage_path=str(self.supervisor.data_dir / "webview")
+                )
             except ImportError:
                 self.supervisor.logger.exception(
                     "pywebview is not installed; desktop tray/dashboard remain available, overlay is disabled"
