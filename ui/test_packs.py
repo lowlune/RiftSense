@@ -287,6 +287,43 @@ class PackPromptTests(unittest.TestCase):
             self.assertGreaterEqual(summary['entries'], 1)
 
 
+class CanonicalProfileTests(unittest.TestCase):
+    def test_neeko_canonical_profile_loads_and_selects(self):
+        loaded = packs.load_packs()
+        self.assertIn('neeko', loaded)
+        pack = loaded['neeko']
+        self.assertEqual(pack['authoringSchema'], 'riftsense.champion-profile.v1')
+        for category in ('Mechanics', 'Decision_Rules', 'Heuristics', 'Statistics',
+                         'Derived_Maths', 'Patch_Validation', 'Abstentions'):
+            self.assertIn(category, pack)
+        self.assertEqual(pack['_violations'], [])
+        self.assertEqual(len(pack['mechanics']), len(pack['Mechanics']))
+        self.assertEqual(len(pack['decisionRules']), len(pack['Decision_Rules']))
+        self.assertEqual(len(pack['Patch_Validation']), 1)
+        self.assertEqual(pack['Patch_Validation'][0]['status'], 'NOT_VALIDATED')
+        self.assertIsNotNone(packs.select_pack('Neeko', 'mid', require_role=True))
+
+    def test_canonical_profile_requires_all_seven_categories(self):
+        pack = fixture_pack(authoringSchema='riftsense.champion-profile.v1',
+                            Mechanics=[], Decision_Rules=[], Heuristics=[],
+                            Statistics=[], Derived_Maths=[], Abstentions=[])
+        violations = packs.validate_pack(pack)
+        self.assertIn('Patch_Validation', {row['field'] for row in violations})
+
+    def test_canonical_categories_adapt_to_legacy_runtime(self):
+        pack = fixture_pack(
+            authoringSchema='riftsense.champion-profile.v1',
+            Mechanics=[{'name': 'Passive', 'value': 'test', 'source': 'test'}],
+            Decision_Rules=[{'rule': 'test', 'preconditions': ['input'], 'source': 'test'}],
+            Heuristics=[{'name': 'test', 'note': 'test', 'source': 'test'}],
+            Statistics=[], Derived_Maths=[], Abstentions=[],
+            Patch_Validation=[{'status': 'NOT_VALIDATED', 'scope': 'test'}])
+        packs.validate_pack(pack)
+        self.assertEqual(pack['mechanics'][0]['name'], 'Passive')
+        self.assertEqual(pack['decisionRules'][0]['rule'], 'test')
+        self.assertFalse(pack['mechanics'][0]['verified'])
+
+
 class ValidationTests(unittest.TestCase):
     def test_real_packs_are_clean(self):
         for pack in packs.load_packs().values():
