@@ -1160,9 +1160,6 @@ function Start-Session {
     $script:forceTick = $false
     $script:budgetExhausted = $false
     $script:lastGoodPollAtSec = Get-ElapsedSeconds
-    $script:alertHistory = New-Object 'System.Collections.Generic.List[object]'
-    $script:lastAlertLevel = 0
-    $script:seenEnemyItemKeys = @{}
     $myTeamForAlerts = ''
     foreach ($player in $Data.allPlayers) {
         if (Test-SamePlayer $player $Data.activePlayer) {
@@ -1170,6 +1167,12 @@ function Start-Session {
             if ($null -ne $player.level) { try { $script:lastAlertLevel = [int]$player.level } catch { } }
             break
         }
+    }
+    if (($script:lastAlertLevel -le 0) -and $Data.activePlayer -and ($null -ne $Data.activePlayer.level)) {
+        try { $script:lastAlertLevel = [int]$Data.activePlayer.level } catch { }
+    }
+    if (-not $myTeamForAlerts -and $Data.activePlayer -and $Data.activePlayer.team) {
+        $myTeamForAlerts = "$($Data.activePlayer.team)"
     }
     if ($myTeamForAlerts) {
         foreach ($player in $Data.allPlayers) {
