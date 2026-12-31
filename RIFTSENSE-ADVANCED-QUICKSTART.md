@@ -21,20 +21,20 @@ read game memory, inspect the minimap or automate gameplay.
 ## What is included
 
 - Existing RiftSense dashboard, local Live Client API reader and AutoCoach loop.
-- Neeko Mid knowledge pack injected through the existing `knowledge/packs/` pipeline.
+- Champion profiles for Graves, Taliyah, Kindred, Ezreal, Sylas, Zyra, Shyvana, Kayn, Ahri, Dr. Mundo, Renekton and Volibear, selected automatically by champion and declared role. Profiles are strategy-only until patch-specific mechanics are verified.\n- Neeko Mid knowledge pack injected through the existing `knowledge/packs/` pipeline.
 - Role-wide Mid lane intelligence for every mid laner: conditional wave/tempo decisions, roam checks, jungle-mid coordination, reset timing, midgame assignments and late-game role clarity. Wave states remain conditional because the Live Client API does not expose minion positions.\n- Role-wide jungle intelligence for every jungler: T-75 Dragon/Grubs/Herald/Baron setup alerts, matchup-based clear archetype priors, enemy-jungle CS/level deltas, and event-driven kill/inventory/gold-spike coaching.
-- Shared macro intelligence for EVERY role: midgame map conversion, late-game objective setup, side-lane assignments, teamfight job clarity, safe resets and role-independent win-condition decisions. This is especially important for filled Mid games and for late game when the player's job is less obvious.
+- Shared decision engine: compares win-condition fit, tempo, conversion, risk and opportunity cost before selecting one action.\n- Shared macro intelligence for EVERY role: midgame map conversion, late-game objective setup, side-lane assignments, teamfight job clarity, safe resets and role-independent win-condition decisions. This is especially important for filled Mid games and for late game when the player's job is less obvious.
 - Concise Diamond+ tactical output and evidence labels.
 - Explicit abstentions for hidden positions, lane wave state, wards and unobserved cooldowns.
-- Prompt ordering with static instructions and champion pack before changing live state.
+- Prompt ordering with decision policy, role intelligence and champion pack before changing live state.\n- Configurable OpenCode model via `coach_model.txt` or the `RIFTSENSE_MODEL` environment variable.
 
 ## Preview limitations
 
-- The Neeko pack is an initial strategic prototype, not a patch-certified mechanics database.
+- The Neeko pack is an initial strategic prototype. The new champion profiles are role-aware strategic policies, not patch-certified mechanics databases.
 - The current Live Client API does not expose lane minion wave state, ward coverage or
   hidden enemy positions. The coach must abstain or label predictions.
 - Recall start/completion cannot be detected through Riot's Live Client Data API; a later purchase may be observed, but its recall timing is not known.
 - Enemy route and camp predictions remain uncertain because CS is not a camp counter and the API does not expose enemy positions, wards or camp states.
-- Provider switching and a new signed Windows release are not included in this preview.
+- Provider switching is configurable through the OpenCode model ID; the selected provider must already be authenticated in OpenCode. A signed installer is not included in this preview.
 - This is a source ZIP, not a compiled/signed installer. No claim is made that it has
   passed Windows runtime testing yet.
