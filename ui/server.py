@@ -40,6 +40,7 @@ ROOT = os.path.dirname(BASE)
 CHAMP_FILE = os.path.join(ROOT, 'champion.json')
 ITEM_FILE = os.path.join(ROOT, 'items.json')
 BUILD_FILE = os.path.join(ROOT, 'build_intent.txt')
+COACH_MODES_FILE = os.path.join(ROOT, 'coach_modes.json')
 COACH_FILE = os.path.join(ROOT, 'coach_latest.txt')
 COACH_META_FILE = os.path.join(ROOT, 'coach_latest.json')
 DEATH_FILE = os.path.join(ROOT, 'death_latest.txt')
@@ -414,6 +415,39 @@ def list_packs():
     except Exception:
         rows = []
     return {'ok': bool(rows), 'count': len(rows), 'packs': rows}
+
+
+def read_coach_modes():
+    defaults = {'triage': False, 'experimental': False, 'pressure': False, 'scoutNotes': ''}
+    try:
+        with open(COACH_MODES_FILE, 'r', encoding='utf-8-sig') as handle:
+            value = json.load(handle)
+        if isinstance(value, dict):
+            for key in ('triage', 'experimental', 'pressure'):
+                if isinstance(value.get(key), bool):
+                    defaults[key] = value[key]
+            if isinstance(value.get('scoutNotes'), str):
+                defaults['scoutNotes'] = value['scoutNotes'][:4000]
+    except (OSError, ValueError):
+        pass
+    return {'ok': True, 'modes': defaults}
+
+
+def write_coach_modes(payload):
+    if not isinstance(payload, dict):
+        raise ValueError('settings must be an object')
+    current = read_coach_modes()['modes']
+    for key in ('triage', 'experimental', 'pressure'):
+        if key in payload:
+            if not isinstance(payload[key], bool):
+                raise ValueError('%s must be boolean' % key)
+            current[key] = payload[key]
+    if 'scoutNotes' in payload:
+        if not isinstance(payload['scoutNotes'], str) or len(payload['scoutNotes']) > 4000:
+            raise ValueError('scoutNotes must be text up to 4000 characters')
+        current['scoutNotes'] = payload['scoutNotes']
+    _atomic_write_bytes(COACH_MODES_FILE, json.dumps(current, ensure_ascii=False, indent=2).encode('utf-8'))
+    return {'ok': True, 'modes': current}
 
 
 def load_pack(champ, role=None):
@@ -1976,6 +2010,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     self._send(f.read(), 'text/html; charset=utf-8')
             except Exception as ex:
                 self.send_error(500, str(ex))
+        elif path in ('/tactics', '/tactics.html'):
+            try:
+                with open(os.path.join(BASE, 'tactics.html'), 'rb') as f:
+                    self._send(f.read(), 'text/html; charset=utf-8')
+            except Exception as ex:
+                self.send_error(500, str(ex))
         elif path in ('/overlay', '/overlay.html'):
             try:
                 with open(os.path.join(BASE, 'overlay.html'), 'rb') as f:
@@ -2037,6 +2077,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self._send(plan, code=500 if plan.get('status') == 'read_error' else 200)
         elif path == '/api/packs':
             self._send(list_packs())
+        elif path == '/api/coach-modes':
+            self._send(read_coach_modes())
         elif path == '/api/pack':
             query = urllib.parse.parse_qs(self.path.split('?', 1)[1]) if '?' in self.path else {}
             champ = (query.get('champ') or [''])[0]
@@ -2144,7 +2186,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split('?', 1)[0].rstrip('/')
-        if path not in ('/api/plan/edit', '/api/events', '/api/update/check',
+        if path not in ('/api/plan/edit', '/api/events', '/api/coach-modes', '/api/update/check',
                         '/api/update/download', '/api/update/apply'):
             self._send({'ok': False, 'error': 'not_found'}, code=404)
             return
@@ -2155,6 +2197,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
         if path.startswith('/api/update/'):
             self._post_update(path)
+            return
+        if path == '/api/coach-modes':
+            try:
+                payload = self._read_json_body(8192)
+                self._send(write_coach_modes(payload))
+            except Exception as ex:
+                self._send({'ok': False, 'error': 'invalid_settings', 'message': str(ex)}, code=400)
             return
         if path == '/api/plan/edit':
             try:
