@@ -26,7 +26,9 @@ read game memory, inspect the minimap or automate gameplay.
 - Neeko Mid knowledge pack injected through the existing `knowledge/packs/` pipeline.
 - Role-wide Mid lane intelligence for every mid laner: conditional wave/tempo decisions, roam checks, jungle-mid coordination, reset timing, midgame assignments and late-game role clarity. Wave states remain conditional because the Live Client API does not expose minion positions.
 - Role-wide jungle intelligence for every jungler: T-75 Dragon/Grubs/Herald/Baron setup alerts, matchup-based clear archetype priors, enemy-jungle CS/level deltas, and event-driven kill/inventory/gold-spike coaching.
-- Shared decision engine: compares win-condition fit, tempo, conversion, risk and opportunity cost before selecting one action.
+- High-leverage solo-queue decision policy: identifies win paths, snowball conversions, asymmetric trades and meaningful risk/reward; adds one alternative only when genuinely useful.
+- Static Tactical Playbook: contextual jungle matchup archetypes, target selection, pressure patterns, teamfight heuristics and solo-queue tempo conversion. It is a strategic prior, not copied proprietary matchup data or patch-certified mechanics.
+- Optional modes in `coach_modes.txt`: `TRIAGE=1` adds a one-line WIN PATH / LEVER / FLIP CHECK; `EXPERIMENTAL=1` permits one clearly labelled speculative option; `PRESSURE=1` prioritises evidence-backed repeat pressure. All default OFF.
 - Shared macro intelligence for EVERY role: midgame map conversion, late-game objective setup, side-lane assignments, teamfight job clarity, safe resets and role-independent win-condition decisions. This is especially important for filled Mid games and for late game when the player's job is less obvious.
 - Concise Diamond+ tactical output and evidence labels.
 - Explicit abstentions for hidden positions, lane wave state, wards and unobserved cooldowns.
@@ -41,5 +43,4 @@ read game memory, inspect the minimap or automate gameplay.
 - Recall start/completion cannot be detected through Riot's Live Client Data API; a later purchase may be observed, but its recall timing is not known.
 - Enemy route and camp predictions remain uncertain because CS is not a camp counter and the API does not expose enemy positions, wards or camp states.
 - Provider switching is configurable through the OpenCode model ID; the selected provider must already be authenticated in OpenCode. A signed installer is not included in this preview.
-- This is a source ZIP, not a compiled/signed installer. No claim is made that it has
-  passed Windows runtime testing yet.
+- This is a source ZIP, not a compiled/signed installer. Automated CI checks source syntax/tests, but the first live Windows gameplay smoke test still needs to happen on your PC.

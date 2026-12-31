@@ -1,0 +1,4 @@
+# Optional coaching modes (edit values to 1 to enable; restart AutoCoach)
+TRIAGE=0
+EXPERIMENTAL=0
+PRESSURE=0
