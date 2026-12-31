@@ -1,0 +1,177 @@
+{
+  "schema": "riftsense.pack.v2",
+  "authoringSchema": "riftsense.champion-profile.v1",
+  "champion": "Ezreal",
+  "aliases": [],
+  "roles": [
+    "middle",
+    "jungle"
+  ],
+  "patch": "NOT_PATCH_VERIFIED",
+  "retrieved": "2026-12-31",
+  "review": {
+    "status": "STRATEGIC_PROFILE_ONLY",
+    "scope": "Champion identity and conditional decision heuristics; no patch-specific numbers verified."
+  },
+  "sources": [
+    "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+  ],
+  "Mechanics": [],
+  "Decision_Rules": [
+    {
+      "rule": "PRESERVE ARCANE SHIFT FOR THREAT: Use E aggressively only when the immediate return is worth losing the main reposition/escape tool.",
+      "preconditions": [
+        "known enemy engage threat and ally follow-up",
+        "E availability supplied or player-confirmed"
+      ],
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic.",
+      "verified": false
+    },
+    {
+      "rule": "POKE INTO CONVERSION: Use safe range to soften a contest, then convert into wave/objective/tower access; do not confuse poke damage with a won fight.",
+      "preconditions": [
+        "target access and team follow-up are supported",
+        "objective or structure can be converted"
+      ],
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic.",
+      "verified": false
+    },
+    {
+      "rule": "MID ROLE: KEEP LANE ACCESS: Before joining a river play, check whether the wave is safely handled and whether enemy mid can follow.",
+      "preconditions": [
+        "wave state confirmed by player",
+        "rotation window exceeds likely wave cost"
+      ],
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic.",
+      "verified": false
+    },
+    {
+      "rule": "JUNGLE ROLE: PROVE THE TEMPO: As an off-meta jungle pick, avoid defaulting to conventional gank/clear assumptions; choose low-risk plays from observed lane setup and actual camp tempo.",
+      "preconditions": [
+        "player role reports JUNGLE",
+        "clear health/tempo and lane setup are known"
+      ],
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic.",
+      "verified": false
+    }
+  ],
+  "Heuristics": [
+    {
+      "name": "Champion policy 1",
+      "note": "Long-range poke and safe damage access are strengths; sustained close-range fights are matchup-dependent.",
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+    },
+    {
+      "name": "Champion policy 2",
+      "note": "Jungle Ezreal is off-meta: use conservative risk assumptions and do not claim standard clear benchmarks.",
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+    },
+    {
+      "name": "Champion policy 3",
+      "note": "Build recommendations must use current inventory, enemy durability and available item data; no fixed build is asserted.",
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+    }
+  ],
+  "Statistics": [],
+  "Derived_Maths": [],
+  "Patch_Validation": [
+    {
+      "status": "NOT_VALIDATED",
+      "scope": "All numerical mechanics, cooldowns, damage values, item stats and matchup statistics."
+    }
+  ],
+  "Abstentions": [
+    {
+      "when": "exact combo, damage or cooldown claim",
+      "missing": "current-patch sourced champion data and live ability state",
+      "reason": "do not invent numbers, cooldowns or lethal thresholds"
+    },
+    {
+      "when": "lane/river/side-lane move",
+      "missing": "wave state, ward coverage and hidden enemy positions",
+      "reason": "make the recommendation conditional or abstain"
+    },
+    {
+      "when": "build or matchup recommendation",
+      "missing": "actual items, enemy composition and current game state",
+      "reason": "do not apply a static build or matchup script"
+    }
+  ],
+  "mechanics": [],
+  "decisionRules": [
+    {
+      "rule": "PRESERVE ARCANE SHIFT FOR THREAT: Use E aggressively only when the immediate return is worth losing the main reposition/escape tool.",
+      "preconditions": [
+        "known enemy engage threat and ally follow-up",
+        "E availability supplied or player-confirmed"
+      ],
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic.",
+      "verified": false
+    },
+    {
+      "rule": "POKE INTO CONVERSION: Use safe range to soften a contest, then convert into wave/objective/tower access; do not confuse poke damage with a won fight.",
+      "preconditions": [
+        "target access and team follow-up are supported",
+        "objective or structure can be converted"
+      ],
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic.",
+      "verified": false
+    },
+    {
+      "rule": "MID ROLE: KEEP LANE ACCESS: Before joining a river play, check whether the wave is safely handled and whether enemy mid can follow.",
+      "preconditions": [
+        "wave state confirmed by player",
+        "rotation window exceeds likely wave cost"
+      ],
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic.",
+      "verified": false
+    },
+    {
+      "rule": "JUNGLE ROLE: PROVE THE TEMPO: As an off-meta jungle pick, avoid defaulting to conventional gank/clear assumptions; choose low-risk plays from observed lane setup and actual camp tempo.",
+      "preconditions": [
+        "player role reports JUNGLE",
+        "clear health/tempo and lane setup are known"
+      ],
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic.",
+      "verified": false
+    }
+  ],
+  "heuristics": [
+    {
+      "name": "Champion policy 1",
+      "note": "Long-range poke and safe damage access are strengths; sustained close-range fights are matchup-dependent.",
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+    },
+    {
+      "name": "Champion policy 2",
+      "note": "Jungle Ezreal is off-meta: use conservative risk assumptions and do not claim standard clear benchmarks.",
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+    },
+    {
+      "name": "Champion policy 3",
+      "note": "Build recommendations must use current inventory, enemy durability and available item data; no fixed build is asserted.",
+      "source": "RiftSense champion strategy heuristic; unverified, not a patch-certified mechanic."
+    }
+  ],
+  "statistics": [],
+  "derived": [],
+  "itemNotes": [],
+  "counters": [],
+  "abstentions": [
+    {
+      "when": "exact combo, damage or cooldown claim",
+      "missing": "current-patch sourced champion data and live ability state",
+      "reason": "do not invent numbers, cooldowns or lethal thresholds"
+    },
+    {
+      "when": "lane/river/side-lane move",
+      "missing": "wave state, ward coverage and hidden enemy positions",
+      "reason": "make the recommendation conditional or abstain"
+    },
+    {
+      "when": "build or matchup recommendation",
+      "missing": "actual items, enemy composition and current game state",
+      "reason": "do not apply a static build or matchup script"
+    }
+  ]
+}
