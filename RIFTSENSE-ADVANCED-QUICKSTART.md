@@ -24,11 +24,14 @@ read game memory, inspect the minimap or automate gameplay.
 - Existing RiftSense dashboard, local Live Client API reader and AutoCoach loop.
 - Champion profiles for Graves, Taliyah, Kindred, Ezreal, Sylas, Zyra, Shyvana, Kayn, Ahri, Dr. Mundo, Renekton and Volibear, selected automatically by champion and declared role. Profiles are strategy-only until patch-specific mechanics are verified.
 - Neeko Mid knowledge pack injected through the existing `knowledge/packs/` pipeline.
-- Role-wide Mid lane intelligence for every mid laner: conditional wave/tempo decisions, roam checks, jungle-mid coordination, reset timing, midgame assignments and late-game role clarity. Wave states remain conditional because the Live Client API does not expose minion positions.\n- Role-wide jungle intelligence for every jungler: T-75 Dragon/Grubs/Herald/Baron setup alerts, matchup-based clear archetype priors, enemy-jungle CS/level deltas, and event-driven kill/inventory/gold-spike coaching.
-- Shared decision engine: compares win-condition fit, tempo, conversion, risk and opportunity cost before selecting one action.\n- Shared macro intelligence for EVERY role: midgame map conversion, late-game objective setup, side-lane assignments, teamfight job clarity, safe resets and role-independent win-condition decisions. This is especially important for filled Mid games and for late game when the player's job is less obvious.
+- Role-wide Mid lane intelligence for every mid laner: conditional wave/tempo decisions, roam checks, jungle-mid coordination, reset timing, midgame assignments and late-game role clarity. Wave states remain conditional because the Live Client API does not expose minion positions.
+- Role-wide jungle intelligence for every jungler: T-75 Dragon/Grubs/Herald/Baron setup alerts, matchup-based clear archetype priors, enemy-jungle CS/level deltas, and event-driven kill/inventory/gold-spike coaching.
+- Shared decision engine: compares win-condition fit, tempo, conversion, risk and opportunity cost before selecting one action.
+- Shared macro intelligence for EVERY role: midgame map conversion, late-game objective setup, side-lane assignments, teamfight job clarity, safe resets and role-independent win-condition decisions. This is especially important for filled Mid games and for late game when the player's job is less obvious.
 - Concise Diamond+ tactical output and evidence labels.
 - Explicit abstentions for hidden positions, lane wave state, wards and unobserved cooldowns.
-- Prompt ordering with decision policy, role intelligence and champion pack before changing live state.\n- Configurable OpenCode model via `coach_model.txt` or the `RIFTSENSE_MODEL` environment variable.
+- Prompt ordering with decision policy, role intelligence and champion pack before changing live state.
+- Configurable OpenCode model via `coach_model.txt` or the `RIFTSENSE_MODEL` environment variable.
 
 ## Preview limitations
 
