@@ -338,6 +338,9 @@ class CanonicalProfileTests(unittest.TestCase):
         self.assertEqual(len(pack['Patch_Validation']), 1)
         self.assertEqual(pack['Patch_Validation'][0]['status'], 'NOT_VALIDATED')
         self.assertIsNotNone(packs.select_pack('Neeko', 'mid', require_role=True))
+        jungle_pack = packs.select_pack('Neeko', 'jungle', require_role=True)
+        self.assertIsNotNone(jungle_pack)
+        self.assertEqual(jungle_pack['packId'], 'neeko_jungle')
 
     def test_canonical_profile_requires_all_seven_categories(self):
         pack = fixture_pack(authoringSchema='riftsense.champion-profile.v1',
