@@ -23,6 +23,7 @@ read game memory, inspect the minimap or automate gameplay.
 - Existing RiftSense dashboard, local Live Client API reader and AutoCoach loop.
 - Neeko Mid knowledge pack injected through the existing `knowledge/packs/` pipeline.
 - Role-wide jungle intelligence for every jungler: T-75 Dragon/Grubs/Herald/Baron setup alerts, matchup-based clear archetype priors, enemy-jungle CS/level deltas, and event-driven kill/inventory/gold-spike coaching.
+- Shared macro intelligence for EVERY role: midgame map conversion, late-game objective setup, side-lane assignments, teamfight job clarity, safe resets and role-independent win-condition decisions. This is especially important for filled Mid games and for late game when the player's job is less obvious.
 - Concise Diamond+ tactical output and evidence labels.
 - Explicit abstentions for hidden positions, lane wave state, wards and unobserved cooldowns.
 - Prompt ordering with static instructions and champion pack before changing live state.
