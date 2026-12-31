@@ -1,0 +1,193 @@
+{
+  "schema": "riftsense.pack.v2",
+  "authoringSchema": "riftsense.champion-role.v1",
+  "packId": "renekton_top",
+  "champion": "Renekton",
+  "aliases": [],
+  "roles": [
+    "top"
+  ],
+  "patch": "NOT_PATCH_VERIFIED",
+  "retrieved": "2026-12-31",
+  "review": {
+    "status": "STRATEGIC_SYNTHESIS_UNVALIDATED",
+    "scope": "Conditional matchup heuristics only; no patch-specific numeric or cooldown claims certified."
+  },
+  "sources": [
+    "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+    "https://mobalytics.gg/lol/guides/mobalytics-beginners-guide"
+  ],
+  "Mechanics": [],
+  "Decision_Rules": [
+    {
+      "rule": "TRADE with empowered W after defense commits — cash fury into burst.",
+      "preconditions": [
+        "Champion and role match this pack",
+        "Ability/resource and ally follow-up are available",
+        "Enemy position and relevant cooldowns are player-observed or conditional"
+      ],
+      "triggers": [],
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    },
+    {
+      "rule": "HOLD E2 for disengage or confirmed kill access — don't spend both entering.",
+      "preconditions": [
+        "Champion and role match this pack",
+        "Ability/resource and ally follow-up are available",
+        "Enemy position and relevant cooldowns are player-observed or conditional"
+      ],
+      "triggers": [],
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    },
+    {
+      "rule": "PUNISH level 2/3 only with fury and matchup health lead.",
+      "preconditions": [
+        "Champion and role match this pack",
+        "Ability/resource and ally follow-up are available",
+        "Enemy position and relevant cooldowns are player-observed or conditional"
+      ],
+      "triggers": [],
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    }
+  ],
+  "Heuristics": [
+    {
+      "name": "Tactical heuristic 1",
+      "note": "Convert lane lead into plates or jungle access — cash before scaling.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
+    },
+    {
+      "name": "Tactical heuristic 2",
+      "note": "Fight: flank carries after frontline cooldowns commit — avoid predictable entry.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
+    },
+    {
+      "name": "Tactical heuristic 3",
+      "note": "Behind: use stun threat to peel or catch, not force duel.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
+    }
+  ],
+  "Statistics": [],
+  "Derived_Maths": [],
+  "Patch_Validation": [
+    {
+      "status": "NOT_VALIDATED",
+      "scope": "All numerical mechanics, cooldowns, matchup rates and exact level/timing thresholds.",
+      "checkedOn": "2026-12-31",
+      "notes": "Strategic prior only. Patch-specific mechanics and exact matchup thresholds require verification."
+    }
+  ],
+  "Abstentions": [
+    {
+      "when": "exact damage, cooldown or lethal threshold",
+      "missing": "current-patch sourced mechanics and live ability state",
+      "reason": "Never invent numeric thresholds or enemy cooldowns."
+    },
+    {
+      "when": "gank, invade, dive or roam timing",
+      "missing": "lane state, ally follow-up, enemy location and vision",
+      "reason": "Live Client data does not expose wave state or fog-of-war."
+    },
+    {
+      "when": "opponent habit, duo, OTP or playstyle claim",
+      "missing": "trusted external match-history scouting data",
+      "reason": "Only assert profile traits when sourced from a permitted scouting provider."
+    }
+  ],
+  "counters": [
+    {
+      "name": "Jax",
+      "note": "BAIT Counter Strike before empowered W — avoid donating stun window.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    },
+    {
+      "name": "Gnar",
+      "note": "USE E through minions after transform — punish ranged downtime.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    },
+    {
+      "name": "TANK COMPS",
+      "note": "SPLIT for pressure or flank carries — don't front-to-back burn tanks.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    }
+  ],
+  "itemNotes": [],
+  "mechanics": [],
+  "decisionRules": [
+    {
+      "rule": "TRADE with empowered W after defense commits — cash fury into burst.",
+      "preconditions": [
+        "Champion and role match this pack",
+        "Ability/resource and ally follow-up are available",
+        "Enemy position and relevant cooldowns are player-observed or conditional"
+      ],
+      "triggers": [],
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    },
+    {
+      "rule": "HOLD E2 for disengage or confirmed kill access — don't spend both entering.",
+      "preconditions": [
+        "Champion and role match this pack",
+        "Ability/resource and ally follow-up are available",
+        "Enemy position and relevant cooldowns are player-observed or conditional"
+      ],
+      "triggers": [],
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    },
+    {
+      "rule": "PUNISH level 2/3 only with fury and matchup health lead.",
+      "preconditions": [
+        "Champion and role match this pack",
+        "Ability/resource and ally follow-up are available",
+        "Enemy position and relevant cooldowns are player-observed or conditional"
+      ],
+      "triggers": [],
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    }
+  ],
+  "heuristics": [
+    {
+      "name": "Tactical heuristic 1",
+      "note": "Convert lane lead into plates or jungle access — cash before scaling.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
+    },
+    {
+      "name": "Tactical heuristic 2",
+      "note": "Fight: flank carries after frontline cooldowns commit — avoid predictable entry.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
+    },
+    {
+      "name": "Tactical heuristic 3",
+      "note": "Behind: use stun threat to peel or catch, not force duel.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
+    }
+  ],
+  "statistics": [],
+  "derived": [],
+  "abstentions": [
+    {
+      "when": "exact damage, cooldown or lethal threshold",
+      "missing": "current-patch sourced mechanics and live ability state",
+      "reason": "Never invent numeric thresholds or enemy cooldowns."
+    },
+    {
+      "when": "gank, invade, dive or roam timing",
+      "missing": "lane state, ally follow-up, enemy location and vision",
+      "reason": "Live Client data does not expose wave state or fog-of-war."
+    },
+    {
+      "when": "opponent habit, duo, OTP or playstyle claim",
+      "missing": "trusted external match-history scouting data",
+      "reason": "Only assert profile traits when sourced from a permitted scouting provider."
+    }
+  ]
+}

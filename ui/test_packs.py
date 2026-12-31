@@ -169,6 +169,26 @@ class SelectPackTests(unittest.TestCase):
         self.assertIsNotNone(packs.select_pack('Nunu', 'jungle', packs=self.packs,
                                                require_role=True))
 
+    def test_role_split_packs_keep_same_champion_separate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for role, slug in (('middle', 'ezreal_mid'), ('jungle', 'ezreal_jungle')):
+                pack = fixture_pack(champion='Ezreal', roles=[role])
+                pack['packId'] = slug
+                pack['authoringSchema'] = 'riftsense.champion-role.v1'
+                pack['Mechanics'] = []
+                pack['Decision_Rules'] = []
+                pack['Heuristics'] = []
+                pack['Statistics'] = []
+                pack['Derived_Maths'] = []
+                pack['Abstentions'] = []
+                pack['Patch_Validation'] = [{'status': 'NOT_VALIDATED', 'scope': 'test'}]
+                with open(os.path.join(tmp, slug + '.json'), 'w', encoding='utf-8') as f:
+                    json.dump(pack, f)
+            loaded = packs.load_packs(tmp)
+            self.assertEqual(len(loaded), 2)
+            self.assertEqual(packs.select_pack('Ezreal', 'middle', packs=loaded)['packId'], 'ezreal_mid')
+            self.assertEqual(packs.select_pack('Ezreal', 'jungle', packs=loaded)['packId'], 'ezreal_jungle')
+
     def test_real_pack_selection(self):
         self.assertIsNotNone(packs.select_pack('Nunu & Willump'))
         self.assertIsNotNone(packs.select_pack('nunu', 'jungle'))

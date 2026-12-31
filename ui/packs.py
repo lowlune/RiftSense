@@ -142,6 +142,9 @@ def _pack_roles(pack):
 
 
 def _pack_id(pack):
+    pack_id = pack.get('packId')
+    if isinstance(pack_id, str) and pack_id.strip():
+        return pack_id.strip().lower()
     key = normalize_name(pack.get('champion'))
     if key:
         return key
@@ -296,7 +299,10 @@ def load_packs(directory=None):
         pack = dict(obj)
         pack['file'] = name
         pack['_violations'] = validate_pack(pack)
-        packs[key] = pack
+        storage_key = pack.get('packId') if isinstance(pack.get('packId'), str) and pack.get('packId').strip() else key
+        if storage_key in packs:
+            storage_key = key + ':' + '|'.join(_pack_roles(pack))
+        packs[storage_key] = pack
     return packs
 
 

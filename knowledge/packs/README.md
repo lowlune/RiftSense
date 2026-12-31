@@ -205,3 +205,19 @@ enforcement, verified-category separation, abstentions, and backward-compatible
 ```
 python -m unittest discover -s ui -p 'test_*.py'
 ```
+
+
+## Standardized champion-role roster (Milestone 2)
+
+New tactical files use deterministic `<champ_slug>_<role>.json` names and a
+matching `packId` (for example `ezreal_mid` / `ezreal_jungle`). Every file
+is a self-contained `riftsense.pack.v2` object with canonical authoring
+categories `Mechanics`, `Decision_Rules`, `Heuristics`, `Statistics`,
+`Derived_Maths`, `Patch_Validation`, and `Abstentions`, plus runtime
+compatibility categories `mechanics`, `decisionRules`, `heuristics`,
+`statistics`, `derived`, `abstentions`, `counters`, and `itemNotes`.
+Use one declared role per file. `packId` prevents role-specific files for
+the same champion from overwriting one another. Keep rendered prompts <=1800
+characters; prioritize three action rules and three matchup/comp counters.
+Do not invent exact timers, level breakpoints, enemy cooldowns, lane states,
+vision or routes. Unvalidated strategy remains explicitly heuristic.
