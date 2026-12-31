@@ -1,0 +1,193 @@
+{
+  "schema": "riftsense.pack.v2",
+  "authoringSchema": "riftsense.champion-role.v1",
+  "packId": "ezreal_jungle",
+  "champion": "Ezreal",
+  "aliases": [],
+  "roles": [
+    "jungle"
+  ],
+  "patch": "NOT_PATCH_VERIFIED",
+  "retrieved": "2026-12-31",
+  "review": {
+    "status": "STRATEGIC_SYNTHESIS_UNVALIDATED",
+    "scope": "Conditional matchup heuristics only; no patch-specific numeric or cooldown claims certified."
+  },
+  "sources": [
+    "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+    "https://mobalytics.gg/lol/guides/mobalytics-beginners-guide"
+  ],
+  "Mechanics": [],
+  "Decision_Rules": [
+    {
+      "rule": "AVOID blind early river duels - Ezreal needs range and item tempo.",
+      "preconditions": [
+        "Champion and role match this pack",
+        "Ability/resource and ally follow-up are available",
+        "Enemy position and relevant cooldowns are player-observed or conditional"
+      ],
+      "triggers": [],
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    },
+    {
+      "rule": "GANK after allied CC lands - skillshots follow, they don't initiate.",
+      "preconditions": [
+        "Champion and role match this pack",
+        "Ability/resource and ally follow-up are available",
+        "Enemy position and relevant cooldowns are player-observed or conditional"
+      ],
+      "triggers": [],
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    },
+    {
+      "rule": "COUNTERJUNGLE after enemy reveal - convert range into safer camp denial.",
+      "preconditions": [
+        "Champion and role match this pack",
+        "Ability/resource and ally follow-up are available",
+        "Enemy position and relevant cooldowns are player-observed or conditional"
+      ],
+      "triggers": [],
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    }
+  ],
+  "Heuristics": [
+    {
+      "name": "Tactical heuristic 1",
+      "note": "Farm toward item breakpoint before forcing fights - preserve ranged damage uptime.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
+    },
+    {
+      "name": "Tactical heuristic 2",
+      "note": "Use objective setup to chip approaches; let frontline control entrance.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
+    },
+    {
+      "name": "Tactical heuristic 3",
+      "note": "If lanes lack setup, cross-map farm beats repeated low-probability ganks.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
+    }
+  ],
+  "Statistics": [],
+  "Derived_Maths": [],
+  "Patch_Validation": [
+    {
+      "status": "NOT_VALIDATED",
+      "scope": "All numerical mechanics, cooldowns, matchup rates and exact level/timing thresholds.",
+      "checkedOn": "2026-12-31",
+      "notes": "Strategic prior only. Patch-specific mechanics and exact matchup thresholds require verification."
+    }
+  ],
+  "Abstentions": [
+    {
+      "when": "exact damage, cooldown or lethal threshold",
+      "missing": "current-patch sourced mechanics and live ability state",
+      "reason": "Never invent numeric thresholds or enemy cooldowns."
+    },
+    {
+      "when": "gank, invade, dive or roam timing",
+      "missing": "lane state, ally follow-up, enemy location and vision",
+      "reason": "Live Client data does not expose wave state or fog-of-war."
+    },
+    {
+      "when": "opponent habit, duo, OTP or playstyle claim",
+      "missing": "trusted external match-history scouting data",
+      "reason": "Only assert profile traits when sourced from a permitted scouting provider."
+    }
+  ],
+  "counters": [
+    {
+      "name": "Lee Sin",
+      "note": "KEEP E for his engage - don't contest isolated melee range.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    },
+    {
+      "name": "Nunu",
+      "note": "SAVE E to escape snowball approach - avoid narrow choke commitment.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    },
+    {
+      "name": "TANK COMPS",
+      "note": "PLAY cleanup and objective poke - don't front-line or initiate.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    }
+  ],
+  "itemNotes": [],
+  "mechanics": [],
+  "decisionRules": [
+    {
+      "rule": "AVOID blind early river duels - Ezreal needs range and item tempo.",
+      "preconditions": [
+        "Champion and role match this pack",
+        "Ability/resource and ally follow-up are available",
+        "Enemy position and relevant cooldowns are player-observed or conditional"
+      ],
+      "triggers": [],
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    },
+    {
+      "rule": "GANK after allied CC lands - skillshots follow, they don't initiate.",
+      "preconditions": [
+        "Champion and role match this pack",
+        "Ability/resource and ally follow-up are available",
+        "Enemy position and relevant cooldowns are player-observed or conditional"
+      ],
+      "triggers": [],
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    },
+    {
+      "rule": "COUNTERJUNGLE after enemy reveal - convert range into safer camp denial.",
+      "preconditions": [
+        "Champion and role match this pack",
+        "Ability/resource and ally follow-up are available",
+        "Enemy position and relevant cooldowns are player-observed or conditional"
+      ],
+      "triggers": [],
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    }
+  ],
+  "heuristics": [
+    {
+      "name": "Tactical heuristic 1",
+      "note": "Farm toward item breakpoint before forcing fights - preserve ranged damage uptime.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
+    },
+    {
+      "name": "Tactical heuristic 2",
+      "note": "Use objective setup to chip approaches; let frontline control entrance.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
+    },
+    {
+      "name": "Tactical heuristic 3",
+      "note": "If lanes lack setup, cross-map farm beats repeated low-probability ganks.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
+    }
+  ],
+  "statistics": [],
+  "derived": [],
+  "abstentions": [
+    {
+      "when": "exact damage, cooldown or lethal threshold",
+      "missing": "current-patch sourced mechanics and live ability state",
+      "reason": "Never invent numeric thresholds or enemy cooldowns."
+    },
+    {
+      "when": "gank, invade, dive or roam timing",
+      "missing": "lane state, ally follow-up, enemy location and vision",
+      "reason": "Live Client data does not expose wave state or fog-of-war."
+    },
+    {
+      "when": "opponent habit, duo, OTP or playstyle claim",
+      "missing": "trusted external match-history scouting data",
+      "reason": "Only assert profile traits when sourced from a permitted scouting provider."
+    }
+  ]
+}

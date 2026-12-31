@@ -50,6 +50,17 @@ ROLE_ALIASES = {
     'utilities': 'support',
 }
 
+CANONICAL_CATEGORY_ALIASES = {
+    'Mechanics': 'mechanics',
+    'Decision_Rules': 'decisionRules',
+    'Heuristics': 'heuristics',
+    'Statistics': 'statistics',
+    'Derived_Maths': 'derived',
+    'Abstentions': 'abstentions',
+}
+
+CANONICAL_REQUIRED_CATEGORIES = tuple(CANONICAL_CATEGORY_ALIASES.keys()) + ('Patch_Validation',)
+
 REQUIRED_FIELDS = {
     'mechanics': ('name', 'value', 'source'),
     'itemNotes': ('name', 'note', 'source'),
@@ -131,6 +142,9 @@ def _pack_roles(pack):
 
 
 def _pack_id(pack):
+    pack_id = pack.get('packId')
+    if isinstance(pack_id, str) and pack_id.strip():
+        return pack_id.strip().lower()
     key = normalize_name(pack.get('champion'))
     if key:
         return key
@@ -167,6 +181,33 @@ def validate_pack(pack):
         violations.append({'field': 'retrieved', 'message': 'retrieved date is required for verified claims'})
     if not isinstance(pack.get('roles'), list):
         violations.append({'field': 'roles', 'message': 'roles must be a list'})
+    authoring_schema = pack.get('authoringSchema')
+    if authoring_schema:
+        for canonical in CANONICAL_REQUIRED_CATEGORIES:
+            if canonical not in pack:
+                violations.append({'field': canonical,
+                                   'message': 'canonical category is required for %s' % authoring_schema})
+    for canonical, runtime_name in CANONICAL_CATEGORY_ALIASES.items():
+        if canonical in pack:
+            if not isinstance(pack.get(canonical), list):
+                violations.append({'field': canonical, 'message': 'canonical category must be a list'})
+            else:
+                pack[runtime_name] = pack[canonical]
+    patch_validation = pack.get('Patch_Validation')
+    if authoring_schema and patch_validation is None:
+        violations.append({'field': 'Patch_Validation',
+                           'message': 'canonical patch validation category is required'})
+    if patch_validation is not None:
+        if not isinstance(patch_validation, list):
+            violations.append({'field': 'Patch_Validation', 'message': 'must be a list'})
+        else:
+            for index, record in enumerate(patch_validation):
+                if not isinstance(record, dict):
+                    violations.append({'field': 'Patch_Validation[%d]' % index,
+                                       'message': 'entry must be an object'})
+                elif not _nonempty(record.get('status')) or not _nonempty(record.get('scope')):
+                    violations.append({'field': 'Patch_Validation[%d]' % index,
+                                       'message': 'status and scope are required'})
     scoped = _nonempty(pack.get('patch')) and _nonempty(pack.get('retrieved'))
     for category, fields in REQUIRED_FIELDS.items():
         entries = pack.get(category)
@@ -258,7 +299,10 @@ def load_packs(directory=None):
         pack = dict(obj)
         pack['file'] = name
         pack['_violations'] = validate_pack(pack)
-        packs[key] = pack
+        storage_key = key
+        if storage_key in packs:
+            storage_key = pack.get('packId') if isinstance(pack.get('packId'), str) and pack.get('packId').strip() else key + ':' + '|'.join(_pack_roles(pack))
+        packs[storage_key] = pack
     return packs
 
 
@@ -406,7 +450,7 @@ def _entry_lines(category, entry):
         note = _text(entry.get('note'))
         if not name and not note:
             return []
-        return ['- vs ' + name + ': ' + note + _suffix(entry) if name else '- ' + note + _suffix(entry)]
+        return ['- ' + note + (' [vs ' + name + ']' if name else '') + _suffix(entry)]
     if category == 'itemNotes':
         name = _text(entry.get('name'))
         note = _text(entry.get('note'))

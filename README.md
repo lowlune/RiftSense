@@ -79,7 +79,7 @@ Everything RiftSense stores is local and has no automatic expiry - delete the fi
 ## Requirements
 
 - Windows, League of Legends (the game must be running for data)
-- [opencode](https://opencode.ai) with a model provider configured (the agent defaults to `opencode-go/deepseek-v4.1-flash` - change it in `agent/lol-coach.md`)
+- [opencode](https://opencode.ai) with a model provider configured (default: `opencode-go/deepseek-v4.1-flash`; change `coach_model.txt` or set `RIFTSENSE_MODEL` before launch)
 - Python 3.10+ (standard library only)
 - PowerShell 5.1+ (uses `curl.exe`, present on Windows 10+)
 

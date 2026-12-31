@@ -1,0 +1,193 @@
+{
+  "schema": "riftsense.pack.v2",
+  "authoringSchema": "riftsense.champion-role.v1",
+  "packId": "taliyah_jungle",
+  "champion": "Taliyah",
+  "aliases": [],
+  "roles": [
+    "jungle"
+  ],
+  "patch": "NOT_PATCH_VERIFIED",
+  "retrieved": "2026-12-31",
+  "review": {
+    "status": "STRATEGIC_SYNTHESIS_UNVALIDATED",
+    "scope": "Conditional matchup heuristics only; no patch-specific numeric or cooldown claims certified."
+  },
+  "sources": [
+    "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+    "https://mobalytics.gg/lol/guides/mobalytics-beginners-guide"
+  ],
+  "Mechanics": [],
+  "Decision_Rules": [
+    {
+      "rule": "HOLD E across dash routes - punish committed mobility, not pre-emptive poke.",
+      "preconditions": [
+        "Champion and role match this pack",
+        "Ability/resource and ally follow-up are available",
+        "Enemy position and relevant cooldowns are player-observed or conditional"
+      ],
+      "triggers": [],
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    },
+    {
+      "rule": "COUNTERGANK with W displacement - interrupt entry and reverse numbers.",
+      "preconditions": [
+        "Champion and role match this pack",
+        "Ability/resource and ally follow-up are available",
+        "Enemy position and relevant cooldowns are player-observed or conditional"
+      ],
+      "triggers": [],
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    },
+    {
+      "rule": "PATH toward reliable setup lanes - convert allied CC into long-range follow-up.",
+      "preconditions": [
+        "Champion and role match this pack",
+        "Ability/resource and ally follow-up are available",
+        "Enemy position and relevant cooldowns are player-observed or conditional"
+      ],
+      "triggers": [],
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    }
+  ],
+  "Heuristics": [
+    {
+      "name": "Tactical heuristic 1",
+      "note": "Use R to cut rotations only when allies exploit separation - don't isolate yourself.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
+    },
+    {
+      "name": "Tactical heuristic 2",
+      "note": "Control objective choke with E before engage - make entry costly.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
+    },
+    {
+      "name": "Tactical heuristic 3",
+      "note": "Ahead: punish revealed rotations with cross-map picks and objective conversion.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
+    }
+  ],
+  "Statistics": [],
+  "Derived_Maths": [],
+  "Patch_Validation": [
+    {
+      "status": "NOT_VALIDATED",
+      "scope": "All numerical mechanics, cooldowns, matchup rates and exact level/timing thresholds.",
+      "checkedOn": "2026-12-31",
+      "notes": "Strategic prior only. Patch-specific mechanics and exact matchup thresholds require verification."
+    }
+  ],
+  "Abstentions": [
+    {
+      "when": "exact damage, cooldown or lethal threshold",
+      "missing": "current-patch sourced mechanics and live ability state",
+      "reason": "Never invent numeric thresholds or enemy cooldowns."
+    },
+    {
+      "when": "gank, invade, dive or roam timing",
+      "missing": "lane state, ally follow-up, enemy location and vision",
+      "reason": "Live Client data does not expose wave state or fog-of-war."
+    },
+    {
+      "when": "opponent habit, duo, OTP or playstyle claim",
+      "missing": "trusted external match-history scouting data",
+      "reason": "Only assert profile traits when sourced from a permitted scouting provider."
+    }
+  ],
+  "counters": [
+    {
+      "name": "Lee Sin",
+      "note": "SAVE E for Q2/W entry - punish committed mobility.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    },
+    {
+      "name": "Jarvan IV",
+      "note": "PLACE E across flag-drag route - disrupt predictable engage.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    },
+    {
+      "name": "DIVE COMPS",
+      "note": "PEEL with W/E before R flank - deny access to carries.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    }
+  ],
+  "itemNotes": [],
+  "mechanics": [],
+  "decisionRules": [
+    {
+      "rule": "HOLD E across dash routes - punish committed mobility, not pre-emptive poke.",
+      "preconditions": [
+        "Champion and role match this pack",
+        "Ability/resource and ally follow-up are available",
+        "Enemy position and relevant cooldowns are player-observed or conditional"
+      ],
+      "triggers": [],
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    },
+    {
+      "rule": "COUNTERGANK with W displacement - interrupt entry and reverse numbers.",
+      "preconditions": [
+        "Champion and role match this pack",
+        "Ability/resource and ally follow-up are available",
+        "Enemy position and relevant cooldowns are player-observed or conditional"
+      ],
+      "triggers": [],
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    },
+    {
+      "rule": "PATH toward reliable setup lanes - convert allied CC into long-range follow-up.",
+      "preconditions": [
+        "Champion and role match this pack",
+        "Ability/resource and ally follow-up are available",
+        "Enemy position and relevant cooldowns are player-observed or conditional"
+      ],
+      "triggers": [],
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends",
+      "verified": false
+    }
+  ],
+  "heuristics": [
+    {
+      "name": "Tactical heuristic 1",
+      "note": "Use R to cut rotations only when allies exploit separation - don't isolate yourself.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
+    },
+    {
+      "name": "Tactical heuristic 2",
+      "note": "Control objective choke with E before engage - make entry costly.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
+    },
+    {
+      "name": "Tactical heuristic 3",
+      "note": "Ahead: punish revealed rotations with cross-map picks and objective conversion.",
+      "source": "https://baronbuff.com/blog/how_to_play_jungle_in_league_of_legends"
+    }
+  ],
+  "statistics": [],
+  "derived": [],
+  "abstentions": [
+    {
+      "when": "exact damage, cooldown or lethal threshold",
+      "missing": "current-patch sourced mechanics and live ability state",
+      "reason": "Never invent numeric thresholds or enemy cooldowns."
+    },
+    {
+      "when": "gank, invade, dive or roam timing",
+      "missing": "lane state, ally follow-up, enemy location and vision",
+      "reason": "Live Client data does not expose wave state or fog-of-war."
+    },
+    {
+      "when": "opponent habit, duo, OTP or playstyle claim",
+      "missing": "trusted external match-history scouting data",
+      "reason": "Only assert profile traits when sourced from a permitted scouting provider."
+    }
+  ]
+}

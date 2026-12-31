@@ -105,6 +105,7 @@ $script:myTagLine = ''
 $script:myPosition = ''
 $script:snapHistory = New-Object 'System.Collections.Generic.List[object]'
 $script:eventHistory = New-Object 'System.Collections.Generic.List[object]'
+$script:jungleHistory = New-Object 'System.Collections.Generic.List[object]'
 $script:eventKeys = @{}
 $script:SnapHistoryLimit = 12
 $script:EventHistoryLimit = 24
@@ -479,13 +480,25 @@ function Get-NextObjective {
     param($Data, [double]$GameTime)
     $ds = Get-DragonObjectiveState -Data $Data
     $best = $null
+    $hordeKills = 0
+    $heraldKilled = $false
+    if ($Data.events -and $Data.events.Events) {
+        foreach ($e in $Data.events.Events) {
+            if ("$($e.EventName)" -eq 'HordeKill') { $hordeKills++ }
+            elseif ("$($e.EventName)" -eq 'HeraldKill') { $heraldKilled = $true }
+        }
+    }
     $candidates = @(
-        @{ Key = ("dragon:{0}:{1}" -f $ds.DragonKind, [int]$ds.DragonSpawn); Label = 'dragon up soon'; Spawn = $ds.DragonSpawn; Kind = $ds.DragonKind; Soul = $ds.Soul },
-        @{ Key = ("baron:{0}" -f [int]$ds.BaronSpawn); Label = 'baron up soon'; Spawn = $ds.BaronSpawn; Kind = 'baron'; Soul = $ds.Soul }
+        @{ Key = ("dragon:{0}:{1}" -f $ds.DragonKind, [int]$ds.DragonSpawn); Label = $ds.DragonKind; Spawn = $ds.DragonSpawn; Kind = $ds.DragonKind; Soul = $ds.Soul },
+        @{ Key = ("baron:{0}" -f [int]$ds.BaronSpawn); Label = 'Baron'; Spawn = $ds.BaronSpawn; Kind = 'baron'; Soul = $ds.Soul },
+        @{ Key = 'grubs:480'; Label = 'Void Grubs'; Spawn = 480.0; Kind = 'grubs'; Soul = $ds.Soul },
+        @{ Key = 'herald:900'; Label = 'Rift Herald'; Spawn = 900.0; Kind = 'herald'; Soul = $ds.Soul }
     )
     foreach ($c in $candidates) {
+        if (($c.Kind -eq 'grubs') -and (($GameTime -ge 885) -or ($hordeKills -ge 3))) { continue }
+        if (($c.Kind -eq 'herald') -and (($GameTime -ge 1185) -or $heraldKilled)) { continue }
         $left = [double]$c.Spawn - $GameTime
-        if (($left -ge -30) -and ($left -le 30)) {
+        if (($left -ge -30) -and ($left -le 75)) {
             if (($null -eq $best) -or ($left -lt $best.SecondsLeft)) {
                 $best = [pscustomobject]@{ Key = $c.Key; Label = $c.Label; SecondsLeft = $left; Kind = $c.Kind; Soul = $c.Soul }
             }
@@ -595,6 +608,19 @@ function Add-GameEvent {
     $text = Get-EventText $Event
     if (-not $text) { return }
     $script:eventHistory.Add([pscustomobject]@{ Key = $key; Time = [double]$Event.EventTime; Text = $text })
+    $eventName = "$($Event.EventName)"
+    if ($eventName -eq 'ChampionKill') {
+        $script:forceTick = $true
+        $null = Send-TimelineEvent -Kind 'kill' -Label $text -Data @{ killer = "$($Event.KillerName)"; victim = "$($Event.VictimName)"; eventTime = [double]$Event.EventTime } -GameTime ([double]$Event.EventTime)
+    } elseif ($eventName -in @('DragonKill', 'BaronKill', 'HeraldKill', 'HordeKill')) {
+        $script:forceTick = $true
+        $null = Send-TimelineEvent -Kind 'objective_taken' -Label $text -Data @{ eventName = $eventName; killer = "$($Event.KillerName)"; eventTime = [double]$Event.EventTime } -GameTime ([double]$Event.EventTime)
+    } elseif ($eventName -in @('TurretKilled', 'InhibKilled')) {
+        $script:forceTick = $true
+        $structureName = "$($Event.TurretKilled)"
+        if ($eventName -eq 'InhibKilled') { $structureName = "$($Event.InhibKilled)" }
+        $null = Send-TimelineEvent -Kind 'structure_taken' -Label $text -Data @{ eventName = $eventName; structure = $structureName; eventTime = [double]$Event.EventTime } -GameTime ([double]$Event.EventTime)
+    }
     while ($script:eventHistory.Count -gt $script:EventHistoryLimit) { $script:eventHistory.RemoveAt(0) }
 }
 
@@ -669,6 +695,57 @@ function Add-GameSnapshot {
     }
     $script:snapHistory.Add($snap)
     while ($script:snapHistory.Count -gt $script:SnapHistoryLimit) { $script:snapHistory.RemoveAt(0) }
+    if ($script:snapHistory.Count -ge 2) {
+        $priorSnapshot = $script:snapHistory[$script:snapHistory.Count - 2]
+        if (($null -ne $priorSnapshot.Level) -and ($null -ne $level) -and ([int]$level -gt [int]$priorSnapshot.Level)) {
+            $levelDelta = [int]$level - [int]$priorSnapshot.Level
+            $script:forceTick = $true
+            $null = Send-TimelineEvent -Kind 'level_up' -Label ("level increased to {0}" -f $level) -Data @{ previousLevel = [int]$priorSnapshot.Level; currentLevel = [int]$level; delta = $levelDelta } -GameTime $GameTime
+        }
+        $priorGold = $script:snapHistory[$script:snapHistory.Count - 2].Gold
+        if (($null -ne $priorGold) -and ($null -ne $gold) -and (([int]$gold - [int]$priorGold) -ge 250)) {
+            $deltaGold = [int]$gold - [int]$priorGold
+            $script:forceTick = $true
+            $null = Send-TimelineEvent -Kind 'gold_spike' -Label ("spendable gold +{0}" -f $deltaGold) -Data @{ delta = $deltaGold; currentGold = [int]$gold } -GameTime $GameTime
+        }
+    }
+}
+
+function Add-JungleSnapshot {
+    param($Data, [double]$GameTime)
+    $myTeam = ''
+    foreach ($p in $Data.allPlayers) { if (Test-SamePlayer $p $Data.activePlayer) { $myTeam = "$($p.team)"; break } }
+    if (-not $myTeam) { return }
+    foreach ($p in $Data.allPlayers) {
+        if (("$($p.position)" -ne 'JUNGLE') -or ("$($p.team)" -eq $myTeam)) { continue }
+        $cs = $null
+        if ($null -ne $p.creepScore) { try { $cs = [int]$p.creepScore } catch { } }
+        $level = $null
+        if ($null -ne $p.level) { try { $level = [int]$p.level } catch { } }
+        $script:jungleHistory.Add([pscustomobject]@{ Time = [double]$GameTime; Champion = "$($p.championName)"; CS = $cs; Level = $level })
+        while ($script:jungleHistory.Count -gt 36) { $script:jungleHistory.RemoveAt(0) }
+        break
+    }
+}
+
+function Get-JungleTempoBlock {
+    $latest = $null
+    if ($script:jungleHistory.Count) { $latest = $script:jungleHistory[$script:jungleHistory.Count - 1] }
+    if (-not $latest) { return '' }
+    $prior = $null
+    for ($i = $script:jungleHistory.Count - 2; $i -ge 0; $i--) {
+        $candidate = $script:jungleHistory[$i]
+        if (($candidate.Champion -eq $latest.Champion) -and (([double]$latest.Time - [double]$candidate.Time) -ge 20)) { $prior = $candidate; break }
+    }
+    $line = "Enemy jungler observed: $($latest.Champion)"
+    if (($null -ne $latest.Level) -and ($null -ne $latest.CS)) { $line += " L$($latest.Level), CS$($latest.CS)" }
+    if ($prior) {
+        $delta = @()
+        if (($null -ne $prior.CS) -and ($null -ne $latest.CS)) { $delta += ("CS {0:+0;-0;0}" -f ([int]$latest.CS - [int]$prior.CS)) }
+        if (($null -ne $prior.Level) -and ($null -ne $latest.Level)) { $delta += ("level {0:+0;-0;0}" -f ([int]$latest.Level - [int]$prior.Level)) }
+        if ($delta.Count) { $line += ("; observed delta over {0}s: {1}" -f [int]([double]$latest.Time - [double]$prior.Time), ($delta -join ', ')) }
+    }
+    return ([Environment]::NewLine + '=== ENEMY JUNGLE TRACKING (observed data only) ===' + [Environment]::NewLine + $line + [Environment]::NewLine + 'CS is not camp count and does not reveal side/position. Treat route or next-play conclusions as PREDICTION with confidence and evidence; never infer confirmed camp clears or vision.')
 }
 
 function Get-PreDeathWindow {
@@ -825,6 +902,7 @@ function Start-Session {
     $script:seq = 0
     $script:snapHistory = New-Object 'System.Collections.Generic.List[object]'
     $script:eventHistory = New-Object 'System.Collections.Generic.List[object]'
+    $script:jungleHistory = New-Object 'System.Collections.Generic.List[object]'
     $script:eventKeys = @{}
     $script:inferencesThisGame = 0
     $script:lastInferenceAtSec = -100000.0
@@ -924,7 +1002,7 @@ function Start-DeathWorker {
     }
     $windowBlock = "PRE-DEATH WINDOW (observed snapshots and events from your own game data; use these for OBSERVED lines):`r`n" + "$($ad.Window)"
     if (-not ("$($ad.Window)").Trim()) { $windowBlock = 'PRE-DEATH WINDOW: unavailable.' }
-    $deathPrompt = "DEATH REPORT. You just died at $($ad.Clock) to $($ad.Killer). The live game data, pre-death window, and your build intent are included below - answer directly from them.`r`n$windowBlock`r`nOutput up to 4 hidden reasoning lines first (>>), then the ===DEATH=== block exactly per your Death reports section: DIED, OBSERVED: lines (facts only, from the supplied data), HYPOTHESIS: lines (possible explanations), NOW, NEXT, DO NOW. Say insufficient evidence if the data cannot support a cause. Max 12 lines total."
+    $deathPrompt = "DEATH REPORT. You just died at $($ad.Clock) to $($ad.Killer). The live game data, pre-death window, and your build intent are included below - answer directly from them. Do not output private chain-of-thought. Output the ===DEATH=== block exactly per your Death reports section: DIED, OBSERVED: lines (facts only, from supplied data), HYPOTHESIS: lines (possible explanations), NOW, NEXT, DO NOW. Say insufficient evidence if the data cannot support a cause. Max 12 lines total."
     $prep = New-CoachPrompt -BasePrompt $deathPrompt -Champ $script:sessionChamp -Role $script:myPosition
     if (-not $prep.Ok) {
         if ("$($prep.Error)" -like 'prompt too large*') {
@@ -992,7 +1070,7 @@ function Handle-TickFailure {
 }
 
 function Start-TickWorker {
-    $tickPrompt = 'Live tick. The live game data and your build intent are included below - answer directly from them. Output up to 4 hidden reasoning lines first (>>), then the ===COACH=== readout exactly per your format.'
+    $tickPrompt = 'Live tick. The live game data and your build intent are included below - answer directly from them. Do not output private chain-of-thought. Output only the ===COACH=== readout exactly per your format.'
     $prep = New-CoachPrompt -BasePrompt $tickPrompt -Champ $script:sessionChamp -Role $script:myPosition
     if (-not $prep.Ok) {
         Handle-TickFailure -Reason ("live snapshot unusable: {0}" -f $prep.Error)
@@ -1221,11 +1299,66 @@ function New-CoachPrompt {
     if ($script:coachSessionId -and ($script:coachSessionId -eq $script:sessionId)) {
         $prev = (Read-FileText $script:coachFile).Trim()
     }
+    $decisionBlock = ''
+    $decisionFile = Join-Path $script:dir 'knowledge\decision\DECISION_ENGINE.md'
+    if (Test-Path -LiteralPath $decisionFile) { $decisionBlock = ([Environment]::NewLine + '=== SHARED DECISION ENGINE ===' + [Environment]::NewLine + (Get-Content -LiteralPath $decisionFile -Raw -Encoding UTF8)) }
+    $playbookBlock = ''
+    $playbookFile = Join-Path $script:dir 'knowledge\tactical\TACTICAL_PLAYBOOK.md'
+    if (Test-Path -LiteralPath $playbookFile) { $playbookBlock = ([Environment]::NewLine + '=== TACTICAL PLAYBOOK (static matchup prior; contextualise, do not dump) ===' + [Environment]::NewLine + (Get-Content -LiteralPath $playbookFile -Raw -Encoding UTF8)) }
+    $modeFile = Join-Path $script:dir 'coach_modes.txt'
+    $modeText = ''
+    if (Test-Path -LiteralPath $modeFile) { $modeText = Get-Content -LiteralPath $modeFile -Raw -Encoding UTF8 }
+    $triageMode = ($modeText -match '(?im)^\s*TRIAGE\s*=\s*1\s*$')
+    $experimentalMode = ($modeText -match '(?im)^\s*EXPERIMENTAL\s*=\s*1\s*$')
+    $pressureMode = ($modeText -match '(?im)^\s*PRESSURE\s*=\s*1\s*$')
+    $scoutNotes = ''
+    $modeJsonFile = Join-Path $script:dir 'coach_modes.json'
+    if (Test-Path -LiteralPath $modeJsonFile) {
+        try {
+            $modeConfig = Get-Content -LiteralPath $modeJsonFile -Raw -Encoding UTF8 | ConvertFrom-Json
+            $triageMode = ($modeConfig.triage -eq $true)
+            $experimentalMode = ($modeConfig.experimental -eq $true)
+            $pressureMode = ($modeConfig.pressure -eq $true)
+            if ($modeConfig.scoutNotes -is [string]) { $scoutNotes = $modeConfig.scoutNotes.Trim() }
+        } catch { }
+    }
+    $modeBlock = [Environment]::NewLine + '=== OPTIONAL COACH MODES ===' + [Environment]::NewLine + "TRIAGE=$triageMode; EXPERIMENTAL=$experimentalMode; PRESSURE=$pressureMode." + [Environment]::NewLine + 'TRIAGE adds one compact WIN PATH / LEVER / FLIP CHECK line. EXPERIMENTAL permits one labelled speculative line only when valuable. PRESSURE seeks evidence-backed repeat pressure and resource denial; never infer tilt, history or habits. Modes never relax evidence or abstention rules.'
+    if ($scoutNotes) { $modeBlock += [Environment]::NewLine + '=== USER-SUPPLIED THIRD-PARTY SCOUTING (unverified unless source/sample stated) ===' + [Environment]::NewLine + $scoutNotes }
+    $coachModel = "$env:RIFTSENSE_MODEL".Trim()
+    if (-not $coachModel) {
+        $modelFile = Join-Path $script:dir 'coach_model.txt'
+        if (Test-Path -LiteralPath $modelFile) {
+            $modelLines = Get-Content -LiteralPath $modelFile -Encoding UTF8
+            foreach ($modelLine in $modelLines) {
+                $candidateModel = "$modelLine".Trim()
+                if ($candidateModel -and ($candidateModel -notmatch '^#')) { $coachModel = $candidateModel; break }
+            }
+        }
+    }
+    if (-not $coachModel) { $coachModel = 'opencode-go/deepseek-v4.1-flash' }
+    if ($coachModel -notmatch '^[A-Za-z0-9][A-Za-z0-9._:/-]*$') {
+        Write-Host "[$script:ts] Invalid RIFTSENSE_MODEL/coach_model.txt value; using default model." -ForegroundColor Yellow
+        $coachModel = 'opencode-go/deepseek-v4.1-flash'
+    }
     $packBlock = Get-ChampionPackBlock -Champ $Champ -Role $Role
-    $full = $BasePrompt + "`r`n`r`n=== GAME DATA (live) ===`r`n" + $data + "`r`n=== BUILD INTENT (current champion only) ===`r`n" + $intent + $packBlock + "`r`n=== PREVIOUS READOUT ===`r`n" + $prev
+    $macroBlock = ''
+    $macroFile = Join-Path $script:dir 'knowledge\macro\SHARED_GAME_SENSE.md'
+    if (Test-Path -LiteralPath $macroFile) { $macroBlock = ([Environment]::NewLine + '=== SHARED MIDGAME AND LATE-GAME MACRO ===' + [Environment]::NewLine + (Get-Content -LiteralPath $macroFile -Raw -Encoding UTF8)) }
+    $jungleBlock = ''
+    if ($Role -eq 'JUNGLE') {
+        $jungleFile = Join-Path $script:dir 'knowledge\jungle\ADVANCED_JUNGLE.md'
+        if (Test-Path -LiteralPath $jungleFile) { $jungleBlock = ([Environment]::NewLine + '=== ADVANCED JUNGLE INTELLIGENCE (role-wide) ===' + [Environment]::NewLine + (Get-Content -LiteralPath $jungleFile -Raw -Encoding UTF8)) }
+    }
+    $midBlock = ''
+    if ($Role -in @('MIDDLE', 'MID')) {
+        $midFile = Join-Path $script:dir 'knowledge\mid\ADVANCED_MID_LANE.md'
+        if (Test-Path -LiteralPath $midFile) { $midBlock = ([Environment]::NewLine + '=== ADVANCED MID LANE INTELLIGENCE (role-wide) ===' + [Environment]::NewLine + (Get-Content -LiteralPath $midFile -Raw -Encoding UTF8)) }
+    }
+    $tempoBlock = Get-JungleTempoBlock
+    $full = $BasePrompt + $decisionBlock + $playbookBlock + $modeBlock + $macroBlock + $packBlock + $jungleBlock + $midBlock + $tempoBlock + "`r`n`r`n=== GAME DATA (live) ===`r`n" + $data + "`r`n=== BUILD INTENT (current champion only) ===`r`n" + $intent + "`r`n=== PREVIOUS READOUT ===`r`n" + $prev
     $safe = $full.Replace([char]34, [char]39)
     $quoted = ([char]34) + $safe + ([char]34)
-    $argLine = 'run --dir "' + $script:dir + '" --agent lol-coach --variant low --title "LoL AutoCoach" ' + $quoted
+    $argLine = 'run --dir "' + $script:dir + '" --model "' + $coachModel + '" --agent lol-coach --variant low --title "LoL AutoCoach" ' + $quoted
     if ($argLine.Length -gt $MaxCommandLineChars) {
         return [pscustomobject]@{ Ok = $false; Error = ("prompt too large: {0} chars (limit {1})" -f $argLine.Length, $MaxCommandLineChars); Prompt = ''; ArgLine = '' }
     }
@@ -1392,6 +1525,7 @@ try {
         $script:lastGameTime = $gt
         $script:seq++
         Add-GameSnapshot -Data $d -GameTime $gt -Seq $script:seq
+        Add-JungleSnapshot -Data $d -GameTime $gt
         Add-GameEvents -Data $d
 
         $sigParts = @()

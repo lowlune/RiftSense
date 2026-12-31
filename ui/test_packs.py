@@ -169,6 +169,26 @@ class SelectPackTests(unittest.TestCase):
         self.assertIsNotNone(packs.select_pack('Nunu', 'jungle', packs=self.packs,
                                                require_role=True))
 
+    def test_role_split_packs_keep_same_champion_separate(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for role, slug in (('middle', 'ezreal_mid'), ('jungle', 'ezreal_jungle')):
+                pack = fixture_pack(champion='Ezreal', roles=[role])
+                pack['packId'] = slug
+                pack['authoringSchema'] = 'riftsense.champion-role.v1'
+                pack['Mechanics'] = []
+                pack['Decision_Rules'] = []
+                pack['Heuristics'] = []
+                pack['Statistics'] = []
+                pack['Derived_Maths'] = []
+                pack['Abstentions'] = []
+                pack['Patch_Validation'] = [{'status': 'NOT_VALIDATED', 'scope': 'test'}]
+                with open(os.path.join(tmp, slug + '.json'), 'w', encoding='utf-8') as f:
+                    json.dump(pack, f)
+            loaded = packs.load_packs(tmp)
+            self.assertEqual(len(loaded), 2)
+            self.assertEqual(packs.select_pack('Ezreal', 'middle', packs=loaded)['packId'], 'ezreal_mid')
+            self.assertEqual(packs.select_pack('Ezreal', 'jungle', packs=loaded)['packId'], 'ezreal_jungle')
+
     def test_real_pack_selection(self):
         self.assertIsNotNone(packs.select_pack('Nunu & Willump'))
         self.assertIsNotNone(packs.select_pack('nunu', 'jungle'))
@@ -176,6 +196,22 @@ class SelectPackTests(unittest.TestCase):
         self.assertIsNone(packs.select_pack('Warwick', 'support'))
         self.assertIsNone(packs.select_pack('Warwick', require_role=True))
         self.assertIsNotNone(packs.select_pack('Warwick', 'jungle', require_role=True))
+
+    def test_advanced_champion_pool_profiles_select_by_role(self):
+        expected = {
+            'Graves': 'jungle', 'Taliyah': 'jungle', 'Kindred': 'jungle',
+            'Ezreal': 'middle', 'Sylas': 'middle', 'Zyra': 'jungle',
+            'Shyvana': 'jungle', 'Kayn': 'jungle', 'Ahri': 'middle',
+            'Dr. Mundo': 'top', 'Renekton': 'top', 'Volibear': 'top',
+        }
+        for champion, role in expected.items():
+            with self.subTest(champion=champion, role=role):
+                pack = packs.select_pack(champion, role, require_role=True)
+                self.assertIsNotNone(pack)
+                self.assertEqual(pack['_violations'], [])
+                self.assertEqual(pack['Patch_Validation'][0]['status'], 'NOT_VALIDATED')
+                self.assertTrue(all(entry.get('verified') is False
+                                    for entry in pack['decisionRules']))
 
 
 class PackPromptTests(unittest.TestCase):
@@ -285,6 +321,43 @@ class PackPromptTests(unittest.TestCase):
             summary = [item for item in manifest['sections'] if item['id'] == category][0]
             self.assertGreater(summary['bytes'], 0)
             self.assertGreaterEqual(summary['entries'], 1)
+
+
+class CanonicalProfileTests(unittest.TestCase):
+    def test_neeko_canonical_profile_loads_and_selects(self):
+        loaded = packs.load_packs()
+        self.assertIn('neeko', loaded)
+        pack = loaded['neeko']
+        self.assertEqual(pack['authoringSchema'], 'riftsense.champion-profile.v1')
+        for category in ('Mechanics', 'Decision_Rules', 'Heuristics', 'Statistics',
+                         'Derived_Maths', 'Patch_Validation', 'Abstentions'):
+            self.assertIn(category, pack)
+        self.assertEqual(pack['_violations'], [])
+        self.assertEqual(len(pack['mechanics']), len(pack['Mechanics']))
+        self.assertEqual(len(pack['decisionRules']), len(pack['Decision_Rules']))
+        self.assertEqual(len(pack['Patch_Validation']), 1)
+        self.assertEqual(pack['Patch_Validation'][0]['status'], 'NOT_VALIDATED')
+        self.assertIsNotNone(packs.select_pack('Neeko', 'mid', require_role=True))
+
+    def test_canonical_profile_requires_all_seven_categories(self):
+        pack = fixture_pack(authoringSchema='riftsense.champion-profile.v1',
+                            Mechanics=[], Decision_Rules=[], Heuristics=[],
+                            Statistics=[], Derived_Maths=[], Abstentions=[])
+        violations = packs.validate_pack(pack)
+        self.assertIn('Patch_Validation', {row['field'] for row in violations})
+
+    def test_canonical_categories_adapt_to_legacy_runtime(self):
+        pack = fixture_pack(
+            authoringSchema='riftsense.champion-profile.v1',
+            Mechanics=[{'name': 'Passive', 'value': 'test', 'source': 'test'}],
+            Decision_Rules=[{'rule': 'test', 'preconditions': ['input'], 'source': 'test'}],
+            Heuristics=[{'name': 'test', 'note': 'test', 'source': 'test'}],
+            Statistics=[], Derived_Maths=[], Abstentions=[],
+            Patch_Validation=[{'status': 'NOT_VALIDATED', 'scope': 'test'}])
+        packs.validate_pack(pack)
+        self.assertEqual(pack['mechanics'][0]['name'], 'Passive')
+        self.assertEqual(pack['decisionRules'][0]['rule'], 'test')
+        self.assertFalse(pack['mechanics'][0]['verified'])
 
 
 class ValidationTests(unittest.TestCase):
