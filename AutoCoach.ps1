@@ -30,6 +30,22 @@ if ($UpdateCheckHours -lt 1) { $UpdateCheckHours = 6 }
 
 $ErrorActionPreference = 'Continue'
 $script:dir = $PSScriptRoot
+if ($env:LEAGUEHELPER_DATA_DIR) {
+    $script:dataDir = [System.IO.Path]::GetFullPath($env:LEAGUEHELPER_DATA_DIR)
+} elseif ($env:LOCALAPPDATA) {
+    $script:dataDir = Join-Path $env:LOCALAPPDATA 'LeagueHelper'
+} else {
+    $script:dataDir = Join-Path $HOME '.local\share\leaguehelper'
+}
+New-Item -ItemType Directory -Force -Path $script:dataDir | Out-Null
+$env:LEAGUEHELPER_DATA_DIR = $script:dataDir
+foreach ($configName in @('build_intent.txt', 'coach_modes.json')) {
+    $sourceConfig = Join-Path $script:dir $configName
+    $targetConfig = Join-Path $script:dataDir $configName
+    if ((Test-Path -LiteralPath $sourceConfig) -and -not (Test-Path -LiteralPath $targetConfig)) {
+        Copy-Item -LiteralPath $sourceConfig -Destination $targetConfig -ErrorAction SilentlyContinue
+    }
+}
 $script:RunId = ([guid]::NewGuid().ToString('N')).Substring(0, 8)
 $script:liveTmp = Join-Path $env:TEMP ("lol_autocoach_" + $script:RunId + "_live.json")
 $script:scriptOut = Join-Path $env:TEMP ("lol_autocoach_" + $script:RunId + "_livetext.txt")
@@ -37,11 +53,11 @@ $script:tickOut = Join-Path $env:TEMP ("lol_autocoach_" + $script:RunId + "_tick
 $script:tickErr = Join-Path $env:TEMP ("lol_autocoach_" + $script:RunId + "_tick.err")
 $script:deathOut = Join-Path $env:TEMP ("lol_autocoach_" + $script:RunId + "_death.txt")
 $script:deathErr = Join-Path $env:TEMP ("lol_autocoach_" + $script:RunId + "_death.err")
-$script:coachFile = Join-Path $script:dir 'coach_latest.txt'
-$script:coachMeta = Join-Path $script:dir 'coach_latest.json'
-$script:alertMeta = Join-Path $script:dir 'alert_latest.json'
-$script:deathFile = Join-Path $script:dir 'death_latest.txt'
-$script:deathMeta = Join-Path $script:dir 'death_latest.json'
+$script:coachFile = Join-Path $script:dataDir 'coach_latest.txt'
+$script:coachMeta = Join-Path $script:dataDir 'coach_latest.json'
+$script:alertMeta = Join-Path $script:dataDir 'alert_latest.json'
+$script:deathFile = Join-Path $script:dataDir 'death_latest.txt'
+$script:deathMeta = Join-Path $script:dataDir 'death_latest.json'
 $script:apiBase = ($TimelineUrl -replace '/api/events/?$', '')
 if ($script:apiBase -match '^(https?://[^/]+)') { $script:apiBase = $matches[1] }
 if (-not $script:apiBase) { $script:apiBase = 'http://127.0.0.1:7777' }
@@ -1554,7 +1570,7 @@ function New-CoachPrompt {
         return [pscustomobject]@{ Ok = $false; Error = $why; Prompt = ''; ArgLine = '' }
     }
     $intent = ''
-    $intentFile = Join-Path $script:dir 'build_intent.txt'
+    $intentFile = Join-Path $script:dataDir 'build_intent.txt'
     if (Test-Path -LiteralPath $intentFile) {
         $lines = (Get-Content -LiteralPath $intentFile -Raw -Encoding UTF8) -split "`r?`n"
         $planLine = ''
@@ -1587,7 +1603,7 @@ function New-CoachPrompt {
     $experimentalMode = ($modeText -match '(?im)^\s*EXPERIMENTAL\s*=\s*1\s*$')
     $pressureMode = ($modeText -match '(?im)^\s*PRESSURE\s*=\s*1\s*$')
     $scoutNotes = ''
-    $modeJsonFile = Join-Path $script:dir 'coach_modes.json'
+    $modeJsonFile = Join-Path $script:dataDir 'coach_modes.json'
     if (Test-Path -LiteralPath $modeJsonFile) {
         try {
             $modeConfig = Get-Content -LiteralPath $modeJsonFile -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -1631,18 +1647,28 @@ function New-CoachPrompt {
     }
     $tempoBlock = Get-JungleTempoBlock
     $full = $BasePrompt + $decisionBlock + $playbookBlock + $modeBlock + $macroBlock + $packBlock + $jungleBlock + $midBlock + $tempoBlock + "`r`n`r`n=== GAME DATA (live) ===`r`n" + $data + "`r`n=== BUILD INTENT (current champion only) ===`r`n" + $intent + "`r`n=== PREVIOUS READOUT ===`r`n" + $prev
-    $geminiKeyFile = Join-Path $env:LOCALAPPDATA 'LeagueHelper\gemini_api_key.dpapi'
-    if ($env:LOCALAPPDATA -and (Test-Path -LiteralPath $geminiKeyFile)) {
-        $pythonCmd = Get-Command python -ErrorAction SilentlyContinue
-        if (-not $pythonCmd) { $pythonCmd = Get-Command py -ErrorAction SilentlyContinue }
+    $geminiKeyFile = Join-Path $script:dataDir 'gemini_api_key.dpapi'
+    if (Test-Path -LiteralPath $geminiKeyFile) {
+        $workerExe = $env:LEAGUEHELPER_GEMINI_WORKER_EXE
         $worker = Join-Path $script:dir 'tools\gemini_worker.py'
-        if (-not $pythonCmd -or -not (Test-Path -LiteralPath $worker)) {
-            return [pscustomobject]@{ Ok = $false; Error = 'Gemini key is saved, but Python or the Gemini worker is unavailable.'; Prompt = ''; ArgLine = '' }
+        $pythonCmd = $null
+        if (-not ($workerExe -and (Test-Path -LiteralPath $workerExe))) {
+            $pythonCmd = Get-Command python -ErrorAction SilentlyContinue
+            if (-not $pythonCmd) { $pythonCmd = Get-Command py -ErrorAction SilentlyContinue }
+        }
+        if (($workerExe -and -not (Test-Path -LiteralPath $workerExe)) -or
+            (-not $workerExe -and (-not $pythonCmd -or -not (Test-Path -LiteralPath $worker)))) {
+            return [pscustomobject]@{ Ok = $false; Error = 'Gemini key is saved, but the bundled Gemini worker or Python is unavailable.'; Prompt = ''; ArgLine = '' }
         }
         $promptFile = Join-Path $env:TEMP ('leaguehelper_gemini_' + $script:RunId + '_prompt.txt')
         [System.IO.File]::WriteAllText($promptFile, $full, (New-Object System.Text.UTF8Encoding($false)))
-        $script:coachExe = $pythonCmd.Source
-        $argLine = '"' + $worker + '" --prompt-file "' + $promptFile + '"'
+        if ($workerExe -and (Test-Path -LiteralPath $workerExe)) {
+            $script:coachExe = $workerExe
+            $argLine = '--prompt-file "' + $promptFile + '"'
+        } else {
+            $script:coachExe = $pythonCmd.Source
+            $argLine = '"' + $worker + '" --prompt-file "' + $promptFile + '"'
+        }
     } else {
         $script:coachExe = $ocExe
         $safe = $full.Replace([char]34, [char]39)
@@ -1666,18 +1692,25 @@ function Get-ChampionPackBlock {
     param([string]$Champ, [string]$Role = '', [int]$MaxChars = 1800)
     if (-not $Champ) { return '' }
     $packScript = Join-Path $script:dir 'ui\packs.py'
-    if (-not (Test-Path -LiteralPath $packScript)) { return '' }
+    $packsExe = $env:LEAGUEHELPER_PACKS_EXE
     $py = $null
-    foreach ($cand in @('python', 'py')) {
-        $cmd = Get-Command $cand -ErrorAction SilentlyContinue
-        if ($cmd) { $py = $cmd.Source; break }
+    if ($packsExe -and (Test-Path -LiteralPath $packsExe)) {
+        $packCommand = $packsExe
+        $packArgs = @('--prompt', '--champ', "$Champ", '--max-chars', $MaxChars, '--json')
+    } else {
+        if (-not (Test-Path -LiteralPath $packScript)) { return '' }
+        foreach ($cand in @('python', 'py')) {
+            $cmd = Get-Command $cand -ErrorAction SilentlyContinue
+            if ($cmd) { $py = $cmd.Source; break }
+        }
+        if (-not $py) { return '' }
+        $packCommand = $py
+        $packArgs = @($packScript, '--prompt', '--champ', "$Champ", '--max-chars', $MaxChars, '--json')
     }
-    if (-not $py) { return '' }
-    $packText = ''
-    $packArgs = @($packScript, '--prompt', '--champ', "$Champ", '--max-chars', $MaxChars, '--json')
     if ($Role) { $packArgs += @('--role', "$Role", '--require-role') }
+    $packText = ''
     try {
-        $out = & $py @packArgs 2>$null
+        $out = & $packCommand @packArgs 2>$null
         if ($LASTEXITCODE -ne 0) { return '' }
         $raw = (($out | Out-String).Trim())
     } catch {
@@ -1688,15 +1721,14 @@ function Get-ChampionPackBlock {
     try { $parsed = $raw | ConvertFrom-Json } catch { $parsed = $null }
     if ($parsed -and $parsed.ok -and $parsed.text) { $packText = "$($parsed.text)" }
     if (-not $packText) { return '' }
-    return ("`r`n" + $packText)
+    return ([Environment]::NewLine + $packText)
 }
-
 try {
     Write-Host 'Checking Data Dragon assets...' -ForegroundColor DarkGray
     try { Update-DdragonAsset -Names @('item', 'champion') } catch { }
     Close-Session -Reason 'startup'
-    $geminiKeyFile = Join-Path $env:LOCALAPPDATA 'LeagueHelper\gemini_api_key.dpapi'
-    $geminiConfigured = ($env:LOCALAPPDATA -and (Test-Path -LiteralPath $geminiKeyFile))
+    $geminiKeyFile = Join-Path $script:dataDir 'gemini_api_key.dpapi'
+    $geminiConfigured = (Test-Path -LiteralPath $geminiKeyFile)
     if (-not $ocExe -and -not $geminiConfigured) {
         Write-Host 'Connect Gemini in Dashboard > Setup, or install OpenCode. No inference provider is configured.' -ForegroundColor Red
         exit 1

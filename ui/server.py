@@ -6,6 +6,7 @@ import math
 import os
 import re
 import secrets
+import shutil
 import sqlite3
 import ssl
 import tempfile
@@ -38,19 +39,73 @@ else:  # direct script (python3 ui/server.py)
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(BASE)
-CHAMP_FILE = os.path.join(ROOT, 'champion.json')
-ITEM_FILE = os.path.join(ROOT, 'items.json')
-BUILD_FILE = os.path.join(ROOT, 'build_intent.txt')
-COACH_MODES_FILE = os.path.join(ROOT, 'coach_modes.json')
-COACH_FILE = os.path.join(ROOT, 'coach_latest.txt')
-COACH_META_FILE = os.path.join(ROOT, 'coach_latest.json')
-DEATH_FILE = os.path.join(ROOT, 'death_latest.txt')
-DEATH_META_FILE = os.path.join(ROOT, 'death_latest.json')
-ALERT_META_FILE = os.path.join(ROOT, 'alert_latest.json')
-EPOCH_FILE = os.path.join(ROOT, 'game_epoch.json')
-TOKEN_FILE = os.path.join(ROOT, 'dashboard_token.txt')
+
+
+def _default_data_dir():
+    override = os.environ.get('LEAGUEHELPER_DATA_DIR')
+    if override:
+        return os.path.abspath(os.path.expanduser(override))
+    if os.name == 'nt':
+        base = os.environ.get('LOCALAPPDATA') or os.path.expanduser('~')
+        return os.path.join(base, 'LeagueHelper')
+    base = os.environ.get('XDG_DATA_HOME') or os.path.join(os.path.expanduser('~'), '.local', 'share')
+    return os.path.join(base, 'leaguehelper')
+
+
+DATA_DIR = _default_data_dir()
+
+
+def _copy_file_once(source, target):
+    if not os.path.isfile(source) or os.path.exists(target):
+        return
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    try:
+        fd = os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError:
+        return
+    try:
+        with os.fdopen(fd, 'wb') as output, open(source, 'rb') as input_file:
+            shutil.copyfileobj(input_file, output)
+            output.flush()
+            os.fsync(output.fileno())
+    except BaseException:
+        try:
+            os.remove(target)
+        except OSError:
+            pass
+        raise
+
+
+def ensure_user_data():
+    os.makedirs(DATA_DIR, exist_ok=True)
+    # Seed defaults and migrate legacy local state once, without replacing an
+    # AppData file. Data Dragon caches and runtime outputs belong to user data.
+    for name in (
+        'build_intent.txt', 'coach_modes.json', 'champion.json', 'items.json',
+        'coach_latest.txt', 'coach_latest.json', 'death_latest.txt',
+        'death_latest.json', 'alert_latest.json', 'game_epoch.json',
+        'dashboard_token.txt',
+    ):
+        _copy_file_once(os.path.join(ROOT, name), os.path.join(DATA_DIR, name))
+    _copy_file_once(os.path.join(BASE, 'data', 'timeline.db'),
+                    os.path.join(DATA_DIR, 'timeline.db'))
+
+
+CHAMP_FILE = os.path.join(DATA_DIR, 'champion.json')
+ITEM_FILE = os.path.join(DATA_DIR, 'items.json')
+BUILD_FILE = os.path.join(DATA_DIR, 'build_intent.txt')
+COACH_MODES_FILE = os.path.join(DATA_DIR, 'coach_modes.json')
+COACH_FILE = os.path.join(DATA_DIR, 'coach_latest.txt')
+COACH_META_FILE = os.path.join(DATA_DIR, 'coach_latest.json')
+DEATH_FILE = os.path.join(DATA_DIR, 'death_latest.txt')
+DEATH_META_FILE = os.path.join(DATA_DIR, 'death_latest.json')
+ALERT_META_FILE = os.path.join(DATA_DIR, 'alert_latest.json')
+EPOCH_FILE = os.path.join(DATA_DIR, 'game_epoch.json')
+TOKEN_FILE = os.path.join(DATA_DIR, 'dashboard_token.txt')
 DB_PATH = os.path.join(os.path.expanduser('~'), '.local', 'share', 'opencode', 'opencode.db')
 PORT = int(os.environ.get('LEAGUEHELPER_PORT', '7777'))
+if not 1 <= PORT <= 65535:
+    raise ValueError('LEAGUEHELPER_PORT must be from 1 to 65535')
 STARTED_AT = time.time()
 
 ACTION_TTL = {'death': 60.0, 'alert': 30.0, 'objective': 60.0, 'coach': 90.0}
@@ -523,7 +578,7 @@ def lcu_game_time(max_age=30.0):
 
 def build_health():
     db = db_health()
-    lcu = lcu_health()
+    lcu = lcu_health(seed=False)
     now = time.time()
     champ_count = int(ASSETS.get('championCount') or 0)
     item_count = int(ASSETS.get('itemCount') or 0)
@@ -2419,19 +2474,30 @@ class Handler(http.server.BaseHTTPRequestHandler):
         pass
 
 
+ensure_user_data()
 _WRITE_TOKEN = _init_write_token()
 refresh_asset_state()
+
+
+def _initialize_assets():
+    try:
+        ensure_assets()
+        refresh_asset_state()
+    except Exception as ex:
+        print('LeagueHelper asset initialization failed: %s' % ex)
 
 
 def main():
     global _HTTPD
     os.chdir(BASE)
-    ensure_assets()
-    refresh_asset_state()
+    ensure_user_data()
+    # Bind before downloading optional Data Dragon assets; health checks can
+    # now establish server readiness independently of network speed.
     with http.server.ThreadingHTTPServer(('127.0.0.1', PORT), Handler) as httpd:
         _HTTPD = httpd
-        print('LoL Coach UI running at http://127.0.0.1:%d' % PORT)
-        print('Keep this window open. Close it to stop the UI server.')
+        print('LeagueHelper UI running at http://127.0.0.1:%d' % PORT)
+        threading.Thread(target=_initialize_assets, name='LeagueHelper-Assets',
+                         daemon=True).start()
         httpd.serve_forever()
 
 

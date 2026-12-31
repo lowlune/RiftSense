@@ -8,7 +8,12 @@ import time
 from pathlib import Path
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(BASE, 'data')
+if os.environ.get('LEAGUEHELPER_DATA_DIR'):
+    DATA_DIR = os.path.abspath(os.path.expanduser(os.environ['LEAGUEHELPER_DATA_DIR']))
+elif os.name == 'nt':
+    DATA_DIR = os.path.join(os.environ.get('LOCALAPPDATA') or os.path.expanduser('~'), 'LeagueHelper')
+else:
+    DATA_DIR = os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.join(os.path.expanduser('~'), '.local', 'share'), 'leaguehelper')
 DB_PATH = os.environ.get('LEAGUEHELPER_TIMELINE_DB') or os.path.join(DATA_DIR, 'timeline.db')
 DEFAULT_BUDGET = int(os.environ.get('LEAGUEHELPER_INFERENCE_BUDGET', '40'))
 MAX_TEXT = 4000

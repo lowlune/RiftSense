@@ -126,7 +126,13 @@ if (-not $d -or -not $d.gameData) {
 }
 
 $itemGold = @{}
-$itemsCache = Join-Path $PSScriptRoot 'items.json'
+$dataDir = $env:LEAGUEHELPER_DATA_DIR
+if (-not $dataDir) {
+    if ($env:LOCALAPPDATA) { $dataDir = Join-Path $env:LOCALAPPDATA 'LeagueHelper' }
+    else { $dataDir = Join-Path $HOME '.local\share\leaguehelper' }
+}
+if (-not (Test-Path -LiteralPath $dataDir)) { New-Item -ItemType Directory -Force -Path $dataDir | Out-Null }
+$itemsCache = Join-Path $dataDir 'items.json'
 if (-not (Test-Path -LiteralPath $itemsCache)) { Update-DdragonAsset -Names @('item') }
 if (Test-Path -LiteralPath $itemsCache) {
     try {

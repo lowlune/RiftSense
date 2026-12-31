@@ -33,13 +33,19 @@ from datetime import datetime, timezone
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(BASE)
+if os.environ.get('LEAGUEHELPER_DATA_DIR'):
+    DATA_DIR = os.path.abspath(os.path.expanduser(os.environ['LEAGUEHELPER_DATA_DIR']))
+elif os.name == 'nt':
+    DATA_DIR = os.path.join(os.environ.get('LOCALAPPDATA') or os.path.expanduser('~'), 'LeagueHelper')
+else:
+    DATA_DIR = os.path.join(os.environ.get('XDG_DATA_HOME') or os.path.join(os.path.expanduser('~'), '.local', 'share'), 'leaguehelper')
 VERSION_FILE = os.path.join(ROOT, 'VERSION')
-UPDATE_DIR = os.path.join(ROOT, '.update')
+UPDATE_DIR = os.path.join(DATA_DIR, '.update')
 STAGED_DIR = os.path.join(UPDATE_DIR, 'staged')
 EXTRACTED_DIR = os.path.join(UPDATE_DIR, 'extracted')
-LOG_DIR = os.path.join(UPDATE_DIR, 'logs')
+LOG_DIR = os.path.join(DATA_DIR, 'logs')
 LOG_FILE = os.path.join(LOG_DIR, 'update.log')
-STATE_FILE = os.path.join(ROOT, 'update_state.json')
+STATE_FILE = os.path.join(DATA_DIR, 'update_state.json')
 HELPER_FILE = os.path.join(BASE, 'update_apply.ps1')
 
 REPO = 'leaguebuilderguy/LeagueHelper'
@@ -423,6 +429,9 @@ def _asset_from(release):
 # ------------------------------------------------------------------- check
 
 def check(force=False, channel='stable', timeout=10):
+    if os.environ.get('LEAGUEHELPER_FROZEN') == '1':
+        return _result(False, 'managed_install', channel, app_version(),
+                       error='Updates are managed by the LeagueHelper installer.')
     try:
         return _check(force, channel, timeout)
     except Exception as ex:
@@ -555,6 +564,9 @@ def _download_result(ok, status, path, sha256, size, version, error):
 
 
 def download(version=None, channel='stable', timeout=60):
+    if os.environ.get('LEAGUEHELPER_FROZEN') == '1':
+        return _download_result(False, 'managed_install', None, None, 0, version,
+                                'Updates are managed by the LeagueHelper installer.')
     try:
         return _download(version, channel, timeout)
     except Exception as ex:
@@ -816,6 +828,10 @@ def _payload_version(payload_dir):
 
 
 def apply(staged_path=None):
+    if os.environ.get('LEAGUEHELPER_FROZEN') == '1':
+        return {'ok': False, 'status': 'managed_install', 'helper': None,
+                'logPath': LOG_FILE,
+                'error': 'Updates are managed by the LeagueHelper installer.'}
     if os.name != 'nt':
         return {'ok': False, 'status': 'unsupported', 'helper': None,
                 'logPath': LOG_FILE,
@@ -904,6 +920,10 @@ def _staged_info(stored):
 
 
 def state():
+    if os.environ.get('LEAGUEHELPER_FROZEN') == '1':
+        return {'ok': True, 'status': 'managed_install', 'current': app_version(),
+                'latest': None, 'staged': None,
+                'message': 'Updates are managed by the LeagueHelper installer.'}
     stored = _read_state()
     last = stored.get('last_check') if isinstance(stored.get('last_check'), dict) else None
     current = app_version()

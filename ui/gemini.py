@@ -16,11 +16,14 @@ ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions"
 
 
 def key_path():
-    if os.name == "nt":
+    override = os.environ.get("LEAGUEHELPER_DATA_DIR")
+    if override:
+        folder = os.path.abspath(os.path.expanduser(override))
+    elif os.name == "nt":
         base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
         folder = os.path.join(base, "LeagueHelper")
     else:
-        folder = os.path.join(os.path.expanduser("~"), ".local", "share", "leaguehelper")
+        folder = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share"), "leaguehelper")
     os.makedirs(folder, exist_ok=True)
     return os.path.join(folder, "gemini_api_key.dpapi")
 

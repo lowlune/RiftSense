@@ -16,6 +16,20 @@ $script:DdragonAssetFiles = @{
     'champion' = 'champion.json'
 }
 
+function Get-LeagueHelperDataDirectory {
+    if ($env:LEAGUEHELPER_DATA_DIR) {
+        $folder = [System.IO.Path]::GetFullPath($env:LEAGUEHELPER_DATA_DIR)
+    } elseif ($env:LOCALAPPDATA) {
+        $folder = Join-Path $env:LOCALAPPDATA 'LeagueHelper'
+    } else {
+        $folder = Join-Path $HOME '.local\share\leaguehelper'
+    }
+    if (-not (Test-Path -LiteralPath $folder)) {
+        New-Item -ItemType Directory -Force -Path $folder | Out-Null
+    }
+    return $folder
+}
+
 function Get-SpellName {
     param($Id)
     if ($null -eq $Id) { return '-' }
@@ -103,7 +117,7 @@ function Update-DdragonAsset {
     foreach ($name in $Names) {
         $file = $name
         if ($script:DdragonAssetFiles.ContainsKey($name)) { $file = $script:DdragonAssetFiles[$name] }
-        $dest = Join-Path $PSScriptRoot $file
+        $dest = Join-Path (Get-LeagueHelperDataDirectory) $file
         if ($Force -or -not (Test-Path -LiteralPath $dest)) { $todo += $name }
     }
     if (-not $todo) { return }
@@ -113,7 +127,7 @@ function Update-DdragonAsset {
     foreach ($name in $todo) {
         $file = $name
         if ($script:DdragonAssetFiles.ContainsKey($name)) { $file = $script:DdragonAssetFiles[$name] }
-        $dest = Join-Path $PSScriptRoot $file
+        $dest = Join-Path (Get-LeagueHelperDataDirectory) $file
         $tmp = Join-Path $env:TEMP ("leaguehelper_" + $file + "_" + [guid]::NewGuid().ToString('N') + ".json")
         try {
             Invoke-WebRequest -Uri ("https://ddragon.leagueoflegends.com/cdn/{0}/data/en_US/{1}.json" -f $ver, $name) -OutFile $tmp -TimeoutSec 60 -UseBasicParsing -ErrorAction Stop
@@ -126,7 +140,7 @@ function Update-DdragonAsset {
 }
 
 function Get-ChampMap {
-    $cache = Join-Path $PSScriptRoot 'champion.json'
+    $cache = Join-Path (Get-LeagueHelperDataDirectory) 'champion.json'
     $needDownload = $true
     if (Test-Path -LiteralPath $cache) {
         try {

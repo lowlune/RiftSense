@@ -1,0 +1,772 @@
+#!/usr/bin/env python3
+"""LeagueHelper Windows desktop supervisor.
+
+The core web server and AutoCoach remain independently runnable. This module
+owns desktop-only dependencies and supervises the server, PowerShell coach,
+tray icon, and optional WebView2 overlay.
+"""
+from __future__ import annotations
+
+import argparse
+import ctypes
+import json
+import logging
+from logging.handlers import RotatingFileHandler
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import urllib.error
+import urllib.request
+import webbrowser
+
+APP_NAME = "LeagueHelper"
+DEFAULT_PORT = 7777
+SERVER_START_TIMEOUT = 240.0
+HEALTH_INTERVAL = 1.0
+LOG_MAX_BYTES = 2 * 1024 * 1024
+LOG_BACKUPS = 5
+OVERLAY_TITLE = "LeagueHelper Overlay"
+OVERLAY_WIDTH = 500
+OVERLAY_HEIGHT = 310
+
+
+def resource_root() -> Path:
+    """Return read-only resources, both in source mode and PyInstaller mode."""
+    if getattr(sys, "frozen", False):
+        return Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent)).resolve()
+    return Path(__file__).resolve().parents[1]
+
+
+def resolve_data_dir(environ=None, platform=None, home=None) -> Path:
+    """Resolve the writable user-data directory without touching resources."""
+    env = os.environ if environ is None else environ
+    platform = os.name if platform is None else platform
+    override = env.get("LEAGUEHELPER_DATA_DIR")
+    if override:
+        return Path(override).expanduser().resolve()
+    if platform == "nt":
+        base = env.get("LOCALAPPDATA") or str(Path.home() if home is None else home)
+        return (Path(base).expanduser() / APP_NAME).resolve()
+    base = env.get("XDG_DATA_HOME")
+    if not base:
+        base = str((Path.home() if home is None else Path(home)) / ".local" / "share")
+    return (Path(base).expanduser() / "leaguehelper").resolve()
+
+
+def resolve_port(environ=None) -> int:
+    env = os.environ if environ is None else environ
+    raw = env.get("LEAGUEHELPER_PORT", str(DEFAULT_PORT))
+    try:
+        port = int(raw)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("LEAGUEHELPER_PORT must be an integer from 1 to 65535") from exc
+    if not 1 <= port <= 65535:
+        raise ValueError("LEAGUEHELPER_PORT must be an integer from 1 to 65535")
+    return port
+
+
+def dashboard_url(port: int) -> str:
+    return "http://127.0.0.1:%d" % int(port)
+
+
+def health_url(port: int) -> str:
+    return dashboard_url(port) + "/api/health"
+
+
+def seed_user_config(resources: Path, data_dir: Path) -> None:
+    """Seed defaults once. Never overwrite user-owned configuration."""
+    data_dir.mkdir(parents=True, exist_ok=True)
+    for name in ("build_intent.txt", "coach_modes.json"):
+        source = resources / name
+        target = data_dir / name
+        if source.is_file() and not target.exists():
+            try:
+                with source.open("rb") as input_file, target.open("xb") as output_file:
+                    shutil.copyfileobj(input_file, output_file)
+            except FileExistsError:
+                pass
+            except OSError:
+                try:
+                    target.unlink()
+                except OSError:
+                    pass
+                raise
+
+
+def probe_health(port: int, timeout: float = 2.0, opener=None) -> bool:
+    """True only for a responding LeagueHelper health endpoint."""
+    open_url = urllib.request.urlopen if opener is None else opener
+    try:
+        with open_url(health_url(port), timeout=timeout) as response:
+            if getattr(response, "status", 200) != 200:
+                return False
+            payload = json.loads(response.read().decode("utf-8"))
+        return isinstance(payload, dict) and isinstance(payload.get("app"), str) and isinstance(
+            payload.get("status"), str
+        )
+    except (OSError, ValueError, TypeError, urllib.error.URLError, json.JSONDecodeError):
+        return False
+
+
+def wait_for_health(port: int, timeout: float = SERVER_START_TIMEOUT,
+                    interval: float = HEALTH_INTERVAL, process=None,
+                    opener=None, clock=time.monotonic, sleeper=time.sleep) -> bool:
+    deadline = clock() + timeout
+    while clock() < deadline:
+        if probe_health(port, timeout=min(2.0, max(0.1, interval)), opener=opener):
+            return True
+        if process is not None and process.poll() is not None:
+            return False
+        sleeper(interval)
+    return False
+
+
+def configure_logging(data_dir: Path) -> logging.Logger:
+    logs_dir = data_dir / "logs"
+    logs_dir.mkdir(parents=True, exist_ok=True)
+    logger = logging.getLogger("leaguehelper.desktop")
+    logger.setLevel(logging.INFO)
+    logger.propagate = False
+    if not any(getattr(handler, "_leaguehelper_file", False) for handler in logger.handlers):
+        handler = RotatingFileHandler(
+            logs_dir / "desktop.log", maxBytes=LOG_MAX_BYTES,
+            backupCount=LOG_BACKUPS, encoding="utf-8"
+        )
+        handler._leaguehelper_file = True
+        handler.setFormatter(logging.Formatter(
+            "%(asctime)s %(levelname)s %(message)s", "%Y-%m-%d %H:%M:%S"
+        ))
+        logger.addHandler(handler)
+    return logger
+
+
+def _creation_flags(console: bool) -> int:
+    if os.name != "nt":
+        return 0
+    flags = 0x00000200  # CREATE_NEW_PROCESS_GROUP
+    if not console:
+        flags |= getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+    return flags
+
+
+def terminate_process_tree(process, logger=None, timeout: float = 12.0) -> bool:
+    """Stop a process and its descendants; taskkill /T is the Windows path."""
+    if process is None:
+        return True
+    if process.poll() is not None:
+        return True
+    if os.name == "nt":
+        try:
+            subprocess.run(
+                ["taskkill.exe", "/PID", str(process.pid), "/T", "/F"],
+                check=False, capture_output=True, text=True, timeout=timeout
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            if logger:
+                logger.warning("taskkill failed for PID %s: %s", process.pid, exc)
+    else:
+        try:
+            process.terminate()
+        except OSError:
+            pass
+    try:
+        process.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        try:
+            process.kill()
+            process.wait(timeout=5)
+        except (OSError, subprocess.SubprocessError):
+            return False
+    return process.poll() is not None
+
+
+def _pipe_child_output(stream, logger, label):
+    try:
+        for line in iter(stream.readline, ""):
+            if not line:
+                break
+            logger.info("[%s] %s", label, line.rstrip())
+    except (OSError, ValueError) as exc:
+        logger.debug("Output reader for %s stopped: %s", label, exc)
+    finally:
+        try:
+            stream.close()
+        except OSError:
+            pass
+
+
+class WindowsJob:
+    """Kill-on-close Job Object to clean AutoCoach descendants on Windows."""
+    def __init__(self):
+        if os.name != "nt":
+            raise OSError("Windows Job Objects are only available on Windows")
+        self.kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        self.kernel.CreateJobObjectW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p]
+        self.kernel.CreateJobObjectW.restype = ctypes.c_void_p
+        self.kernel.SetInformationJobObject.argtypes = [
+            ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_uint32
+        ]
+        self.kernel.SetInformationJobObject.restype = ctypes.c_int
+        self.kernel.AssignProcessToJobObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+        self.kernel.AssignProcessToJobObject.restype = ctypes.c_int
+        self.kernel.CloseHandle.argtypes = [ctypes.c_void_p]
+        self.kernel.CloseHandle.restype = ctypes.c_int
+        self.handle = self.kernel.CreateJobObjectW(None, None)
+        if not self.handle:
+            raise ctypes.WinError(ctypes.get_last_error())
+
+        class BasicLimitInformation(ctypes.Structure):
+            _fields_ = [
+                ("PerProcessUserTimeLimit", ctypes.c_longlong),
+                ("PerJobUserTimeLimit", ctypes.c_longlong),
+                ("LimitFlags", ctypes.c_uint32),
+                ("MinimumWorkingSetSize", ctypes.c_size_t),
+                ("MaximumWorkingSetSize", ctypes.c_size_t),
+                ("ActiveProcessLimit", ctypes.c_uint32),
+                ("Affinity", ctypes.c_size_t),
+                ("PriorityClass", ctypes.c_uint32),
+                ("SchedulingClass", ctypes.c_uint32),
+            ]
+
+        class IoCounters(ctypes.Structure):
+            _fields_ = [
+                ("ReadOperationCount", ctypes.c_uint64),
+                ("WriteOperationCount", ctypes.c_uint64),
+                ("OtherOperationCount", ctypes.c_uint64),
+                ("ReadTransferCount", ctypes.c_uint64),
+                ("WriteTransferCount", ctypes.c_uint64),
+                ("OtherTransferCount", ctypes.c_uint64),
+            ]
+
+        class ExtendedLimitInformation(ctypes.Structure):
+            _fields_ = [
+                ("BasicLimitInformation", BasicLimitInformation),
+                ("IoInfo", IoCounters),
+                ("ProcessMemoryLimit", ctypes.c_size_t),
+                ("JobMemoryLimit", ctypes.c_size_t),
+                ("PeakProcessMemoryUsed", ctypes.c_size_t),
+                ("PeakJobMemoryUsed", ctypes.c_size_t),
+            ]
+
+        info = ExtendedLimitInformation()
+        info.BasicLimitInformation.LimitFlags = 0x00002000  # KILL_ON_JOB_CLOSE
+        if not self.kernel.SetInformationJobObject(
+            self.handle, 9, ctypes.byref(info), ctypes.sizeof(info)
+        ):
+            error = ctypes.get_last_error()
+            self.close()
+            raise ctypes.WinError(error)
+
+    def assign(self, process) -> bool:
+        process_handle = getattr(process, "_handle", None)
+        if not self.handle or process_handle is None:
+            return False
+        return bool(self.kernel.AssignProcessToJobObject(
+            self.handle, ctypes.c_void_p(int(process_handle))
+        ))
+
+    def close(self):
+        if self.handle:
+            self.kernel.CloseHandle(self.handle)
+            self.handle = None
+
+
+class DesktopSupervisor:
+    def __init__(self, resources=None, data_dir=None, port=None, console=False,
+                 process_factory=subprocess.Popen, opener=None, logger=None):
+        self.resources = Path(resources or resource_root()).resolve()
+        self.data_dir = Path(data_dir or resolve_data_dir()).resolve()
+        self.port = resolve_port() if port is None else int(port)
+        if not 1 <= self.port <= 65535:
+            raise ValueError("port must be from 1 to 65535")
+        self.console = bool(console)
+        self.process_factory = process_factory
+        self.opener = opener
+        self.logger = logger or configure_logging(self.data_dir)
+        self.server_process = None
+        self.server_owned = False
+        self.coach_process = None
+        self.coach_job = None
+        self._lock = threading.RLock()
+        self._shutdown = False
+
+    def child_environment(self):
+        env = os.environ.copy()
+        env["LEAGUEHELPER_DATA_DIR"] = str(self.data_dir)
+        env["LEAGUEHELPER_PORT"] = str(self.port)
+        env["LEAGUEHELPER_FROZEN"] = "1" if getattr(sys, "frozen", False) else "0"
+        if getattr(sys, "frozen", False):
+            app_dir = Path(sys.executable).resolve().parent
+            worker = app_dir / "workers" / "gemini_worker" / "gemini_worker.exe"
+            packs = app_dir / "workers" / "leaguehelper_packs" / "leaguehelper_packs.exe"
+            if worker.is_file():
+                env["LEAGUEHELPER_GEMINI_WORKER_EXE"] = str(worker)
+            if packs.is_file():
+                env["LEAGUEHELPER_PACKS_EXE"] = str(packs)
+        return env
+
+    def _server_command(self):
+        if getattr(sys, "frozen", False):
+            return [sys.executable, "--server"]
+        return [sys.executable, str(Path(__file__).resolve()), "--server"]
+
+    def _start_reader(self, process, label):
+        if process.stdout is not None:
+            thread = threading.Thread(
+                target=_pipe_child_output, args=(process.stdout, self.logger, label),
+                name="LeagueHelper-%s-logs" % label, daemon=True
+            )
+            thread.start()
+
+    def ensure_server(self, timeout=SERVER_START_TIMEOUT):
+        if probe_health(self.port, opener=self.opener):
+            self.server_owned = False
+            self.logger.info("Reusing an already-running LeagueHelper server at %s",
+                             dashboard_url(self.port))
+            return
+        command = self._server_command()
+        self.logger.info("Starting server: %s", command[0])
+        self.server_process = self.process_factory(
+            command, cwd=str(self.resources), env=self.child_environment(),
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            text=True, encoding="utf-8", errors="replace", bufsize=1,
+            creationflags=_creation_flags(self.console)
+        )
+        self.server_owned = True
+        self._start_reader(self.server_process, "server")
+        if not wait_for_health(self.port, timeout=timeout, process=self.server_process,
+                               opener=self.opener):
+            code = self.server_process.poll()
+            if code is None:
+                terminate_process_tree(self.server_process, self.logger)
+            self.server_process = None
+            self.server_owned = False
+            raise RuntimeError(
+                "LeagueHelper server did not become ready at %s within %.0f seconds. "
+                "Check %s" % (health_url(self.port), timeout, self.data_dir / "logs" / "desktop.log")
+            )
+        self.logger.info("Server ready at %s", dashboard_url(self.port))
+
+    def start_autocoach(self):
+        with self._lock:
+            if self._shutdown:
+                raise RuntimeError("desktop app is shutting down")
+            if self.coach_process is not None and self.coach_process.poll() is None:
+                return self.coach_process
+            script = self.resources / "AutoCoach.ps1"
+            if not script.is_file():
+                raise FileNotFoundError("AutoCoach.ps1 is missing from %s" % self.resources)
+            powershell = shutil.which("powershell.exe") or shutil.which("powershell") or shutil.which("pwsh")
+            if not powershell:
+                raise RuntimeError("PowerShell was not found. Install Windows PowerShell 5.1 or PowerShell 7.")
+            command = [
+                powershell, "-NoProfile", "-ExecutionPolicy", "Bypass",
+                "-WindowStyle", "Hidden", "-File", str(script),
+                "-TimelineUrl", dashboard_url(self.port) + "/api/events"
+            ]
+            if getattr(sys, "frozen", False):
+                command.append("-NoUpdateCheck")
+            self.logger.info("Starting AutoCoach")
+            self.coach_process = self.process_factory(
+                command, cwd=str(self.resources), env=self.child_environment(),
+                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                text=True, encoding="utf-8", errors="replace", bufsize=1,
+                creationflags=_creation_flags(self.console)
+            )
+            self._start_reader(self.coach_process, "autocoach")
+            if os.name == "nt":
+                try:
+                    self.coach_job = WindowsJob()
+                    if not self.coach_job.assign(self.coach_process):
+                        self.logger.warning("AutoCoach Job Object assignment failed; using taskkill /T fallback")
+                        self.coach_job.close()
+                        self.coach_job = None
+                except Exception:
+                    self.logger.exception("Could not assign AutoCoach to a Job Object; using taskkill /T fallback")
+                    self.coach_job = None
+            return self.coach_process
+
+    def restart_autocoach(self):
+        with self._lock:
+            current = self.coach_process
+            if current is not None:
+                self.logger.info("Restarting AutoCoach")
+                terminate_process_tree(current, self.logger)
+                self.coach_process = None
+            if self.coach_job is not None:
+                self.coach_job.close()
+                self.coach_job = None
+            return self.start_autocoach()
+
+    def start(self, health_timeout=SERVER_START_TIMEOUT):
+        self.data_dir.mkdir(parents=True, exist_ok=True)
+        seed_user_config(self.resources, self.data_dir)
+        self.ensure_server(timeout=health_timeout)
+        try:
+            self.start_autocoach()
+        except Exception:
+            self.logger.exception("AutoCoach could not be started; dashboard remains available")
+
+    def open_dashboard(self):
+        url = dashboard_url(self.port)
+        self.logger.info("Opening dashboard: %s", url)
+        return webbrowser.open(url)
+
+    def open_logs(self):
+        folder = self.data_dir / "logs"
+        folder.mkdir(parents=True, exist_ok=True)
+        if os.name == "nt":
+            os.startfile(str(folder))
+        else:
+            webbrowser.open(folder.as_uri())
+
+    def shutdown(self):
+        with self._lock:
+            if self._shutdown:
+                return
+            self._shutdown = True
+            self.logger.info("Shutting down LeagueHelper")
+            if self.coach_process is not None:
+                stopped = terminate_process_tree(self.coach_process, self.logger)
+                self.logger.info("AutoCoach process tree stopped: %s", stopped)
+                self.coach_process = None
+            if self.coach_job is not None:
+                self.coach_job.close()
+                self.coach_job = None
+            if self.server_owned and self.server_process is not None:
+                try:
+                    self.server_process.terminate()
+                    self.server_process.wait(timeout=8)
+                except subprocess.TimeoutExpired:
+                    self.server_process.kill()
+                    self.server_process.wait(timeout=5)
+                except OSError as exc:
+                    self.logger.warning("Could not stop server process: %s", exc)
+                self.logger.info("Owned server stopped")
+                self.server_process = None
+                self.server_owned = False
+
+
+def create_tray_image(resources: Path):
+    """Load a shipped icon or draw a simple LeagueHelper fallback with Pillow."""
+    from PIL import Image, ImageDraw
+    for candidate in (resources / "LeagueHelper.ico", resources / "assets" / "LeagueHelper.ico"):
+        if candidate.is_file():
+            try:
+                return Image.open(candidate).convert("RGBA")
+            except OSError:
+                pass
+    image = Image.new("RGBA", (64, 64), (18, 24, 34, 255))
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle((3, 3, 61, 61), radius=13, fill=(26, 40, 58, 255),
+                           outline=(214, 174, 88, 255), width=3)
+    draw.line((16, 45, 28, 17, 39, 45, 48, 25), fill=(245, 241, 230, 255), width=5)
+    draw.ellipse((41, 12, 52, 23), fill=(111, 227, 160, 255))
+    return image
+
+
+def find_overlay_hwnd(title=OVERLAY_TITLE, pid=None):
+    if os.name != "nt":
+        return None
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    target_pid = os.getpid() if pid is None else int(pid)
+    found = []
+    enum_type = ctypes.WINFUNCTYPE(ctypes.c_int, ctypes.c_void_p, ctypes.c_ssize_t)
+    user32.GetWindowThreadProcessId.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32)]
+    user32.GetWindowThreadProcessId.restype = ctypes.c_uint32
+    user32.GetWindowTextW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_int]
+    user32.GetWindowTextW.restype = ctypes.c_int
+    user32.EnumWindows.argtypes = [enum_type, ctypes.c_ssize_t]
+    user32.EnumWindows.restype = ctypes.c_int
+
+    @enum_type
+    def callback(hwnd, _):
+        window_pid = ctypes.c_uint32()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(window_pid))
+        if window_pid.value != target_pid:
+            return 1
+        buffer = ctypes.create_unicode_buffer(512)
+        user32.GetWindowTextW(hwnd, buffer, len(buffer))
+        if title.casefold() in buffer.value.casefold():
+            found.append(int(hwnd))
+            return 0
+        return 1
+
+    user32.EnumWindows(callback, 0)
+    return found[0] if found else None
+
+
+def apply_clickthrough_styles(hwnd):
+    """Apply layered, transparent, tool-window styles to the WebView HWND."""
+    if os.name != "nt" or not hwnd:
+        return False
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    pointer_bits = ctypes.sizeof(ctypes.c_void_p) * 8
+    get_name = "GetWindowLongPtrW" if pointer_bits == 64 else "GetWindowLongW"
+    set_name = "SetWindowLongPtrW" if pointer_bits == 64 else "SetWindowLongW"
+    get_long = getattr(user32, get_name)
+    set_long = getattr(user32, set_name)
+    get_long.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    get_long.restype = ctypes.c_ssize_t
+    set_long.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_ssize_t]
+    set_long.restype = ctypes.c_ssize_t
+    user32.SetWindowPos.argtypes = [
+        ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int,
+        ctypes.c_int, ctypes.c_int, ctypes.c_uint32
+    ]
+    user32.SetWindowPos.restype = ctypes.c_int
+    gwl_exstyle = -20
+    flags = 0x00080000 | 0x00000020 | 0x00000080 | 0x08000000
+    ctypes.set_last_error(0)
+    current = int(get_long(hwnd, gwl_exstyle))
+    last_error = ctypes.get_last_error()
+    if current == 0 and last_error:
+        raise ctypes.WinError(last_error)
+    ctypes.set_last_error(0)
+    previous = int(set_long(hwnd, gwl_exstyle, current | flags))
+    last_error = ctypes.get_last_error()
+    if previous == 0 and last_error:
+        raise ctypes.WinError(last_error)
+    if not user32.SetWindowPos(
+        ctypes.c_void_p(hwnd), ctypes.c_void_p(-1), 0, 0, 0, 0,
+        0x0001 | 0x0002 | 0x0010 | 0x0020
+    ):
+        raise ctypes.WinError(ctypes.get_last_error())
+    return True
+
+
+class DesktopApplication:
+    def __init__(self, supervisor: DesktopSupervisor, console=False, no_browser=False,
+                 disable_clickthrough=False):
+        self.supervisor = supervisor
+        self.console = console
+        self.no_browser = no_browser
+        self.disable_clickthrough = disable_clickthrough
+        self.icon = None
+        self.window = None
+        self._overlay_visible = False
+        self._quit_event = threading.Event()
+        self._tray_thread = None
+        self._window_lock = threading.RLock()
+
+    def _toggle_overlay(self, *_):
+        with self._window_lock:
+            if self.window is None:
+                self.supervisor.logger.warning(
+                    "Overlay unavailable. Install the desktop requirements and ensure WebView2 Runtime is installed."
+                )
+                return
+            try:
+                if self._overlay_visible:
+                    self.window.hide()
+                    self._overlay_visible = False
+                else:
+                    self.window.show()
+                    self._overlay_visible = True
+                    if not self.disable_clickthrough:
+                        threading.Timer(0.8, self._apply_overlay_clickthrough).start()
+            except Exception:
+                self.supervisor.logger.exception("Could not toggle overlay")
+
+    def _apply_overlay_clickthrough(self, *_):
+        if self.disable_clickthrough:
+            return
+        hwnd = find_overlay_hwnd()
+        if not hwnd:
+            self.supervisor.logger.warning("Overlay HWND not found; click-through styles were not applied")
+            return
+        try:
+            if apply_clickthrough_styles(hwnd):
+                self.supervisor.logger.info("Overlay click-through styles applied to HWND %s", hwnd)
+        except Exception:
+            self.supervisor.logger.exception("Failed to apply overlay click-through styles")
+
+    def _on_overlay_closing(self):
+        # Closing by the user means hide; explicit tray Quit must let WebView
+        # destroy its HWND so the GUI loop can exit instead of being vetoed.
+        if self._quit_event.is_set():
+            return True
+        try:
+            self.window.hide()
+            self._overlay_visible = False
+            return False
+        except Exception:
+            return True
+
+    def _on_quit(self, *_):
+        if self._quit_event.is_set():
+            return
+        self._quit_event.set()
+        try:
+            if self.icon is not None:
+                self.icon.stop()
+        except Exception:
+            pass
+        try:
+            if self.window is not None:
+                self.window.destroy()
+        except Exception:
+            pass
+        self.supervisor.shutdown()
+
+    def _make_tray(self):
+        import pystray
+        menu = pystray.Menu(
+            pystray.MenuItem("Open Dashboard", lambda icon, item: self.supervisor.open_dashboard()),
+            pystray.MenuItem("Toggle Borderless Overlay", self._toggle_overlay),
+            pystray.MenuItem("Restart AutoCoach", lambda icon, item: self._restart_from_tray()),
+            pystray.MenuItem("Open Logs Folder", lambda icon, item: self.supervisor.open_logs()),
+            pystray.MenuItem("Quit", self._on_quit)
+        )
+        return pystray.Icon(APP_NAME, create_tray_image(self.supervisor.resources),
+                            "LeagueHelper", menu)
+
+    def _restart_from_tray(self):
+        try:
+            self.supervisor.restart_autocoach()
+        except Exception:
+            self.supervisor.logger.exception("AutoCoach restart failed")
+
+    def run(self):
+        if os.name != "nt":
+            raise RuntimeError("The unified desktop launcher is currently supported on Windows.")
+        try:
+            self.supervisor.start()
+            if not self.no_browser:
+                self.supervisor.open_dashboard()
+            # Do not silently wait forever if the tray backend is unavailable:
+            # the dashboard has already been opened as a recovery path.
+            self.icon = self._make_tray()
+            # pystray's detached mode is designed for applications that run
+            # another GUI event loop (WebView2 in our case).
+            self.icon.run_detached()
+
+            try:
+                import webview
+                screen_width = 1920
+                try:
+                    screen_width = ctypes.windll.user32.GetSystemMetrics(0)
+                except Exception:
+                    pass
+                x = max(0, screen_width - OVERLAY_WIDTH - 24)
+                overlay_url = dashboard_url(self.supervisor.port) + "/overlay?bg=transparent&preset=corner"
+                self.window = webview.create_window(
+                    OVERLAY_TITLE, overlay_url, width=OVERLAY_WIDTH, height=OVERLAY_HEIGHT,
+                    x=x, y=32, frameless=True, transparent=True, on_top=True,
+                    easy_drag=False, hidden=True, resizable=False, confirm_close=False
+                )
+                try:
+                    self.window.events.shown += self._apply_overlay_clickthrough
+                    self.window.events.loaded += self._apply_overlay_clickthrough
+                    self.window.events.closing += self._on_overlay_closing
+                except Exception:
+                    self.supervisor.logger.debug("Some WebView2 window events are unavailable")
+                self.supervisor.logger.info("WebView2 overlay initialized (initially hidden)")
+                webview.start(gui="edgechromium", debug=self.console)
+            except ImportError:
+                self.supervisor.logger.exception(
+                    "pywebview is not installed; desktop tray/dashboard remain available, overlay is disabled"
+                )
+                self._quit_event.wait()
+            except Exception:
+                self.supervisor.logger.exception(
+                    "WebView2 overlay could not start; desktop tray/dashboard remain available"
+                )
+                self._quit_event.wait()
+            return 0
+        except Exception as exc:
+            self.supervisor.logger.exception("Desktop supervisor startup failed")
+            if self.console:
+                raise
+            if os.name == "nt":
+                try:
+                    message = (
+                        "LeagueHelper could not start.\n\n"
+                        + str(exc)
+                        + "\n\nLogs: "
+                        + str(self.supervisor.data_dir / "logs")
+                    )
+                    ctypes.windll.user32.MessageBoxW(None, message, "LeagueHelper", 0x10)
+                except Exception:
+                    pass
+            return 1
+        finally:
+            self._on_quit()
+            if self._tray_thread and self._tray_thread.is_alive():
+                self._tray_thread.join(timeout=3)
+
+
+def _run_server_mode():
+    root = resource_root()
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
+    if sys.stdout is None or sys.stderr is None:
+        logs = resolve_data_dir() / "logs"
+        logs.mkdir(parents=True, exist_ok=True)
+        handle = open(logs / "server.log", "a", encoding="utf-8", buffering=1)
+        if sys.stdout is None:
+            sys.stdout = handle
+        if sys.stderr is None:
+            sys.stderr = handle
+    from ui import server
+    server.main()
+
+
+def _self_test():
+    root = resource_root()
+    data_dir = resolve_data_dir()
+    data_dir.mkdir(parents=True, exist_ok=True)
+    import pystray  # noqa: F401
+    from PIL import Image  # noqa: F401
+    import webview  # noqa: F401
+    ok = bool(root.is_dir() and data_dir.is_dir())
+    print("LeagueHelper packaged self-test: %s" % ("passed" if ok else "failed"))
+    return ok
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="LeagueHelper Windows desktop launcher")
+    parser.add_argument("--console", action="store_true", help="show child process consoles for debugging")
+    parser.add_argument("--no-browser", action="store_true", help="do not open the dashboard automatically")
+    parser.add_argument("--disable-clickthrough", action="store_true",
+                        help="debug overlay interaction without native click-through")
+    parser.add_argument("--server", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--self-test", action="store_true", help=argparse.SUPPRESS)
+    args = parser.parse_args(argv)
+    if args.console and os.name == "nt" and sys.stdout is None:
+        try:
+            ctypes.windll.kernel32.AllocConsole()
+            sys.stdout = open("CONOUT$", "w", encoding="utf-8", buffering=1)
+            sys.stderr = open("CONOUT$", "w", encoding="utf-8", buffering=1)
+        except Exception:
+            pass
+    if args.server:
+        _run_server_mode()
+        return 0
+    if args.self_test:
+        return 0 if _self_test() else 1
+    try:
+        data_dir = resolve_data_dir()
+        supervisor = DesktopSupervisor(
+            resources=resource_root(), data_dir=data_dir,
+            port=resolve_port(), console=args.console
+        )
+        app = DesktopApplication(
+            supervisor, console=args.console, no_browser=args.no_browser,
+            disable_clickthrough=args.disable_clickthrough
+        )
+        return app.run()
+    except Exception as exc:
+        logger = configure_logging(resolve_data_dir())
+        logger.exception("LeagueHelper desktop startup failed: %s", exc)
+        if args.console:
+            raise
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

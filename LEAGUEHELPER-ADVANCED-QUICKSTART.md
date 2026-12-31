@@ -45,3 +45,14 @@ read game memory, inspect the minimap or automate gameplay.
 - Enemy route and camp predictions remain uncertain because CS is not a camp counter and the API does not expose enemy positions, wards or camp states.
 - Provider switching is configurable through the OpenCode model ID; the selected provider must already be authenticated in OpenCode. A signed installer is not included in this preview.
 - This is a source ZIP, not a compiled/signed installer. Automated CI checks source syntax/tests, but the first live Windows gameplay smoke test still needs to happen on your PC.
+
+
+## Unified Windows desktop application
+
+For the all-in-one Windows experience, run Start-LeagueHelper.cmd from a source checkout after installing packaging/requirements-desktop.txt, or install the generated LeagueHelper-Setup installer. The desktop app starts and supervises the local server and AutoCoach, opens the dashboard, and adds a system-tray menu for the borderless overlay, AutoCoach restart, logs, and clean shutdown.
+
+The installed executable lives under %LOCALAPPDATA%\\Programs\\LeagueHelper. User state (build intent, coach modes, Gemini key, reports, timeline database, assets and rotating logs) lives separately under %LOCALAPPDATA%\\LeagueHelper; set LEAGUEHELPER_DATA_DIR to override it. The installer preserves that user data when upgrading or uninstalling.
+
+The installer includes the Microsoft Edge WebView2 Evergreen bootstrapper and installs the runtime when needed. The dashboard still opens in the default browser if the embedded overlay cannot start. For debugging, run LeagueHelper.exe --console from PowerShell, or run python tools\\desktop_app.py --console in a source checkout.
+
+Build locally on Windows with PowerShell 5.1+ and Python 3.11+: .\\tools\\build_exe.ps1. The script creates an onedir executable, bundled Gemini and champion-pack helper executables, and (when Inno Setup 6 is installed) the per-user installer.

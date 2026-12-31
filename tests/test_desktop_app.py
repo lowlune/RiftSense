@@ -1,0 +1,181 @@
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest import mock
+
+from tools import desktop_app
+
+
+class FakeProcess:
+    pid = 1234
+    stdout = None
+
+    def __init__(self, code=None):
+        self.code = code
+        self.terminated = False
+        self.killed = False
+
+    def poll(self):
+        return self.code
+
+    def wait(self, timeout=None):
+        self.code = 0
+        return 0
+
+    def terminate(self):
+        self.terminated = True
+        self.code = 0
+
+    def kill(self):
+        self.killed = True
+        self.code = 1
+
+
+class DesktopPathTests(unittest.TestCase):
+    def test_port_and_urls_honor_environment(self):
+        self.assertEqual(desktop_app.resolve_port({"LEAGUEHELPER_PORT": "8888"}), 8888)
+        self.assertEqual(desktop_app.dashboard_url(8888), "http://127.0.0.1:8888")
+        self.assertEqual(desktop_app.health_url(8888), "http://127.0.0.1:8888/api/health")
+
+    def test_invalid_port_is_rejected(self):
+        for value in ("zero", "0", "65536", "-1"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                desktop_app.resolve_port({"LEAGUEHELPER_PORT": value})
+
+    def test_windows_default_data_dir_and_override(self):
+        path = desktop_app.resolve_data_dir(
+            {"LOCALAPPDATA": r"C:\Users\Tester\AppData\Local"},
+            platform="nt", home=r"C:\Users\Tester"
+        )
+        # On a POSIX CI runner, pathlib intentionally models the host OS.
+        # Assert the selected AppData root and final folder without assuming
+        # that the host can instantiate a native WindowsPath.
+        self.assertEqual(path.name, "LeagueHelper")
+        self.assertIn(r"C:\Users\Tester\AppData\Local", str(path))
+        override = desktop_app.resolve_data_dir(
+            {"LEAGUEHELPER_DATA_DIR": "/tmp/lh-custom"}, platform="nt"
+        )
+        self.assertEqual(str(override), str(Path("/tmp/lh-custom").resolve()))
+
+    def test_first_run_seeds_only_missing_configs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "resources"
+            data = Path(temp) / "user-data"
+            root.mkdir()
+            (root / "build_intent.txt").write_text("default plan", encoding="utf-8")
+            (root / "coach_modes.json").write_text('{"triage": false}', encoding="utf-8")
+            data.mkdir()
+            (data / "build_intent.txt").write_text("my personal plan", encoding="utf-8")
+
+            desktop_app.seed_user_config(root, data)
+
+            self.assertEqual(
+                (data / "build_intent.txt").read_text(encoding="utf-8"),
+                "my personal plan"
+            )
+            self.assertEqual(
+                json.loads((data / "coach_modes.json").read_text(encoding="utf-8")),
+                {"triage": False}
+            )
+
+
+class HealthAndLifecycleTests(unittest.TestCase):
+    def test_health_probe_accepts_degraded_but_valid_leaguehelper_response(self):
+        class Response:
+            status = 200
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self): return b'{"app":"1.0.0","status":"degraded"}'
+
+        opener = mock.Mock(return_value=Response())
+        self.assertTrue(desktop_app.probe_health(7777, opener=opener))
+        opener.assert_called_once_with(
+            "http://127.0.0.1:7777/api/health", timeout=2.0
+        )
+
+    def test_health_probe_rejects_non_leaguehelper_response(self):
+        class Response:
+            status = 200
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self): return b'{"ok":true}'
+
+        self.assertFalse(
+            desktop_app.probe_health(
+                7777, opener=lambda *args, **kwargs: Response()
+            )
+        )
+
+    def test_autocoach_is_gated_on_server_readiness(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "build_intent.txt").write_text("", encoding="utf-8")
+            (root / "coach_modes.json").write_text("{}", encoding="utf-8")
+            supervisor = desktop_app.DesktopSupervisor(
+                resources=root, data_dir=root / "data", port=7777,
+                process_factory=mock.Mock(), logger=mock.Mock()
+            )
+            with mock.patch.object(
+                supervisor, "ensure_server", side_effect=RuntimeError("not ready")
+            ), mock.patch.object(supervisor, "start_autocoach") as start_coach:
+                with self.assertRaises(RuntimeError):
+                    supervisor.start()
+                start_coach.assert_not_called()
+
+    def test_restart_autocoach_stops_old_process_before_new_start(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "AutoCoach.ps1").write_text("", encoding="utf-8")
+            old = FakeProcess()
+            factory = mock.Mock(return_value=FakeProcess())
+            supervisor = desktop_app.DesktopSupervisor(
+                resources=root, data_dir=root / "data", port=7777,
+                process_factory=factory, logger=mock.Mock()
+            )
+            supervisor.coach_process = old
+
+            with mock.patch(
+                "tools.desktop_app.shutil.which", return_value="powershell.exe"
+            ), mock.patch(
+                "tools.desktop_app.terminate_process_tree", return_value=True
+            ) as stop:
+                new_process = supervisor.restart_autocoach()
+
+            stop.assert_called_once_with(old, supervisor.logger)
+            self.assertIs(new_process, supervisor.coach_process)
+            self.assertIsNot(new_process, old)
+            self.assertEqual(factory.call_args.args[0][0], "powershell.exe")
+            self.assertIn(
+                "http://127.0.0.1:7777/api/events",
+                factory.call_args.args[0]
+            )
+
+    def test_shutdown_does_not_stop_a_reused_external_server(self):
+        with tempfile.TemporaryDirectory() as temp:
+            supervisor = desktop_app.DesktopSupervisor(
+                resources=temp, data_dir=Path(temp) / "data",
+                logger=mock.Mock()
+            )
+            external = FakeProcess()
+            supervisor.server_process = external
+            supervisor.server_owned = False
+
+            supervisor.shutdown()
+
+            self.assertFalse(external.terminated)
+
+    def test_process_tree_shutdown_uses_taskkill_tree_on_windows(self):
+        process = FakeProcess()
+        with mock.patch("tools.desktop_app.os.name", "nt"), mock.patch(
+            "tools.desktop_app.subprocess.run"
+        ) as run:
+            self.assertTrue(desktop_app.terminate_process_tree(process))
+
+        command = run.call_args.args[0]
+        self.assertEqual(command[:4], ["taskkill.exe", "/PID", "1234", "/T"])
+        self.assertIn("/F", command)
+
+
+if __name__ == "__main__":
+    unittest.main()

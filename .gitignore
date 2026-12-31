@@ -32,3 +32,8 @@ update_state.json
 
 # local release builds
 dist/
+
+# local desktop build environment and packaging output
+.venv-desktop/
+build/desktop/
+dist/

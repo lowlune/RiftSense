@@ -20,6 +20,8 @@ jobs:
           python-version: "3.12"
       - name: Run unit tests
         run: python -m unittest discover -s ui -v
+      - name: Test desktop supervisor (does not require GUI packages)
+        run: python -m unittest discover -s tests -v
       - name: Test curated matchup compiler
         run: python -m unittest tools.test_build_matchup_packs -v
       - name: Enforce curated matchup pack budgets
@@ -69,6 +71,73 @@ jobs:
               throw ('PowerShell parse failed: ' + $file)
             }
           }
+
+  desktop-package:
+    name: Windows desktop package smoke test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup -y --no-progress
+      - name: Build onedir EXE and installer
+        shell: pwsh
+        run: ./tools/build_exe.ps1 -Version 1.0.0-ci
+      - name: Verify packaged executable and installer outputs
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Test-Path './dist/LeagueHelper/LeagueHelper.exe')) { throw 'LeagueHelper.exe was not produced.' }
+          if (-not (Test-Path './dist/LeagueHelper/workers/gemini_worker/gemini_worker.exe')) { throw 'Gemini worker executable was not bundled.' }
+          if (-not (Test-Path './dist/LeagueHelper/workers/leaguehelper_packs/leaguehelper_packs.exe')) { throw 'Champion-pack helper executable was not bundled.' }
+          if (-not (Test-Path './dist/LeagueHelper-Setup-1.0.0-ci.exe')) { throw 'Installer was not produced.' }
+      - name: Smoke-test frozen server and AppData paths
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:LEAGUEHELPER_PORT = '17777'
+          $dataDir = Join-Path $env:RUNNER_TEMP 'LeagueHelper-desktop-smoke'
+          $env:LEAGUEHELPER_DATA_DIR = $dataDir
+          if (Test-Path $dataDir) { Remove-Item -LiteralPath $dataDir -Recurse -Force }
+          $exe = (Resolve-Path './dist/LeagueHelper/LeagueHelper.exe').Path
+          $appDir = Split-Path -Parent $exe
+          $server = Start-Process -FilePath $exe -ArgumentList '--server' -PassThru -WindowStyle Hidden
+          $health = $null
+          try {
+            for ($attempt = 0; $attempt -lt 90; $attempt++) {
+              if ($server.HasExited) { throw "Frozen server exited with code $($server.ExitCode)." }
+              try {
+                $health = Invoke-RestMethod -Uri 'http://127.0.0.1:17777/api/health' -TimeoutSec 2
+                if ($health.app -and $health.status) { break }
+              } catch { }
+              Start-Sleep -Seconds 1
+            }
+            if (-not ($health -and $health.app -and $health.status)) {
+              throw 'Frozen server did not return a LeagueHelper health response.'
+            }
+            if (-not (Test-Path (Join-Path $dataDir 'dashboard_token.txt'))) {
+              throw 'Server did not create its token in the configured user-data directory.'
+            }
+            if (Test-Path (Join-Path $appDir 'dashboard_token.txt')) {
+              throw 'Server wrote runtime state into the application directory.'
+            }
+          } finally {
+            if (-not $server.HasExited) {
+              & taskkill.exe /PID $server.Id /T /F | Out-Null
+              Start-Sleep -Seconds 2
+            }
+          }
+      - name: Upload Windows desktop build
+        uses: actions/upload-artifact@v4
+        with:
+          name: LeagueHelper-Windows-Desktop
+          path: |
+            dist/LeagueHelper/**
+            dist/LeagueHelper-Setup-1.0.0-ci.exe
+          if-no-files-found: error
 
   portable-preview:
     name: portable source preview
