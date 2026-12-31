@@ -63,6 +63,7 @@ if (-not $ownsMutex) {
 }
 
 $ocExe = (Get-Command opencode -ErrorAction SilentlyContinue).Source
+$script:coachExe = $ocExe
 
 . (Join-Path $script:dir 'common.ps1')
 
@@ -1356,9 +1357,24 @@ function New-CoachPrompt {
     }
     $tempoBlock = Get-JungleTempoBlock
     $full = $BasePrompt + $decisionBlock + $playbookBlock + $modeBlock + $macroBlock + $packBlock + $jungleBlock + $midBlock + $tempoBlock + "`r`n`r`n=== GAME DATA (live) ===`r`n" + $data + "`r`n=== BUILD INTENT (current champion only) ===`r`n" + $intent + "`r`n=== PREVIOUS READOUT ===`r`n" + $prev
-    $safe = $full.Replace([char]34, [char]39)
-    $quoted = ([char]34) + $safe + ([char]34)
-    $argLine = 'run --dir "' + $script:dir + '" --model "' + $coachModel + '" --agent lol-coach --variant low --title "LoL AutoCoach" ' + $quoted
+    $geminiKeyFile = Join-Path $env:LOCALAPPDATA 'RiftSense\gemini_api_key.dpapi'
+    if ($env:LOCALAPPDATA -and (Test-Path -LiteralPath $geminiKeyFile)) {
+        $pythonCmd = Get-Command python -ErrorAction SilentlyContinue
+        if (-not $pythonCmd) { $pythonCmd = Get-Command py -ErrorAction SilentlyContinue }
+        $worker = Join-Path $script:dir 'tools\gemini_worker.py'
+        if (-not $pythonCmd -or -not (Test-Path -LiteralPath $worker)) {
+            return [pscustomobject]@{ Ok = $false; Error = 'Gemini key is saved, but Python or the Gemini worker is unavailable.'; Prompt = ''; ArgLine = '' }
+        }
+        $promptFile = Join-Path $env:TEMP ('riftsense_gemini_' + $script:RunId + '_prompt.txt')
+        [System.IO.File]::WriteAllText($promptFile, $full, (New-Object System.Text.UTF8Encoding($false)))
+        $script:coachExe = $pythonCmd.Source
+        $argLine = '"' + $worker + '" --prompt-file "' + $promptFile + '"'
+    } else {
+        $script:coachExe = $ocExe
+        $safe = $full.Replace([char]34, [char]39)
+        $quoted = ([char]34) + $safe + ([char]34)
+        $argLine = 'run --dir "' + $script:dir + '" --model "' + $coachModel + '" --agent lol-coach --variant low --title "LoL AutoCoach" ' + $quoted
+    }
     if ($argLine.Length -gt $MaxCommandLineChars) {
         return [pscustomobject]@{ Ok = $false; Error = ("prompt too large: {0} chars (limit {1})" -f $argLine.Length, $MaxCommandLineChars); Prompt = ''; ArgLine = '' }
     }
@@ -1369,7 +1385,7 @@ function Start-CoachRun {
     param([string]$ArgLine, [string]$OutFile, [string]$ErrFile)
     if (-not $ArgLine) { return $null }
     if (Test-Path -LiteralPath $OutFile) { Remove-Item -LiteralPath $OutFile -Force -ErrorAction SilentlyContinue }
-    return Start-Process -FilePath $ocExe -ArgumentList $ArgLine -RedirectStandardOutput $OutFile -RedirectStandardError $ErrFile -NoNewWindow -PassThru
+    return Start-Process -FilePath $script:coachExe -ArgumentList $ArgLine -RedirectStandardOutput $OutFile -RedirectStandardError $ErrFile -NoNewWindow -PassThru
 }
 
 function Get-ChampionPackBlock {
@@ -1405,9 +1421,14 @@ try {
     Write-Host 'Checking Data Dragon assets...' -ForegroundColor DarkGray
     try { Update-DdragonAsset -Names @('item', 'champion') } catch { }
     Close-Session -Reason 'startup'
-    if (-not $ocExe) {
-        Write-Host 'opencode is not on PATH. Cleared stale coach output; aborting.' -ForegroundColor Red
+    $geminiKeyFile = Join-Path $env:LOCALAPPDATA 'RiftSense\gemini_api_key.dpapi'
+    $geminiConfigured = ($env:LOCALAPPDATA -and (Test-Path -LiteralPath $geminiKeyFile))
+    if (-not $ocExe -and -not $geminiConfigured) {
+        Write-Host 'Connect Gemini in Dashboard > Setup, or install OpenCode. No inference provider is configured.' -ForegroundColor Red
         exit 1
+    }
+    if ($geminiConfigured) {
+        Write-Host 'Gemini API key detected - AutoCoach will use Gemini directly.' -ForegroundColor Green
     }
 
     Write-Host 'LoL AutoCoach - ticks every ' -NoNewline -ForegroundColor Green
