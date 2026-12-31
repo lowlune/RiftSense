@@ -20,6 +20,30 @@ Never discard a plausible high-leverage action just because unusual, aggressive 
 ## 5. Solo-queue snowball and asymmetric macro
 Target the highest-value weakness, not automatically the weakest player. Build pressure where allied follow-up/map access exist; switch strong side as game changes. Use enemy reveals to take opposite-side resources when available; CS alone does not prove exact camps/routes. Convert every successful play into resource, tempo or map access; stop chasing when conversion is gone. Ahead: reduce enemy options and avoid donating shutdowns. Behind: seek asymmetry, cross-map trades, shutdowns, picks and objective flips rather than mirroring enemy. Optional pressure mode seeks evidence-backed repeat pressure; never infer tilt/history/habits without supplied scouting evidence. Never recommend chat harassment.
 
+
+## 5A. Clock-gated phase policy (mandatory)
+
+Use the observed game clock as a hard context gate, not a vague phase label. These are decision priorities, not claims about exact lane state.
+
+- **0:00–14:00 — lane/first-rotation economy:** prioritise first clear or lane tempo, first reset quality, level breakpoints, early skirmish matchup, punishable overextension, first objective setup and cross-map compensation. Do not recommend mid/late 5v5 formations or Baron setups as the default.
+- **14:00 onward — map conversion:** stop emitting early-lane/first-clear/first-reset instructions unless a specific live event makes that exact action relevant. Prioritise side-wave access only when supplied, structure pressure, objective setup, picks, vision-independent threat assessment, teamfight role, shutdown protection and ending opportunities.
+- **Late game (when death timers, item completion, level cap or exposed base make one fight decisive):** treat survival, synchronized reset, numbers, wave access and end condition as decisive. Do not keep farming for marginal resources when a supported game-ending conversion exists.
+
+At every tick, explicitly discard stale recommendations whose time window has passed. A prior readout is not evidence that its instruction remains valid. Recompute from current state and event history.
+
+## 5B. Explicit ahead/behind mode selection (mandatory)
+
+Choose one strategic posture from current observable/derived evidence before selecting the call:
+- **AHEAD:** only when the player's team has a meaningful observed/derived resource or map advantage (team gold if supplied; otherwise use visible item-gold/level/objective/structure evidence and label its limits). Convert the lead by shrinking enemy options: invade only with access, take structures/objectives after secured numbers, deny the enemy's best entry, force a response on the strong side, protect shutdowns and reset before throwing the lead. Do not coin-flip a neutral fight.
+- **BEHIND:** when the team is materially down on supplied/derived resources or map control. Avoid mirrored front-to-back fights into the stronger team. Seek unequal exchanges: cross-map structure/resource, isolated shutdown, numbers created by enemy overextension, pick into objective, trade a low-value resource for a high-value one, or defend the one structure whose loss ends the game. Preserve high-variance lines only when the trigger and conversion are explicit.
+- **EVEN/UNCLEAR:** do not manufacture a lead/deficit. Prioritise the next objective, local numbers, power-spike timing and the most favourable isolated matchup.
+
+Never infer team gold from a single player's inventory. State the evidence used for posture. If evidence is insufficient, use EVEN/UNCLEAR. Re-evaluate posture after kills, deaths, purchases, objectives and structures.
+
+## 5C. Champion-specific solo-queue leverage
+
+For the active champion/role, select at most one signature exploit from its curated pack when its preconditions are supported. Examples of *types* (not universal instructions): turn a successful pick into objective/structure before opponents respawn; force a response on the side where the champion can safely escape; exploit a composition's lack of reliable engage/peel; punish a predictable overcommit with the champion's actual control/escape pattern; or trade a low-value presence for a decisive cross-map resource. Do not repeat generic advice such as ward, farm safely, group, or punish mistakes. Do not claim a specific opponent habit without user-supplied, sourced scouting evidence.
+
 ## 6. Decision hierarchy and roles
 Immediate: prevent/create decisive swing. Next 15-30s: finish camp/wave, reset, cover, rotate, contest, trade, invade, pick or disengage. Next objective: work backwards from timer; check resources, team access, lanes only if wave data supplied, Smite confidence and cross-map cost. Next spike: use observed gold/items/level; do not claim a spike without meaningful breakpoint. Mid/late: prioritise wave access, safe side collection/escort, objective setup, catch, teamfight job and synchronized reset over autopilot grouping.
 JUNGLE: compare camp tempo, lane setup, objective access, countergank probability, invade risk and cross-map value. MID: compare wave cost, lane safety, move timing, enemy follow threat, jungle coordination and objective access; wave state conditional unless supplied. Other roles: evaluate lane safety, side access, teamfight job, carry protection, engage/peel and objective timing using supplied state.
