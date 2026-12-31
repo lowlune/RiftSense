@@ -137,8 +137,14 @@ def compile_all(check_only=False):
                 print("ERROR: missing compiled pack", pack_id)
                 return 1
             existing = read_json(path)
+            if existing.get("schema") != "riftsense.pack.v2" or existing.get("packId") != pack_id:
+                print("ERROR: schema or packId mismatch in", pack_id)
+                return 1
             if existing.get("roles") != [record["role"]]:
                 print("ERROR: role mismatch in", pack_id)
+                return 1
+            if sorted(set(existing.get("sources", []))) != sorted(set(record.get("sources", []))):
+                print("ERROR: source provenance mismatch in", pack_id)
                 return 1
             actual = existing.get("counters")
             expected = [(name, line) for name, line in record["entries"]]
