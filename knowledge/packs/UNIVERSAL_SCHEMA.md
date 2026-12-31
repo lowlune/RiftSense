@@ -8,8 +8,8 @@ Advanced expands champion coverage.
 
 A pack is declarative JSON, never executable code. The loader selects by canonical
 champion name and normalized role, validates provenance, and renders the existing
-sections: `mechanics`, `derived`, `heuristics`, `statistics`, `itemNotes`,
-`counters`, `decisionRules`, and `abstentions`.
+runtime sections. New profiles author the seven canonical categories below; the
+loader adapts them to the legacy v2 renderer so existing packs remain compatible.
 
 ## Universal dimensions
 
@@ -25,6 +25,42 @@ sections: `mechanics`, `derived`, `heuristics`, `statistics`, `itemNotes`,
 - `abstentions`: explicit missing-input gates that force an ABSTAIN response.
 - `extensions`: reserved metadata for future engine capabilities. The v2 runtime
   does not interpret extension payloads; do not place live-critical rules there.
+
+
+## Mandatory canonical profile categories
+
+New champion profiles set `authoringSchema: "riftsense.champion-profile.v1"` and
+must contain these exact JSON keys:
+
+- `Mechanics`: patch-scoped mechanics; entries require `name`, `value`, `source`.
+  Only set `verified: true` after source and patch review.
+- `Decision_Rules`: actionable rules with `rule`, `preconditions`, and `source`.
+- `Heuristics`: high-elo strategic guidance; entries require `name`, `note`,
+  `source`; always unverified.
+- `Statistics`: sampled data with `name`, `note`, `source`, `sample`;
+  never causal and never verified.
+- `Derived_Maths`: derived calculations with `name`, `value`, `source`;
+  never verified and must disclose assumptions.
+- `Patch_Validation`: validation records with `status` and `scope`; explicitly
+  identify unreviewed mechanics, stale tricks and the patch checked.
+- `Abstentions`: missing-input gates with `when`, `missing`, and `reason`.
+
+The loader maps these canonical keys to the legacy v2 runtime categories in memory.
+Existing lowercase v1/v2 packs continue to load. New profiles may also carry
+legacy `itemNotes` and `counters` arrays; these are optional extension sections.
+
+## Four expertise layers
+
+Every new profile should declare `expertiseLayers`:
+1. `Layer_1_Laning_Clear_Sequencing`: matchup windows, observable cooldowns,
+   wave decisions and punish windows; Jungle packs use camp sequencing, gank
+   volatility and invade windows.
+2. `Layer_2_Champion_Specific_Mechanics`: champion execution and verified
+   interaction rules.
+3. `Layer_3_Jungle_Objective_Intelligence`: API-supported jungle deltas,
+   event-derived last-seen timestamps, camp estimates and objective preparation.
+4. `Layer_4_Concise_Tactical_Output`: one decisive call, concise context,
+   brief reasoning and one immediate action.
 
 ## Future role-module shape
 
