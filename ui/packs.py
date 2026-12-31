@@ -59,7 +59,7 @@ CANONICAL_CATEGORY_ALIASES = {
     'Abstentions': 'abstentions',
 }
 
-CANONICAL_REQUIRED_CATEGORIES = tuple(CANONICAL_CATEGORY_ALIASES.keys())
+CANONICAL_REQUIRED_CATEGORIES = tuple(CANONICAL_CATEGORY_ALIASES.keys()) + ('Patch_Validation',)
 
 REQUIRED_FIELDS = {
     'mechanics': ('name', 'value', 'source'),
@@ -191,6 +191,9 @@ def validate_pack(pack):
             else:
                 pack[runtime_name] = pack[canonical]
     patch_validation = pack.get('Patch_Validation')
+    if authoring_schema and patch_validation is None:
+        violations.append({'field': 'Patch_Validation',
+                           'message': 'canonical patch validation category is required'})
     if patch_validation is not None:
         if not isinstance(patch_validation, list):
             violations.append({'field': 'Patch_Validation', 'message': 'must be a list'})
