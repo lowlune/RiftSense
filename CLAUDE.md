@@ -1,0 +1,4 @@
+@AGENTS.md
+@docs/ARCHITECTURE.md
+@docs/CONTRACTS.md
+@docs/DECISIONS.md
