@@ -7,7 +7,6 @@ the key for the current Windows user on this machine.
 import ctypes
 import json
 import os
-import platform
 import time
 import urllib.error
 import urllib.request
@@ -38,16 +37,24 @@ if os.name == "nt":
         out_blob = _Blob()
         if protect:
             fn = crypt.CryptProtectData
+            fn.argtypes = [ctypes.POINTER(_Blob), ctypes.c_wchar_p, ctypes.POINTER(_Blob),
+                           ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32, ctypes.POINTER(_Blob)]
+            fn.restype = ctypes.c_int
             ok = fn(ctypes.byref(in_blob), "RiftSense Gemini API key", None, None, None, 0, ctypes.byref(out_blob))
         else:
             fn = crypt.CryptUnprotectData
+            fn.argtypes = [ctypes.POINTER(_Blob), ctypes.POINTER(ctypes.c_wchar_p), ctypes.POINTER(_Blob),
+                           ctypes.c_void_p, ctypes.c_void_p, ctypes.c_uint32, ctypes.POINTER(_Blob)]
+            fn.restype = ctypes.c_int
             ok = fn(ctypes.byref(in_blob), None, None, None, None, 0, ctypes.byref(out_blob))
         if not ok:
             raise OSError(ctypes.get_last_error(), "Windows credential protection failed")
         try:
             return ctypes.string_at(out_blob.pbData, out_blob.cbData)
         finally:
-            kernel.LocalFree(out_blob.pbData)
+            kernel.LocalFree.argtypes = [ctypes.c_void_p]
+            kernel.LocalFree.restype = ctypes.c_void_p
+            kernel.LocalFree(ctypes.cast(out_blob.pbData, ctypes.c_void_p))
 else:
     def _dpapi(data, protect):
         return data
