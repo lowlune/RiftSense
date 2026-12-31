@@ -1,7 +1,6 @@
 # RiftSense Advanced - 10-minute preview
 
-This preview keeps the existing RiftSense launcher and overlay. The Neeko Mid pack is
-automatically selected when AutoCoach sees Neeko and the Live Client reports MIDDLE.
+This preview keeps the existing RiftSense launcher and overlay. Role-specific tactical packs are automatically selected from the Live Client champion and role. Open the dashboard's TACTICS page for the full compact briefing and controls.
 
 ## Get it running
 
@@ -28,7 +27,9 @@ read game memory, inspect the minimap or automate gameplay.
 - Role-wide jungle intelligence for every jungler: T-75 Dragon/Grubs/Herald/Baron setup alerts, matchup-based clear archetype priors, enemy-jungle CS/level deltas, and event-driven kill/inventory/gold-spike coaching.
 - High-leverage solo-queue decision policy: identifies win paths, snowball conversions, asymmetric trades and meaningful risk/reward; adds one alternative only when genuinely useful.
 - Static Tactical Playbook: contextual jungle matchup archetypes, target selection, pressure patterns, teamfight heuristics and solo-queue tempo conversion. It is a strategic prior, not copied proprietary matchup data or patch-certified mechanics.
-- Optional modes in `coach_modes.txt`: `TRIAGE=1` adds a one-line WIN PATH / LEVER / FLIP CHECK; `EXPERIMENTAL=1` permits one clearly labelled speculative option; `PRESSURE=1` prioritises evidence-backed repeat pressure. All default OFF.
+- Interactive Tactical Command page: open the dashboard and click **TACTICS**. Browse the active champion-role playbook, enable Decision Triage / Experimental Lines / Pressure Mode, and save optional opponent scouting notes. No manual text-file editing required.
+- Optional modes are stored in `coach_modes.json` and apply on AutoCoach's next inference. Triage adds WIN PATH / LEVER / FLIP CHECK; Experimental permits one labelled speculative option; Pressure prioritises evidence-backed repeat pressure. All default OFF.
+- Sixteen standardized champion-role packs now use `<champ_slug>_<role>.json`; each remains within the existing 1,800-character injection budget and uses the existing pack loader.
 - Shared macro intelligence for EVERY role: midgame map conversion, late-game objective setup, side-lane assignments, teamfight job clarity, safe resets and role-independent win-condition decisions. This is especially important for filled Mid games and for late game when the player's job is less obvious.
 - Concise Diamond+ tactical output and evidence labels.
 - Explicit abstentions for hidden positions, lane wave state, wards and unobserved cooldowns.
