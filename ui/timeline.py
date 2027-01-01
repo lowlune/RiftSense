@@ -610,18 +610,8 @@ def recent(limit=50):
                 'SELECT id, t_game, at_ts, kind, label, json FROM events'
                 ' WHERE game_id=? ORDER BY id DESC LIMIT ?', (game_id, limit)).fetchall()]
             advice = [dict(r) for r in con.execute(
-                'SELECT id, t_game, at_ts, kind, text, session_id, meta_json FROM advice'
+                'SELECT id, t_game, at_ts, kind, text, session_id FROM advice'
                 ' WHERE game_id=? ORDER BY id DESC LIMIT ?', (game_id, limit)).fetchall()]
-            for item in advice:
-                try:
-                    meta = json.loads(item.get('meta_json') or '{}')
-                    item['meta'] = meta if isinstance(meta, dict) else {}
-                except (TypeError, ValueError):
-                    item['meta'] = {}
-                item.pop('meta_json', None)
-                item['explanations'] = [dict(saved) for saved in con.execute(
-                    'SELECT id, question, answer, model, created_at FROM advice_explanations'
-                    ' WHERE advice_id=? ORDER BY id DESC LIMIT 3', (item['id'],)).fetchall()]
         events.reverse()
         advice.reverse()
         history = [dict(r) for r in con.execute(
