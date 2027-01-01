@@ -2713,7 +2713,15 @@ async function pollTimeline(){
         }
       }
     }
+    const activeHistoryDetail = currentExplainAdviceId != null ? findTimelineAdvice(currentExplainAdviceId) : null;
     lastTimeline = j;
+    if (activeHistoryDetail) {
+      const refreshed = findTimelineAdvice(currentExplainAdviceId);
+      if (refreshed) {
+        refreshed.meta = activeHistoryDetail.meta;
+        refreshed.explanations = activeHistoryDetail.explanations;
+      }
+    }
     renderTimeline();
     renderActionHistory();
   } catch (e) { /* keep the last timeline view */ }
@@ -2759,17 +2767,18 @@ async function openAdviceExplain(adviceId){
     if (currentExplainAdviceId !== requestedId) return;
     const detail = response && response.json;
     if (!response || !response.ok || !detail || !detail.ok || !detail.advice) throw new Error('Historical advice record not found.');
-    row.meta = isObj(detail.advice.meta) ? detail.advice.meta : {};
-    row.explanations = Array.isArray(detail.advice.explanations) ? detail.advice.explanations : [];
-    const hasContext = isObj(row.meta.decisionContext) && Object.keys(row.meta.decisionContext).length > 0;
+    const latestRow = findTimelineAdvice(requestedId) || row;
+    latestRow.meta = isObj(detail.advice.meta) ? detail.advice.meta : {};
+    latestRow.explanations = Array.isArray(detail.advice.explanations) ? detail.advice.explanations : [];
+    const hasContext = isObj(latestRow.meta.decisionContext) && Object.keys(latestRow.meta.decisionContext).length > 0;
     if (note) note.textContent = hasContext
-      ? (isObj(row.meta.decision)
+      ? (isObj(latestRow.meta.decision)
         ? 'Decision-time snapshot and a concise original decision summary were saved. Explanation uses that historical record only.'
         : 'Decision-time snapshot was saved. The original alternative analysis was not recorded; comparisons will be labelled retrospective.')
       : 'This is older advice without a decision-time snapshot. Its original reasoning cannot be reliably reconstructed.';
     if (status) status.textContent = hasContext ? '' : 'Historical evidence unavailable for this recommendation.';
     if (submit) submit.disabled = !hasContext;
-    renderSavedAdviceExplanations(row);
+    renderSavedAdviceExplanations(latestRow);
   } catch (e) {
     if (currentExplainAdviceId === requestedId && status) status.textContent = 'Could not load historical record: ' + String(e && e.message ? e.message : e);
   }
