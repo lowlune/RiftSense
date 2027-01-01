@@ -107,6 +107,8 @@ class OverlayMarkupTest(unittest.TestCase):
             'pywebview-drag-region',
             'MOVE OVERLAY',
             'overlayOpacity',
+            'overlayActionFontSize',
+            'actionFontSize',
             'overlayPreset',
             'overlayHideIdle',
             'overlayEditorDone',
@@ -123,6 +125,16 @@ class OverlayMarkupTest(unittest.TestCase):
         self.assertIn("'/overlay'", src)
         self.assertIn("'/overlay.html'", src)
         self.assertIn("'overlay.html'", src)
+
+    def test_advice_text_is_not_silently_truncated_or_ellipsized(self):
+        self.assertNotIn('TEXT_MAX = 400', self.html)
+        self.assertNotIn('text-overflow: ellipsis', self.html)
+        self.assertIn('overflow-y: auto', self.html)
+        self.assertIn('max-height: 36vh', self.html)
+
+    def test_objective_timers_are_visually_separated_from_advice(self):
+        self.assertIn('border-top: 1px solid rgba(255,255,255,.16)', self.html)
+        self.assertIn('margin-top: calc(10px * var(--scale))', self.html)
 
 
 class IndexControlsTest(unittest.TestCase):
