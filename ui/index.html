@@ -1478,8 +1478,9 @@ function renderActionHistory(){
   const list = document.getElementById('actionHistory');
   const count = document.getElementById('actionCount');
   if (!list) return;
-  const saved = lastTimeline && Array.isArray(lastTimeline.advice)
-    ? lastTimeline.advice.slice().reverse().slice(0, 30) : [];
+  const saved = lastTimeline && Array.isArray(lastTimeline.history) && lastTimeline.history.length
+    ? lastTimeline.history.slice(0, 30)
+    : (lastTimeline && Array.isArray(lastTimeline.advice) ? lastTimeline.advice.slice().reverse().slice(0, 30) : []);
   const historySig = saved.length
     ? 'timeline:' + saved.map(a => String(a.id)).join('|')
     : 'local:' + actionHistory.map(h => h.sig).join('|');
@@ -1490,7 +1491,10 @@ function renderActionHistory(){
     list.innerHTML = saved.map(a => {
       const id = num(a.id);
       const why = id != null ? ' <button class="why-advice" type="button" data-advice-id="' + Math.round(id) + '">Why?</button>' : '';
-      return '<li><span class="htime">' + tlClock(a.t_game) + '</span><span class="hkind">' + esc(a.kind || 'coach') + '</span>' +
+      const started = num(a.started_at);
+      const day = started != null ? new Date(started).toLocaleDateString() : '';
+      const gameLabel = (a.champ ? esc(a.champ) + ' · ' : '') + (day ? day + ' · ' : '') + tlClock(a.t_game);
+      return '<li><span class="htime">' + gameLabel + '</span><span class="hkind">' + esc(a.kind || 'coach') + '</span>' +
         highlight(String(a.text || '')) + why + '</li>';
     }).join('');
     return;
@@ -2716,8 +2720,10 @@ async function pollTimeline(){
 }
 
 function findTimelineAdvice(adviceId){
-  const rows = lastTimeline && Array.isArray(lastTimeline.advice) ? lastTimeline.advice : [];
-  return rows.find(a => Number(a && a.id) === Number(adviceId)) || null;
+  const history = lastTimeline && Array.isArray(lastTimeline.history) ? lastTimeline.history : [];
+  const current = lastTimeline && Array.isArray(lastTimeline.advice) ? lastTimeline.advice : [];
+  return history.find(a => Number(a && a.id) === Number(adviceId)) ||
+    current.find(a => Number(a && a.id) === Number(adviceId)) || null;
 }
 
 function renderSavedAdviceExplanations(row){
@@ -2730,7 +2736,7 @@ function renderSavedAdviceExplanations(row){
   ).join('');
 }
 
-function openAdviceExplain(adviceId){
+async function openAdviceExplain(adviceId){
   const row = findTimelineAdvice(adviceId);
   const panel = document.getElementById('adviceExplainPanel');
   if (!row || !panel) return;
@@ -2740,19 +2746,32 @@ function openAdviceExplain(adviceId){
   const question = document.getElementById('adviceExplainQuestion');
   const submit = document.getElementById('adviceExplainSubmit');
   const status = document.getElementById('adviceExplainStatus');
-  const meta = isObj(row.meta) ? row.meta : {};
-  const hasContext = isObj(meta.decisionContext) && Object.keys(meta.decisionContext).length > 0;
   if (recommendation) recommendation.textContent = String(row.text || '');
-  if (note) note.textContent = hasContext
-    ? (isObj(meta.decision)
-      ? 'Decision-time snapshot and a concise original decision summary were saved. Explanation uses that historical record only.'
-      : 'Decision-time snapshot was saved. The original alternative analysis was not recorded; comparisons will be labelled retrospective.')
-    : 'This is older advice without a decision-time snapshot. Its original reasoning cannot be reliably reconstructed.';
+  if (note) note.textContent = 'Loading the original decision-time record…';
   if (question) question.value = '';
-  if (status) status.textContent = hasContext ? '' : 'Historical evidence unavailable for this recommendation.';
-  if (submit) submit.disabled = !hasContext;
+  if (status) status.textContent = '';
+  if (submit) submit.disabled = true;
   renderSavedAdviceExplanations(row);
   panel.hidden = false;
+  const requestedId = currentExplainAdviceId;
+  try {
+    const detail = await fetchJson('/api/advice/detail?id=' + encodeURIComponent(String(requestedId)), 8000);
+    if (currentExplainAdviceId !== requestedId) return;
+    if (!detail || !detail.ok || !detail.advice) throw new Error('Historical advice record not found.');
+    row.meta = isObj(detail.advice.meta) ? detail.advice.meta : {};
+    row.explanations = Array.isArray(detail.advice.explanations) ? detail.advice.explanations : [];
+    const hasContext = isObj(row.meta.decisionContext) && Object.keys(row.meta.decisionContext).length > 0;
+    if (note) note.textContent = hasContext
+      ? (isObj(row.meta.decision)
+        ? 'Decision-time snapshot and a concise original decision summary were saved. Explanation uses that historical record only.'
+        : 'Decision-time snapshot was saved. The original alternative analysis was not recorded; comparisons will be labelled retrospective.')
+      : 'This is older advice without a decision-time snapshot. Its original reasoning cannot be reliably reconstructed.';
+    if (status) status.textContent = hasContext ? '' : 'Historical evidence unavailable for this recommendation.';
+    if (submit) submit.disabled = !hasContext;
+    renderSavedAdviceExplanations(row);
+  } catch (e) {
+    if (currentExplainAdviceId === requestedId && status) status.textContent = 'Could not load historical record: ' + String(e && e.message ? e.message : e);
+  }
 }
 
 async function submitAdviceExplanation(){
