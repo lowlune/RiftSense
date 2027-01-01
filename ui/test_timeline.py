@@ -47,17 +47,18 @@ class TimelineTestCase(unittest.TestCase):
             meta={'decisionContext': {'schemaVersion': 1, 'gameTime': 900},
                   'decision': {'selected': 'Herald', 'confidence': 'medium'}})
         advice = timeline.recent(10)['advice'][0]
-        self.assertIn('decisionContext', advice['meta'])
         saved = timeline.record_explanation(
             advice['id'], 'Why Herald instead of Dragon?', 'Herald was the recorded choice.',
             model='gemini-test')
         self.assertTrue(saved['ok'])
         detail = timeline.advice_detail(advice['id'])
+        self.assertIn('decisionContext', detail['meta'])
         self.assertEqual(detail['meta']['decision']['selected'], 'Herald')
         self.assertEqual(detail['explanations'][0]['question'], 'Why Herald instead of Dragon?')
         self.assertEqual(detail['explanations'][0]['answer'], 'Herald was the recorded choice.')
-        recent = timeline.recent(10)['advice'][0]
-        self.assertEqual(recent['explanations'][0]['model'], 'gemini-test')
+        recent = timeline.recent(10)
+        self.assertTrue(recent['history'][0]['hasDecisionContext'])
+        self.assertEqual(recent['history'][0]['explanationCount'], 1)
 
     def test_history_includes_advice_after_game_closes(self):
         timeline.ensure_game('closed-history', champ='Neeko')
