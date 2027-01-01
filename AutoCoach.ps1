@@ -1361,7 +1361,7 @@ function Handle-TickFailure {
 }
 
 function Start-TickWorker {
-    $tickPrompt = 'Live tick. The live game data and your build intent are included below - answer directly from them. Do not output private chain-of-thought. Output only the ===COACH=== readout exactly per your format.'
+    $tickPrompt = 'Live tick. The live game data and your build intent are included below. Output exactly two blocks in this order: ===DECISION=== followed by one compact JSON object with selected, up to 2 alternatives (option/status/reason/evidence), evidence, risks, unknowns, and confidence (high/medium/low); then ===COACH=== followed by the normal readout exactly per your format. Keep the decision JSON concise (under 1500 characters). This is a brief evidence summary, NOT private chain-of-thought. Never invent missing state.'
     $prep = New-CoachPrompt -BasePrompt $tickPrompt -Champ $script:sessionChamp -Role $script:myPosition
     if (-not $prep.Ok) {
         Handle-TickFailure -Reason ("live snapshot unusable: {0}" -f $prep.Error)
@@ -1380,7 +1380,7 @@ function Start-TickWorker {
         return
     }
     $script:tickRequestId = $rid
-    $script:tickSnapshot = [pscustomobject]@{ Session = $script:sessionId; Seq = $script:seq; GameTime = $script:lastGameTime; CapturedAtSec = Get-ElapsedSeconds }
+    $script:tickSnapshot = [pscustomobject]@{ Session = $script:sessionId; Seq = $script:seq; GameTime = $script:lastGameTime; CapturedAtSec = Get-ElapsedSeconds; DecisionContext = $prep.DecisionContext }
     Write-Host "[$script:ts] Tick started..." -ForegroundColor Cyan
     $p = $null
     try { $p = Start-CoachRun -ArgLine $prep.ArgLine -OutFile $script:tickOut -ErrFile $script:tickErr } catch { $p = $null }
@@ -1413,7 +1413,11 @@ function Update-Workers {
             $out = Read-FileText $script:tickOut
             $body = ''
             $valid = $false
+            $decisionRecord = $null
             if ($code -eq 0) {
+                if ($out -match '(?s)===DECISION===\s*(.*?)\s*===COACH===') {
+                    try { $decisionRecord = Normalize-DecisionRecord ($matches[1].Trim() | ConvertFrom-Json) } catch { $decisionRecord = $null }
+                }
                 if ($out -match '(?s)===COACH===\s*(.*)$') {
                     $body = "$($matches[1])".Trim()
                     if ($body) { $valid = $true }
@@ -1427,7 +1431,10 @@ function Update-Workers {
                 $rid = $script:tickRequestId
                 Complete-Inference -RequestId $rid -Status 'ok'
                 $script:tickRequestId = ''
-                $null = Send-TimelineEvent -Kind 'advice' -AdviceKind 'coach' -Text $body -RequestId $rid -GameTime ([double]$snap.GameTime) -Data @{ seq = [int]$snap.Seq; sourceAgeSec = [math]::Round($snapAge, 3); role = $script:myPosition }
+                $adviceMeta = @{ seq = [int]$snap.Seq; sourceAgeSec = [math]::Round($snapAge, 3); role = $script:myPosition }
+                if ($snap.DecisionContext) { $adviceMeta.decisionContext = $snap.DecisionContext }
+                if ($decisionRecord) { $adviceMeta.decision = $decisionRecord }
+                $null = Send-TimelineEvent -Kind 'advice' -AdviceKind 'coach' -Text $body -RequestId $rid -GameTime ([double]$snap.GameTime) -Data $adviceMeta
                 Publish-Record -JsonPath $script:coachMeta -TextPath $script:coachFile -Kind 'coach' -Status 'ok' -Text $body -ErrorText '' -ObservedGameTime $snap.GameTime -Seq $snap.Seq -SourceAgeSec $snapAge -Extra @{ requestId = $rid; role = $script:myPosition }
                 $script:coachSessionId = $script:sessionId
                 Write-Host $body
@@ -1710,17 +1717,19 @@ function Get-DecisionSnapshot {
         if ($eventName -eq 'ChampionKill') {
             foreach ($p in @($raw.allPlayers)) {
                 $label = Get-PlayerLabel $p
-                if ($label -and ($label -ieq "$($event.KillerName)")) { $entry.killerChampion = "$($p.championName)" }
-                if ($label -and ($label -ieq "$($event.VictimName)")) { $entry.victimChampion = "$($p.championName)" }
+                if ($label -and ($label -ieq "$($event.KillerName)")) { $entry['killerChampion'] = "$($p.championName)" }
+                if ($label -and ($label -ieq "$($event.VictimName)")) { $entry['victimChampion'] = "$($p.championName)" }
             }
         } elseif ($eventName -eq 'DragonKill') {
-            $entry.dragonType = "$($event.DragonType)"
+            $entry['dragonType'] = "$($event.DragonType)"
         }
         $events += [pscustomobject]$entry
     }
 
     $objectives = $null
     try { $objectives = Get-DragonObjectiveState -Data $raw } catch { }
+    $activeLevel = $null
+    if ($me -and ($null -ne $me.level)) { try { $activeLevel = [int]$me.level } catch { } }
     return [pscustomobject]@{
         schemaVersion = 1
         gameTime = [math]::Round([double]$raw.gameData.gameTime, 1)
@@ -1728,7 +1737,7 @@ function Get-DecisionSnapshot {
         activePlayer = [pscustomobject]@{
             champion = "$($me.championName)"
             role = "$($me.position)"
-            level = if ($null -ne $me.level) { [int]$me.level } else { $null }
+            level = $activeLevel
             spendableGold = $gold
             health = $hp
             maxHealth = $maxHp
