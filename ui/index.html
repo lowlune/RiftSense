@@ -2673,7 +2673,7 @@ function renderTimeline(){
   rows.sort((x, y) => (num(x.ts) || 0) - (num(y.ts) || 0));
   const tail = rows.slice(-14);
   list.innerHTML = tail.length
-    ? tail.map(r => `<span class="tlentry ${esc(r.cls)}"><b>${tlClock(r.t)}</b>${esc(r.text.slice(0, 160))}</span>`).join('')
+    ? tail.map(r => `<span class="tlentry ${esc(r.cls)}" title="${esc(r.text)}"><b>${tlClock(r.t)}</b>${esc(r.text.slice(0, 160))}</span>`).join('')
     : '<span class="tlentry">no timeline entries yet</span>';
   strip.style.display = 'flex';
   strip.classList.toggle('open', tlOpen);
