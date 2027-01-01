@@ -517,3 +517,33 @@ The Windows system tray and global hotkey loop may run outside the pywebview GUI
 
 This preserves the existing browser dashboard, local server, user-data layout and runtime contracts.
 
+## ADR-023: Historical Coaching Explanations Are Evidence-Bound
+
+Status: Accepted
+
+Decision:
+
+Each successful coach recommendation may retain a compact, privacy-minimized snapshot of the game state available when the recommendation was generated, together with a concise decision summary (selected action, alternatives, evidence, risks, unknowns and confidence).
+
+- Do not persist the full prompt, API key, summoner identity, or private chain-of-thought.
+- Historical explanations are user-initiated only; do not make an automatic Gemini call for every recommendation.
+- Explanations must use the original decision-time record, never current game state or hindsight.
+- If an alternative was not captured in the original decision summary, label any comparison as retrospective rather than claiming it was the model's original rejection reason.
+- If a legacy advice row has no decision snapshot, say that its original reasoning cannot be reliably reconstructed. Do not invent a justification.
+- Persist successful explanations separately from the advice row so multiple explanations do not overwrite original decision evidence.
+- Timeline schema version 3 adds the advice_explanations table additively; migrations must preserve every existing record.
+
+## ADR-024: Invade and Ability Recommendations Must Respect Observable State
+
+Status: Accepted
+
+Decision:
+
+The coaching model may use only facts exposed by permitted read-only game-data sources. It must distinguish observed state from inference and unknowns.
+
+- The current Live Client feed exposes player alive/dead state and respawn timers, but not live champion coordinates, lane priority, jungle-camp clear events or camp availability. A jungler death can establish a temporary numbers window, not prove that a named camp is up or that the player can safely reach it.
+- Invade recommendations must account for observed death timers and team numbers, but must remain conditional when location, camp state, vision or escape route are unknown. Never present an inferred camp state as observed fact.
+- The current collector exposes learned ability metadata but not the player's cooldown remaining or cast events. Never recommend an immediate ultimate cast when readiness is unknown.
+- Enemy cooldown tracking remains excluded. Do not add minimap pixel detection, screen capture, game-memory reading, or gameplay automation to solve these gaps.
+
+A future source integration that can provide additional live state requires a separate architecture and policy review before implementation.
