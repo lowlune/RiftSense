@@ -1646,7 +1646,10 @@ function New-CoachPrompt {
         if (Test-Path -LiteralPath $midFile) { $midBlock = ([Environment]::NewLine + '=== ADVANCED MID LANE INTELLIGENCE (role-wide) ===' + [Environment]::NewLine + (Get-Content -LiteralPath $midFile -Raw -Encoding UTF8)) }
     }
     $tempoBlock = Get-JungleTempoBlock
-    $full = $BasePrompt + $decisionBlock + $playbookBlock + $modeBlock + $macroBlock + $packBlock + $jungleBlock + $midBlock + $tempoBlock + "`r`n`r`n=== GAME DATA (live) ===`r`n" + $data + "`r`n=== BUILD INTENT (current champion only) ===`r`n" + $intent + "`r`n=== PREVIOUS READOUT ===`r`n" + $prev
+    # The documented Live Client Data API reports learned ability metadata, not cooldown remaining or cast events.
+    # Never turn an unknown player-ultimate cooldown into an unconditional cast-now recommendation.
+    $abilityReadinessBlock = [Environment]::NewLine + '=== PLAYER ABILITY READINESS LIMITATION ===' + [Environment]::NewLine + 'The current collector does not provide your abilities'' cooldown remaining or cast events. Ability rank/name only proves that an ability is learned; it does NOT prove that it is ready. Do not recommend casting your ultimate (R) immediately unless explicit current readiness is present in the supplied live data. Since this pipeline currently supplies no such readiness field, avoid immediate R-cast instructions; choose a useful alternative action or describe a future condition without claiming the ultimate is ready. This is about your own ability only and does not authorize enemy cooldown tracking.'
+    $full = $BasePrompt + $decisionBlock + $playbookBlock + $modeBlock + $macroBlock + $packBlock + $jungleBlock + $midBlock + $tempoBlock + $abilityReadinessBlock + "`r`n`r`n=== GAME DATA (live) ===`r`n" + $data + "`r`n=== BUILD INTENT (current champion only) ===`r`n" + $intent + "`r`n=== PREVIOUS READOUT ===`r`n" + $prev
     $geminiKeyFile = Join-Path $script:dataDir 'gemini_api_key.dpapi'
     if (Test-Path -LiteralPath $geminiKeyFile) {
         $workerExe = $env:LEAGUEHELPER_GEMINI_WORKER_EXE
