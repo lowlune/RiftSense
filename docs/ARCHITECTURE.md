@@ -582,7 +582,7 @@ Recovery shortcuts:
 - Ctrl+Shift+F10: show/hide the overlay.
 - Ctrl+Shift+F11: enter/exit overlay edit mode.
 
-The overlay starts hidden and can be shown from the tray menu or the recovery shortcut.
+The overlay starts hidden and can be shown from the tray menu or the recovery shortcut. Outside an active match it is hidden unless Edit Mode is on; the supervisor polls /api/game every 3 seconds, remembers that the user wants it, and shows it again when a match is live. An unknown game state never hides it.
 
 The overlay must not become the main focus of product development.
 
@@ -606,6 +606,7 @@ Shutdown:
 3. Stop AutoCoach and its child processes.
 4. Close associated Windows Job Objects.
 5. Stop the server only when owned by the supervisor.
+6. End leftover WebView2 and worker descendants of this process, then release the single-instance lock.
 
 The supervisor must not break standalone operation.
 

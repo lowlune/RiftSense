@@ -880,6 +880,7 @@ class DesktopApplication:
         self._overlay_visible = False
         self._overlay_destroyed = threading.Event()
         self._overlay_game_active = None
+        self._overlay_wanted = False  # the user's choice; survives automatic hiding
         self._game_watch_thread = None
         self._quit_event = threading.Event()
         self._quit_done = threading.Event()
@@ -987,18 +988,22 @@ class DesktopApplication:
                 if self._overlay_visible:
                     self.window.hide()
                     self._overlay_visible = False
+                    self._overlay_wanted = False
                     self._record_debug_event("overlay_hidden")
                 else:
                     if not getattr(self, "_overlay_edit_mode", False) and getattr(
                         self, "_overlay_game_active", None
                     ) is False:
+                        self._overlay_wanted = not getattr(self, "_overlay_wanted", False)
                         self.supervisor.logger.info(
-                            "Overlay kept hidden outside an active match "
-                            "(use Edit Overlay Layout to preview)"
+                            "Overlay will %s when a match starts "
+                            "(use Edit Overlay Layout to preview)",
+                            "appear" if self._overlay_wanted else "stay hidden"
                         )
                         self._record_debug_event("overlay_show_blocked_no_game")
                         return
                     self._show_overlay_ui()
+                    self._overlay_wanted = True
                     self._record_debug_event("overlay_shown")
                     if not self.disable_clickthrough:
                         timer = threading.Timer(0.8, self._apply_overlay_clickthrough)
@@ -1030,6 +1035,28 @@ class DesktopApplication:
             self, "_overlay_edit_mode", False
         ):
             self._dispatch_ui(self._hide_overlay_ui)
+        elif active is True and getattr(self, "_overlay_wanted", False) and not getattr(
+            self, "_overlay_visible", False
+        ):
+            self._dispatch_ui(self._restore_overlay_ui)
+
+    def _restore_overlay_ui(self):
+        """Show the overlay again for a new match if the user had it on."""
+        with self._window_lock:
+            if self.window is None or self._overlay_visible or not self._overlay_wanted:
+                return
+            try:
+                self._show_overlay_ui()
+                self.supervisor.logger.info("Overlay shown: match active")
+                self._record_debug_event("overlay_shown_for_match")
+            except Exception:
+                self.supervisor.logger.exception("Could not show the overlay for the match")
+                return
+        if not self.disable_clickthrough:
+            # Never on the GUI thread: applying styles also calls evaluate_js.
+            timer = threading.Timer(0.25, self._apply_overlay_clickthrough)
+            timer.daemon = True
+            timer.start()
 
     def _game_visibility_loop(self):
         while not self._quit_event.wait(GAME_STATE_POLL_SECONDS):
@@ -1309,6 +1336,8 @@ class DesktopApplication:
             self._overlay_edit_mode = False
             self.supervisor.logger.warning("Cannot edit overlay: WebView2 window is unavailable")
             return False
+        if enabled:
+            self._overlay_wanted = True  # after editing, show it in the next match
         if enabled and not self._overlay_visible:
             try:
                 self._show_overlay_ui()

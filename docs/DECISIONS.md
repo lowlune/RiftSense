@@ -556,6 +556,7 @@ Decision:
 
 - Debug mode is on by default during the test phase and has one switch (ui/debugmode.py, LEAGUEHELPER_DEBUG or debug.json). Turn the default off before a public release. Debug output stays local and must not contain keys, tokens or full prompts.
 - Only one desktop instance may run. The owner must acknowledge a second launch; a hung owner is reported and is closed only with the user's consent. Never end a process whose executable name does not match.
+- Outside an active match the overlay is hidden unless Edit Mode is on, and returns in the next match if the user had turned it on. Quit ends the whole process tree.
 - The tray icon and its static menu appear before any server, network or WebView2 work.
 - The overlay window covers a whole display. Cards are placed and sized individually by direct manipulation; there is no shared card container and there are no size sliders. Font size remains a separate setting.
 - Game state, coach availability and advice freshness are three separate facts. No interface may derive "not in a game" from a silent coach or old advice.

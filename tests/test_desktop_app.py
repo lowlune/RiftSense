@@ -579,6 +579,33 @@ class HealthAndLifecycleTests(unittest.TestCase):
             7777, opener=mock.Mock(side_effect=OSError("offline"))
         ))
 
+    def test_overlay_returns_for_each_match_until_the_user_hides_it(self):
+        app = desktop_app.DesktopApplication.__new__(desktop_app.DesktopApplication)
+        app._window_lock = threading.RLock()
+        app._overlay_visible = app._overlay_edit_mode = app._overlay_game_active = False
+        app._overlay_wanted = False
+        app.disable_clickthrough = True
+        app.window, app.supervisor, app._record_debug_event = mock.Mock(), mock.Mock(), mock.Mock()
+        app._dispatch_ui = lambda callback, *args: callback(*args)
+        app._show_overlay_ui = lambda: setattr(app, "_overlay_visible", True)
+
+        app._sync_overlay_visibility_for_game(True)
+        self.assertFalse(app._overlay_visible, "never forced on")
+        app._sync_overlay_visibility_for_game(False)
+        app._toggle_overlay_ui()  # pressed before the match
+        self.assertFalse(app._overlay_visible)
+        for _ in range(2):
+            app._sync_overlay_visibility_for_game(True)
+            self.assertTrue(app._overlay_visible)
+            app._sync_overlay_visibility_for_game(None)
+            self.assertTrue(app._overlay_visible, "a failed probe does not hide it")
+            app._sync_overlay_visibility_for_game(False)
+            self.assertFalse(app._overlay_visible)
+        app._sync_overlay_visibility_for_game(True)
+        app._toggle_overlay_ui()  # hidden by the user during the match
+        app._sync_overlay_visibility_for_game(True)
+        self.assertFalse(app._overlay_visible)
+
     def test_overlay_stays_hidden_outside_active_match_unless_editing(self):
         app = desktop_app.DesktopApplication.__new__(desktop_app.DesktopApplication)
         app._window_lock = threading.RLock()
