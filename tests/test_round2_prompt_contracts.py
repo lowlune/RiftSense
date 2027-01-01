@@ -27,7 +27,7 @@ class Round2PromptContractTests(unittest.TestCase):
         self.assertIn('no_live_champion_coordinates', AUTOCOACH)
         self.assertIn('no_jungle_camp_availability', AUTOCOACH)
         self.assertIn('no_ability_cooldowns', AUTOCOACH)
-        self.assertIn('Do not output private chain-of-thought', AUTOCOACH)
+        self.assertIn('NOT private chain-of-thought', AUTOCOACH)
 
 
 if __name__ == '__main__':
