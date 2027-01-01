@@ -823,6 +823,27 @@ class EpochMigrationTests(unittest.TestCase):
         again = server.game_context((self._payload(), None))
         self.assertEqual(again['session'], rec['session'])
 
+    def _poll(self, wall, game_time):
+        with mock.patch.object(server.time, 'time', return_value=wall):
+            return server.game_context((self._payload(game_time), None))['session']
+
+    def test_frozen_loading_clock_keeps_one_session(self):
+        # 2027-01-01: the clock stood at 0:00 for over two minutes, the session ID
+        # changed mid-game and both UIs rejected every following recommendation.
+        wall = 1798789800.0
+        first = self._poll(wall, 0.036)
+        for waited in range(5, 185, 5):
+            self.assertEqual(self._poll(wall + waited, 0.036), first)
+        for played in range(5, 300, 5):
+            self.assertEqual(self._poll(wall + 180 + played, float(played)), first)
+
+    def test_new_game_still_gets_a_new_session(self):
+        wall = 1798789800.0
+        first = self._poll(wall, 400.0)
+        self.assertNotEqual(self._poll(wall + 60, 1.0), first, 'clock went back')
+        second = self._poll(wall + 65, 6.0)
+        self.assertNotEqual(self._poll(wall + 4000, 900.0), second, 'unobserved gap')
+
     def test_epoch_write_aborts_when_lock_unavailable(self):
         now = int(time.time() * 1000)
         with open(server.EPOCH_FILE, 'w', encoding='utf-8') as f:
@@ -832,6 +853,55 @@ class EpochMigrationTests(unittest.TestCase):
             rec = server.game_context((self._payload(), None))
         self.assertNotIn('session', self._stored())
         self.assertTrue(rec['session'])
+
+
+
+class CoachAvailabilityTests(unittest.TestCase):
+    def check(self, expected, **changes):
+        args = dict(fresh=False, worker_status='ok', live=True, age=100.0, stale_reason='expired')
+        args.update(changes)
+        code, notice = server.coach_availability(**args)
+        self.assertEqual(code, expected)
+        return notice
+
+    def test_game_coach_and_age_are_reported_separately(self):
+        self.assertEqual(self.check('fresh', fresh=True), '')
+        self.assertEqual(self.check('idle', worker_status='no_game', live=False), '')
+        self.assertIn('Game is live', self.check('not_reporting', worker_status='no_game'))
+        self.check('expired')
+        self.assertIn('15 min', self.check('stalled', age=900.0))
+        self.check('stalled', worker_status='starting', age=900.0)
+        self.assertIn('quota', self.check('failed', worker_status='failed', error='quota'))
+        self.check('session_mismatch', stale_reason='session_mismatch')
+        self.check('not_running', worker_status=None)
+
+    def test_refused_connection_right_after_a_snapshot_is_not_no_game(self):
+        with mock.patch.object(server, 'fetch_game', return_value=(None, 'client_unreachable')):
+            for age, status in ((3.0, 'api_error'), (60.0, 'no_game'), (None, 'no_game')):
+                with mock.patch.object(server, 'lcu_health', return_value={'lastSnapshotAgeSec': age}):
+                    self.assertEqual(server.build_state()['status'], status)
+
+
+class LocalServerTests(unittest.TestCase):
+    def test_second_server_cannot_share_the_port(self):
+        first = server.LocalServer(('127.0.0.1', 0), server.Handler)
+        try:
+            with self.assertRaises(OSError):
+                server.LocalServer(first.server_address, server.Handler)
+        finally:
+            first.server_close()
+
+
+class DebugModeTests(unittest.TestCase):
+    def test_default_on_with_config_and_environment_overrides(self):
+        from ui import debugmode
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(debugmode.resolve(folder, {}), (True, 'default'))
+            with open(os.path.join(folder, 'debug.json'), 'w', encoding='utf-8') as handle:
+                handle.write('{"debug": false}')
+            self.assertEqual(debugmode.resolve(folder, {}), (False, 'config'))
+            self.assertEqual(debugmode.resolve(folder, {'LEAGUEHELPER_DEBUG': '1'}), (True, 'env'))
+            self.assertEqual(debugmode.resolve(folder, {'LEAGUEHELPER_DEBUG': 'off'}), (False, 'env'))
 
 
 if __name__ == '__main__':

@@ -441,6 +441,18 @@ Use this table as the current status source. Update it whenever a PR changes one
 | Installer wizard branding | PR #9 | v1.0.3 Windows release build succeeded | Visual inspection of installed wizard not recorded here |
 | v1.0.3 release | PR #12 | CI and Windows release workflow succeeded | User-side install/upgrade confirmation not recorded here |
 
+## Advice missing in a live game (2027-01-01)
+
+[BUG]
+Evidence from the user's timeline.db, game_epoch.json and logs for the 08:50 game:
+- The game clock stood at 0:00 for about 90 seconds. The server then created a second session ID for the same game, and both interfaces rejected five valid recommendations as belonging to another game.
+- AutoCoach stopped reporting at game time 1:32 while the game ran to about 26:36. The desktop process had stopped logging 15 minutes earlier. Most likely explanation, not proven: AutoCoach blocked while writing to that hung process's output pipe.
+- pywebview scanned the JavaScript bridge's public `application` attribute into the native window without end. In a live test a second launch waited 15.0 seconds for the app to respond; with the attribute private it took 0.3 seconds.
+- Quit cancelled its own window close, leaving hidden LeagueHelper processes.
+
+[FIX]
+Session continuity rule, file-based child output, private bridge attributes, corrected close result, single-instance guard, tray-first startup, separate coach availability, full-display overlay with the grey window background removed. Verified by automated tests, real-browser pointer tests at 100% and 125% scale, and a live desktop run without League. Not yet verified over a real League game.
+
 ## Required Windows acceptance checklist
 
 [BACKLOG]
@@ -450,7 +462,10 @@ Run and record one end-to-end verification on the installed v1.0.4 build. From t
 - Confirm tray icon appears (including Windows overflow) and tray actions work.
 - Confirm the native overlay does not create an unwanted taskbar button.
 - Use Ctrl+Shift+F10 to show/hide; use Ctrl+Shift+F11 to enter/exit edit mode.
-- Move the whole overlay using MOVE OVERLAY; resize it; move and scale the clock, coaching and objective cards independently; restart and confirm each keeps its own position.
+- Move every card independently to all parts of the screen; resize with edges and corners; restart and confirm each keeps its position and size. Repeat at 125% or 150% Windows scaling and, if available, on a second display.
+- Start LeagueHelper twice; confirm the second launch only brings the dashboard forward.
+- Choose Quit; confirm in Task Manager that no LeagueHelper process remains.
+- Start the app before the loading screen; confirm advice appears on the dashboard and overlay for the whole game.
 - Outside a game, enter edit mode and confirm the SAMPLE advice card appears, then disappears after Done.
 - In a live game, confirm long advice and a death report keep the clock visible, and that ALT disappears during the death report and when advice expires.
 - Stop AutoCoach during a live game and confirm the dashboard reports that the coach has not reported.

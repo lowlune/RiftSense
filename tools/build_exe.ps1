@@ -68,6 +68,8 @@ $arguments = @(
     '--hidden-import', 'ui.trends',
     '--hidden-import', 'ui.updater',
     '--hidden-import', 'ui.gemini',
+    '--hidden-import', 'ui.debugmode',
+    '--hidden-import', 'tools.single_instance',
     '--hidden-import', 'tools.installer_updater',
     '--hidden-import', 'clr',
     '--hidden-import', 'pythonnet',

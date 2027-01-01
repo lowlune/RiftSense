@@ -41,6 +41,8 @@ box.stale = false;
 box.state = { inGame: false };
 assert(!box.coachContradictsGame(idle), 'no contradiction outside a game');
 assert(box.coachIdleMessage(false).indexOf('not in a game') > 0, 'idle message outside a game');
+box.state = { inGame: true, time: 168 };
+assert(box.coachIdleMessage(false).indexOf('not in a game') < 0, 'delayed game data is not reported as no game');
 
 assert(/not reachable/.test(box.noGameDetail('client_unreachable')), 'client_unreachable is not called reachable');
 assert(/reachable, no active game/.test(box.noGameDetail('no_active_game')), 'no_active_game reported as reachable');

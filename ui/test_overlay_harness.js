@@ -50,24 +50,24 @@ function makeEl(id) {
     },
     setAttribute(k, v) { this[k] = String(v); },
     getAttribute(k) { return this[k] == null ? null : String(this[k]); },
-    addEventListener() {},
+    listeners: {},
+    addEventListener(type, fn) { this.listeners[type] = fn; },
+    setPointerCapture() {},
     appendChild(c) { this.children.push(c); return c; },
   };
 }
 
 const IDS = ['clock', 'conn', 'sources', 'donow', 'donowText', 'death', 'deathText',
-  'deathDetail', 'nextrec', 'nextText', 'ovlTop', 'actions', 'objs',
+  'deathDetail', 'nextrec', 'nextText', 'ovlTop', 'connCard', 'diagCard', 'coachNotice', 'overlay-root',
   'objDragon', 'dragonVal', 'dragonState', 'objBaron', 'baronVal', 'baronState'];
 
-function loadOverlay(search, initialStorage) {
+function loadOverlay(search, initialStorage, screen) {
   const els = {};
   const storage = Object.assign({}, initialStorage || {});
   for (const id of IDS) els[id] = makeEl(id);
   els.donow.style.display = 'none';
   els.death.style.display = 'none';
   els.nextrec.style.display = 'none';
-  for (const id of ['ovlTop', 'actions', 'objs']) els[id].querySelector = () => null;
-  const cards = { '.top': els.ovlTop, '.actions': els.actions, '.objs': els.objs };
   const body = makeEl('body');
   let clockMs = 1000;
   const pending = new Promise(() => {});
@@ -90,13 +90,14 @@ function loadOverlay(search, initialStorage) {
       body,
       documentElement: makeEl('html'),
       getElementById: id => els[id] || null,
-      querySelector: sel => cards[sel] || null,
+      querySelector: () => null,
       createElement: tag => makeEl(tag),
       addEventListener() {},
     },
     fetch: () => pending,
   };
   sandbox.window = sandbox;
+  [sandbox.innerWidth, sandbox.innerHeight] = screen || [2560, 1440];
   vm.createContext(sandbox);
   vm.runInContext(match[1], sandbox, { filename: 'overlay.html' });
   return {
@@ -385,15 +386,87 @@ alt.T.applyCoach(fresh);
 alt.T.applyAction(coachAction);
 assert(alt.altShown(), 'ALT returns after the death report expires');
 
-// Three independently keyed cards.
-const CARDS = 'leaguehelper.overlay.cards.v1';
-const layout = loadOverlay('', { [CARDS]: JSON.stringify({
-  ovlTop: { x: 1, y: 2, scale: 1 }, actions: { x: 3, y: 4, scale: 1.2 }, objs: { x: 5, y: 6, scale: 0.8 } }) });
-assert(layout.els.ovlTop.style.transform.indexOf('3d(1px,2px') >= 0, 'clock card restores its own position');
-assert(layout.els.actions.style.transform.indexOf('scale(1.2)') >= 0, 'coaching card restores its own scale');
-assert(layout.els.objs.style.transform === 'translate3d(5px,6px,0) scale(0.8)', 'objective card restores its own position and scale');
+// Free placement: every element has its own rectangle on the whole display.
+const LAYOUT = 'leaguehelper.overlay.layout.v2';
+const IDS8 = ['ovlTop', 'connCard', 'objDragon', 'objBaron', 'donow', 'nextrec', 'death', 'diagCard'];
+const inside = (r, w, h) => r.x >= 0 && r.y >= 0 && r.x + r.w <= w && r.y + r.h <= h;
+const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+for (const [w, h] of [[2560, 1440], [2048, 1152], [3840, 2160], [1920, 1080]]) {
+  for (const preset of ['corner', 'default', 'strip', 'second-monitor']) {
+    const o = loadOverlay('?preset=' + preset, null, [w, h]);
+    const rects = IDS8.map(id => o.T.currentRect(id));
+    assert(rects.every(r => inside(r, w, h)), preset + ' starts on screen at ' + w + 'x' + h);
+    assert(!rects.some((a, i) => rects.some((b, k) => k > i && overlaps(a, b))), preset + ' cards do not overlap at ' + w + 'x' + h);
+  }
+}
+const layout = loadOverlay('', { [LAYOUT]: JSON.stringify({
+  ovlTop: { x: 2300, y: 1300, w: 200, h: 80 }, donow: { x: 30, y: 900, w: 700, h: 400 }, death: { x: 'bad' } }) });
+assert(layout.els.ovlTop.style.transform === 'translate3d(2300px,1300px,0)', 'clock restores a position beyond the old 1400x1000 limit');
+assert(layout.els.donow.style['--w'] === '700px' && layout.els.donow.style['--h'] === '400px', 'coaching card restores its own size');
+assert(layout.T.currentRect('death').w > 0, 'a damaged saved rectangle falls back to the default');
+const smaller = loadOverlay('', layout.storage, [1920, 1080]);
+assert(inside(smaller.T.currentRect('ovlTop'), 1920, 1080), 'saved layout is pulled back onto a smaller display');
+
+for (const id of IDS8) {
+  const dirs = layout.els[id].children.map(c => c.dataset.dir).sort().join();
+  assert(dirs === 'e,n,ne,nw,s,se,sw,w', id + ' has all eight resize handles');
+}
+const box = { x: 500, y: 500, w: 300, h: 200 }, view = { w: 2560, h: 1440 }, min = [100, 50];
+const sized = {
+  n: [500, 490, 300, 210], s: [500, 500, 300, 190], e: [500, 500, 320, 200], w: [520, 500, 280, 200],
+  nw: [520, 490, 280, 210], ne: [500, 490, 320, 210], sw: [520, 500, 280, 190], se: [500, 500, 320, 190] };
+for (const dir of Object.keys(sized)) {
+  const r = layout.T.resizeRect(box, dir, 20, -10, min, view);
+  assert([r.x, r.y, r.w, r.h].join() === sized[dir].join(), 'handle ' + dir + ' moves only its own edges');
+}
+const tiny = layout.T.resizeRect(box, 'nw', 9999, 9999, min, view);
+assert(tiny.w === 100 && tiny.h === 50 && tiny.x + tiny.w === 800 && tiny.y + tiny.h === 700, 'minimum size keeps the opposite corner fixed');
+const huge = layout.T.resizeRect(box, 'se', 9999, 9999, min, view);
+assert(huge.x + huge.w === 2560 && huge.y + huge.h === 1440, 'cards can grow to the 2K screen edge');
+
+// Real pointer events.
+const ptr = (x, y, target) => ({ button: 0, pointerId: 1, clientX: x, clientY: y, target, preventDefault() {} });
+function gesture(o, id, target, dx, dy) {
+  const on = o.els[id].listeners;
+  on.pointerdown(ptr(100, 100, target)); on.pointermove(ptr(100 + dx, 100 + dy, target)); on.pointerup(ptr(0, 0, target));
+}
+const before2 = layout.T.currentRect('donow'), other = JSON.stringify(layout.T.currentRect('nextrec'));
+gesture(layout, 'donow', layout.els.donow, 1500, -300);
+assert(JSON.stringify(layout.T.currentRect('donow')) === JSON.stringify(before2), 'locked cards ignore the pointer');
+layout.window.__leagueHelperSetEditMode(true);
+gesture(layout, 'donow', layout.els.donow, 1500, -300);
+assert(layout.T.currentRect('donow').x === 1530 && layout.T.currentRect('donow').y === 600, 'card drags across the 2K screen');
+const east = layout.els.donow.children.find(c => c.dataset.dir === 'e');
+gesture(layout, 'donow', east, 60, 500);
+assert(layout.T.currentRect('donow').w === 760 && layout.T.currentRect('donow').h === 400, 'edge handle resizes one side');
+assert(JSON.stringify(layout.T.currentRect('nextrec')) === other, 'other cards do not move');
+assert(loadOverlay('', layout.storage).T.currentRect('donow').x === 1530, 'layout persists');
 layout.window.__leagueHelperResetLayout();
-assert(layout.els.objs.style.transform.indexOf('scale(1)') >= 0 && !(CARDS in layout.storage), 'reset restores all cards');
+assert(!(LAYOUT in layout.storage) && layout.T.currentRect('donow').x !== 1530, 'reset restores default positions');
+const font = loadOverlay('', { 'leaguehelper.overlay.preferences.v1': JSON.stringify({ actionFontSize: 27 }) });
+font.window.__leagueHelperResetLayout();
+assert(font.body.style['--action-font-size'] === '19px', 'reset restores the 19px text size');
+
+// Game state, coach health and advice age are separate facts.
+const sep = loadOverlay('');
+const live = { status: 'live', inGame: true, time: 168, sessionId: 's1' };
+sep.T.applyGame(live);
+sep.T.applyCoach({ text: 'OUT OF GAME', age: 900, status: 'ok', sessionId: null, availability: 'not_reporting',
+  notice: 'Game is live, but the coach has not reported yet. Check AutoCoach.', worker: { status: 'no_game' } });
+assert(sep.T.connInfo().text === 'live' && sep.els.clock.textContent === '2:48', 'a silent coach does not make a 2:48 game look idle');
+assert(/has not reported/.test(sep.els.coachNotice.textContent) && sep.els.diagCard.style.display === 'flex', 'a silent coach is reported during the game');
+sep.T.applyCoach({ text: 'DO NOW: hold', age: 1, status: 'ok', sessionId: 's1', availability: 'fresh', notice: '', worker: { status: 'ok' } });
+assert(sep.els.diagCard.style.display === 'none' && sep.els.donow.style.display === 'flex', 'fresh advice shows without a notice');
+sep.T.applyGame({ status: 'api_error', inGame: false, error: 'timeout' });
+assert(sep.T.inGame && sep.els.donow.style.display === 'flex', 'one failed live poll keeps the game and its advice');
+assert(sep.T.connInfo().text === 'live client error', 'the failed poll itself is still visible');
+sep.advance(61000);
+sep.T.applyGame({ status: 'api_error', inGame: false, error: 'timeout' });
+assert(!sep.T.inGame, 'a long live-client failure ends the grace period');
+sep.T.setDebug(true);
+assert(sep.els.diagCard.style.display === 'flex', 'debug mode keeps troubleshooting visible');
+sep.T.setDebug(false);
+assert(sep.els.diagCard.style.display === 'none', 'troubleshooting hides when debug mode is off');
 
 // Edit mode outside a game.
 const edit = loadOverlay('', { 'leaguehelper.overlay.preferences.v1': JSON.stringify({ hideWhenIdle: true }) });

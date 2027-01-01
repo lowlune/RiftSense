@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+import faulthandler
 import json
 import logging
 from logging.handlers import RotatingFileHandler
@@ -23,20 +24,32 @@ import urllib.error
 import urllib.request
 import webbrowser
 
-from tools import desktop_diagnostics, installer_updater
+# Start-LeagueHelper.cmd runs this file by path, which puts only tools/ on sys.path.
+if not getattr(sys, "frozen", False):
+    _SOURCE_ROOT = str(Path(__file__).resolve().parents[1])
+    if _SOURCE_ROOT not in sys.path:
+        sys.path.insert(0, _SOURCE_ROOT)
+
+from tools import desktop_diagnostics, installer_updater, single_instance
+from ui import debugmode
 
 APP_NAME = "LeagueHelper"
 DEFAULT_PORT = 7777
 SERVER_START_TIMEOUT = 240.0
-HEALTH_INTERVAL = 1.0
+HEALTH_INTERVAL = 0.25
+HANG_DUMP_SECONDS = 30.0
+HEARTBEAT_SECONDS = 5.0
+QUIT_LIMIT_SECONDS = 45.0
 AUTO_UPDATE_START_DELAY = 60.0
 AUTO_UPDATE_INTERVAL = 6 * 60 * 60.0
 AUTO_UPDATE_GAME_RETRY = 15 * 60.0
 LOG_MAX_BYTES = 2 * 1024 * 1024
 LOG_BACKUPS = 5
 OVERLAY_TITLE = "LeagueHelper Overlay"
-OVERLAY_WIDTH = 500
-OVERLAY_HEIGHT = 310
+# The overlay window covers one whole display; cards are placed inside the page.
+# The limits only reject corrupt saved values. They allow multi-monitor and 8K.
+OVERLAY_MAX_WIDTH = 16384
+OVERLAY_MAX_HEIGHT = 16384
 
 
 def resource_root() -> Path:
@@ -140,7 +153,7 @@ def wait_for_health(port: int, timeout: float = SERVER_START_TIMEOUT,
                     opener=None, clock=time.monotonic, sleeper=time.sleep) -> bool:
     deadline = clock() + timeout
     while clock() < deadline:
-        if probe_health(port, timeout=min(2.0, max(0.1, interval)), opener=opener):
+        if probe_health(port, timeout=min(2.0, max(1.0, interval)), opener=opener):
             return True
         if process is not None and process.poll() is not None:
             return False
@@ -148,18 +161,18 @@ def wait_for_health(port: int, timeout: float = SERVER_START_TIMEOUT,
     return False
 
 
-def load_overlay_geometry(data_dir: Path, screen_width: int = 1920):
-    """Load saved overlay bounds, defaulting to the top-right of the primary display."""
-    default = {"x": max(0, int(screen_width) - OVERLAY_WIDTH - 24), "y": 32,
-               "width": OVERLAY_WIDTH, "height": OVERLAY_HEIGHT}
+def load_overlay_geometry(data_dir: Path, screen=(0, 0, 1920, 1080)):
+    """Load the last overlay display bounds, defaulting to the primary display."""
+    default = {"x": int(screen[0]), "y": int(screen[1]),
+               "width": int(screen[2]), "height": int(screen[3])}
     try:
         value = json.loads((Path(data_dir) / "overlay_layout.json").read_text(encoding="utf-8"))
         if not isinstance(value, dict):
             return default
         return {"x": int(value.get("x", default["x"])),
                 "y": int(value.get("y", default["y"])),
-                "width": max(320, min(1400, int(value.get("width", default["width"])))),
-                "height": max(180, min(1000, int(value.get("height", default["height"]))))}
+                "width": max(320, min(OVERLAY_MAX_WIDTH, int(value.get("width", default["width"])))),
+                "height": max(180, min(OVERLAY_MAX_HEIGHT, int(value.get("height", default["height"]))))}
     except (OSError, ValueError, TypeError):
         return default
 
@@ -169,18 +182,87 @@ def save_overlay_geometry(data_dir: Path, bounds: dict):
     path = Path(data_dir) / "overlay_layout.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     safe = {"x": int(bounds["x"]), "y": int(bounds["y"]),
-            "width": max(320, min(1400, int(bounds["width"]))),
-            "height": max(180, min(1000, int(bounds["height"])))}
+            "width": max(320, min(OVERLAY_MAX_WIDTH, int(bounds["width"]))),
+            "height": max(180, min(OVERLAY_MAX_HEIGHT, int(bounds["height"])))}
     temporary = path.with_suffix(".json.tmp")
     temporary.write_text(json.dumps(safe, indent=2), encoding="utf-8")
     temporary.replace(path)
+
+
+def list_monitors():
+    """Return display rectangles as (x, y, width, height), primary display first."""
+    if os.name != "nt":
+        return [(0, 0, 1920, 1080)]
+
+    class RECT(ctypes.Structure):
+        _fields_ = [(name, ctypes.c_long) for name in ("left", "top", "right", "bottom")]
+
+    found = []
+    callback_type = ctypes.WINFUNCTYPE(
+        ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(RECT), ctypes.c_ssize_t
+    )
+
+    @callback_type
+    def callback(_monitor, _dc, rect, _data):
+        r = rect.contents
+        found.append((r.left, r.top, r.right - r.left, r.bottom - r.top))
+        return 1
+
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    user32.EnumDisplayMonitors.argtypes = [
+        ctypes.c_void_p, ctypes.c_void_p, callback_type, ctypes.c_ssize_t
+    ]
+    user32.EnumDisplayMonitors(None, None, callback, 0)
+    found.sort(key=lambda item: (item[:2] != (0, 0), item))
+    return found or [(0, 0, 1920, 1080)]
+
+
+def monitor_index(bounds, monitors):
+    """Pick the display holding the centre of bounds, or the primary display."""
+    x = bounds["x"] + bounds["width"] // 2
+    y = bounds["y"] + bounds["height"] // 2
+    for index, (left, top, width, height) in enumerate(monitors):
+        if left <= x < left + width and top <= y < top + height:
+            return index
+    return 0
+
+
+def overlay_window_bounds(monitor):
+    """Cover the display, minus one pixel row.
+
+    Windows treats a topmost window of the exact display size as a full-screen
+    application, which changes taskbar and notification behaviour.
+    """
+    x, y, width, height = monitor
+    return {"x": x, "y": y, "width": width, "height": height - 1}
+
+
+def make_surface_transparent(native):
+    """Remove the two opaque layers behind transparent WebView2 content.
+
+    pywebview leaves the form's default grey background in place and, on Windows
+    11, enables the Mica system backdrop. Either one shows as a grey box behind
+    the cards. Must run on the GUI thread; pywebview turns Mica back on after a
+    theme change, so this is repeated whenever the overlay is shown.
+    """
+    from System.Drawing import Color
+
+    class MARGINS(ctypes.Structure):
+        _fields_ = [(name, ctypes.c_int) for name in ("left", "right", "top", "bottom")]
+
+    hwnd = ctypes.c_void_p(native.Handle.ToInt64())
+    dwm = ctypes.WinDLL("dwmapi")
+    no_backdrop = ctypes.c_int(1)  # DWMSBT_NONE; ignored before Windows 11
+    dwm.DwmSetWindowAttribute(hwnd, 38, ctypes.byref(no_backdrop), 4)
+    native.BackColor = Color.Black
+    return dwm.DwmExtendFrameIntoClientArea(hwnd, ctypes.byref(MARGINS(-1, -1, -1, -1))) == 0
 
 
 def configure_logging(data_dir: Path) -> logging.Logger:
     logs_dir = data_dir / "logs"
     logs_dir.mkdir(parents=True, exist_ok=True)
     logger = logging.getLogger("leaguehelper.desktop")
-    logger.setLevel(logging.INFO)
+    logger.setLevel(logging.DEBUG if debugmode.enabled(data_dir) else logging.INFO)
     logger.propagate = False
     if not any(getattr(handler, "_leaguehelper_file", False) for handler in logger.handlers):
         handler = RotatingFileHandler(
@@ -235,13 +317,6 @@ def clear_bundled_download_marks(resources: Path, platform=None, logger=None) ->
     return cleared
 
 
-def verification_menu_action(callback, check_id, label):
-    """Create a pystray-compatible two-argument action with captured test context."""
-    def action(icon, item):
-        callback(check_id, label)
-    return action
-
-
 def _creation_flags(console: bool) -> int:
     if os.name != "nt":
         return 0
@@ -282,19 +357,24 @@ def terminate_process_tree(process, logger=None, timeout: float = 12.0) -> bool:
     return process.poll() is not None
 
 
-def _pipe_child_output(stream, logger, label):
+def open_child_log(data_dir: Path, label: str):
+    """Open logs/<label>.log as a child's direct output.
+
+    Children must not write into a pipe read by this process: when the desktop
+    process hung, the pipe filled and AutoCoach froze inside Write-Host for the
+    rest of the game. A file never blocks the writer.
+    """
+    path = Path(data_dir) / "logs" / ("%s.log" % label)
+    path.parent.mkdir(parents=True, exist_ok=True)
     try:
-        for line in iter(stream.readline, ""):
-            if not line:
-                break
-            logger.info("[%s] %s", label, line.rstrip())
-    except (OSError, ValueError) as exc:
-        logger.debug("Output reader for %s stopped: %s", label, exc)
-    finally:
-        try:
-            stream.close()
-        except OSError:
-            pass
+        if path.stat().st_size > LOG_MAX_BYTES:
+            path.replace(path.with_name(path.name + ".1"))
+    except OSError:
+        pass  # missing, or still held by a previous child
+    handle = path.open("ab")
+    handle.write(("--- %s started %s ---\n" % (label, time.strftime("%Y-%m-%d %H:%M:%S"))).encode("utf-8"))
+    handle.flush()
+    return handle
 
 
 class WindowsJob:
@@ -396,6 +476,7 @@ class DesktopSupervisor:
         env = os.environ.copy()
         env["LEAGUEHELPER_DATA_DIR"] = str(self.data_dir)
         env["LEAGUEHELPER_PORT"] = str(self.port)
+        env["LEAGUEHELPER_DEBUG"] = "1" if debugmode.enabled(self.data_dir) else "0"
         env["LEAGUEHELPER_FROZEN"] = "1" if getattr(sys, "frozen", False) else "0"
         if getattr(sys, "frozen", False):
             app_dir = Path(sys.executable).resolve().parent
@@ -412,13 +493,16 @@ class DesktopSupervisor:
             return [sys.executable, "--server"]
         return [sys.executable, str(Path(__file__).resolve()), "--server"]
 
-    def _start_reader(self, process, label):
-        if process.stdout is not None:
-            thread = threading.Thread(
-                target=_pipe_child_output, args=(process.stdout, self.logger, label),
-                name="LeagueHelper-%s-logs" % label, daemon=True
+    def _spawn(self, command, label):
+        output = open_child_log(self.data_dir, label)
+        try:
+            return self.process_factory(
+                command, cwd=str(self.resources), env=self.child_environment(),
+                stdin=subprocess.DEVNULL, stdout=output, stderr=subprocess.STDOUT,
+                creationflags=_creation_flags(self.console)
             )
-            thread.start()
+        finally:
+            output.close()
 
     def ensure_server(self, timeout=SERVER_START_TIMEOUT):
         if probe_health(self.port, opener=self.opener):
@@ -428,14 +512,8 @@ class DesktopSupervisor:
             return
         command = self._server_command()
         self.logger.info("Starting server: %s", command[0])
-        self.server_process = self.process_factory(
-            command, cwd=str(self.resources), env=self.child_environment(),
-            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-            text=True, encoding="utf-8", errors="replace", bufsize=1,
-            creationflags=_creation_flags(self.console)
-        )
+        self.server_process = self._spawn(command, "server")
         self.server_owned = True
-        self._start_reader(self.server_process, "server")
         if not wait_for_health(self.port, timeout=timeout, process=self.server_process,
                                opener=self.opener):
             code = self.server_process.poll()
@@ -445,7 +523,7 @@ class DesktopSupervisor:
             self.server_owned = False
             raise RuntimeError(
                 "LeagueHelper server did not become ready at %s within %.0f seconds. "
-                "Check %s" % (health_url(self.port), timeout, self.data_dir / "logs" / "desktop.log")
+                "Check %s" % (health_url(self.port), timeout, self.data_dir / "logs" / "server.log")
             )
         self.logger.info("Server ready at %s", dashboard_url(self.port))
 
@@ -469,13 +547,7 @@ class DesktopSupervisor:
             if getattr(sys, "frozen", False):
                 command.append("-NoUpdateCheck")
             self.logger.info("Starting AutoCoach")
-            self.coach_process = self.process_factory(
-                command, cwd=str(self.resources), env=self.child_environment(),
-                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                text=True, encoding="utf-8", errors="replace", bufsize=1,
-                creationflags=_creation_flags(self.console)
-            )
-            self._start_reader(self.coach_process, "autocoach")
+            self.coach_process = self._spawn(command, "autocoach")
             if os.name == "nt":
                 try:
                     self.coach_job = WindowsJob()
@@ -598,16 +670,23 @@ def find_overlay_hwnd(title=OVERLAY_TITLE, pid=None):
     return found[0] if found else None
 
 
+def windows_is_shutting_down():
+    """True while Windows signs out or shuts down, which must not be blocked."""
+    return os.name == "nt" and bool(ctypes.windll.user32.GetSystemMetrics(0x2000))
+
+
 def overlay_extended_style(current, interactive=False):
     """Return extended window styles for a tray-only, editable/click-through overlay."""
     layered, tool_window, app_window = 0x00080000, 0x00000080, 0x00040000
     transparent, no_activate = 0x00000020, 0x08000000
-    current |= layered | tool_window
+    current |= tool_window
     current &= ~app_window
     if interactive:
-        current &= ~(transparent | no_activate)
+        # A layered window passes clicks through its transparent pixels, so cards
+        # could not be grabbed reliably while editing.
+        current &= ~(layered | transparent | no_activate)
     else:
-        current |= transparent | no_activate
+        current |= layered | transparent | no_activate
     return current
 
 
@@ -651,34 +730,25 @@ def apply_clickthrough_styles(hwnd):
 
 
 class OverlayBridge:
-    """pywebview bridge for native whole-window dragging while editing."""
+    """pywebview bridge for the overlay page's own edit controls.
+
+    Keep every attribute private. pywebview scans public attributes recursively
+    to build the JavaScript API; a public reference to the application led it
+    into the native .NET window, which recursed without end and froze the app.
+    """
     def __init__(self, application):
-        self.application = application
+        self._application = application
 
     def end_overlay_edit_mode(self):
         """Exit edit mode from the overlay's own Done control."""
-        self.application._set_overlay_edit_mode(False)
+        self._application._set_overlay_edit_mode(False)
         return True
 
-    def begin_overlay_drag(self):
-        if not self.application._overlay_edit_mode or os.name != "nt":
+    def next_overlay_display(self):
+        """Move the full-screen overlay to the next display while editing."""
+        if not self._application._overlay_edit_mode:
             return False
-        return self.application._dispatch_ui(self.application._begin_overlay_drag_ui)
-
-    def resize_overlay(self, bounds):
-        """Resize the native overlay window while layout edit mode is active."""
-        if not self.application._overlay_edit_mode or os.name != "nt":
-            return False
-        if not isinstance(bounds, dict):
-            return False
-        try:
-            width = max(320, min(1400, int(bounds.get("width", OVERLAY_WIDTH))))
-            height = max(180, min(1000, int(bounds.get("height", OVERLAY_HEIGHT))))
-        except (TypeError, ValueError):
-            return False
-        return self.application._dispatch_ui(
-            self.application._resize_overlay_ui, width, height
-        )
+        return self._application._dispatch_ui(self._application._next_overlay_display_ui)
 
 
 class DesktopApplication:
@@ -692,6 +762,7 @@ class DesktopApplication:
         self.window = None
         self._overlay_visible = False
         self._quit_event = threading.Event()
+        self._quit_done = threading.Event()
         self._tray_thread = None
         self._hotkey_thread = None
         self._hotkey_thread_id = 0
@@ -699,10 +770,17 @@ class DesktopApplication:
         self._pending_ui_actions = []
         self._ui_ready_thread = None
         self._overlay_edit_mode = False
-        self._geometry_save_timer = None
+        self._dashboard_requested = False
+        self._backend_ready = False
+        self._watchdog_lock = threading.Lock()
+        self._watchdog_file = None
+        self.instance_guard = None
+        self._overlay_display = None
         self.debug_run = desktop_diagnostics.DebugRun(supervisor.data_dir, logger=supervisor.logger)
         self._update_lock = threading.Lock()
         self._auto_update_thread = None
+        if debugmode.enabled(supervisor.data_dir):
+            self.debug_run.start(self._app_version(), getattr(sys, "frozen", False))
         self.debug_run.record("application_attached", app_version=self._app_version())
 
     def _app_version(self):
@@ -791,8 +869,7 @@ class DesktopApplication:
                     self._overlay_visible = False
                     self._record_debug_event("overlay_hidden")
                 else:
-                    self.window.show()
-                    self._overlay_visible = True
+                    self._show_overlay_ui()
                     self._record_debug_event("overlay_shown")
                     if not self.disable_clickthrough:
                         timer = threading.Timer(0.8, self._apply_overlay_clickthrough)
@@ -800,6 +877,72 @@ class DesktopApplication:
                         timer.start()
             except Exception:
                 self.supervisor.logger.exception("Could not toggle overlay")
+
+    def _show_overlay_ui(self):
+        """Show the overlay transparent and covering its display (GUI thread)."""
+        self._prepare_overlay_surface_ui()
+        self.window.show()
+        self._overlay_visible = True
+        self._fit_overlay_ui()
+
+    def _prepare_overlay_surface_ui(self):
+        native = getattr(self.window, "native", None)
+        if os.name != "nt" or native is None:
+            return
+        try:
+            if not make_surface_transparent(native):
+                self.supervisor.logger.warning("Windows rejected the overlay transparency request")
+        except Exception:
+            self.supervisor.logger.exception("Could not make the overlay background transparent")
+
+    def _fit_overlay_ui(self):
+        """Size the window in physical pixels, which is correct at any DPI scale."""
+        hwnd = find_overlay_hwnd()
+        if not hwnd:
+            return False
+        monitors = list_monitors()
+        if self._overlay_display is None:
+            saved = load_overlay_geometry(self.supervisor.data_dir, monitors[0])
+            self._overlay_display = monitor_index(saved, monitors)
+        bounds = overlay_window_bounds(monitors[self._overlay_display % len(monitors)])
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        user32.SetWindowPos.argtypes = [
+            ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int,
+            ctypes.c_int, ctypes.c_int, ctypes.c_uint32
+        ]
+        user32.SetWindowPos.restype = ctypes.c_int
+        # SWP_NOZORDER | SWP_NOACTIVATE
+        fitted = bool(user32.SetWindowPos(
+            ctypes.c_void_p(hwnd), None, bounds["x"], bounds["y"],
+            bounds["width"], bounds["height"], 0x0004 | 0x0010
+        ))
+        self.supervisor.logger.debug("Overlay fitted to display %s: %s", self._overlay_display, bounds)
+        self._record_debug_event("overlay_fitted", success=fitted, **bounds)
+        try:
+            save_overlay_geometry(self.supervisor.data_dir, bounds)
+        except OSError:
+            self.supervisor.logger.exception("Could not save the overlay display")
+        return fitted
+
+    def _next_overlay_display_ui(self):
+        self._overlay_display = ((self._overlay_display or 0) + 1) % len(list_monitors())
+        return self._fit_overlay_ui()
+
+    def _on_overlay_loaded(self, *_):
+        self._dispatch_ui(self._settle_overlay_ui)
+        self._apply_overlay_clickthrough()
+
+    def _settle_overlay_ui(self):
+        # pywebview shows a transparent window on navigation even when it was
+        # created hidden. Keep the documented "starts hidden" behaviour.
+        if self.window is None:
+            return
+        self._prepare_overlay_surface_ui()
+        if not self._overlay_visible and not self._overlay_edit_mode:
+            try:
+                self.window.hide()
+            except Exception:
+                self.supervisor.logger.exception("Could not hide the overlay after loading")
 
     def _apply_overlay_clickthrough(self, *_):
         if self.disable_clickthrough:
@@ -823,22 +966,23 @@ class DesktopApplication:
             self.supervisor.logger.exception("Failed to apply overlay click-through styles")
 
     def _on_overlay_closing(self):
-        # pywebview treats True as "cancel FormClosing". A user close hides
-        # the overlay; explicit tray Quit must allow the native form to close.
-        if self._quit_event.is_set():
-            return False
+        # pywebview cancels the close when a handler returns False. Quit must
+        # return True: the reverse left a hidden process running after every Quit.
+        if self._quit_event.is_set() or windows_is_shutting_down():
+            return True
         try:
             self.window.hide()
             self._overlay_visible = False
-            return True
+            return False
         except Exception:
             self.supervisor.logger.exception("Could not hide overlay during a user close")
-            return False
+            return True
 
     def _on_quit(self, *_):
         if self._quit_event.is_set():
             return
         self._quit_event.set()
+        self._arm_watchdog(QUIT_LIMIT_SECONDS, exit_process=True)
         if self._hotkey_thread_id:
             try:
                 ctypes.windll.user32.PostThreadMessageW(
@@ -856,15 +1000,71 @@ class DesktopApplication:
         except Exception:
             self.supervisor.logger.exception("Could not stop the system tray icon")
         try:
-            self._save_overlay_geometry()
-        except Exception:
-            self.supervisor.logger.exception("Could not save overlay geometry during shutdown")
-        try:
             self.supervisor.shutdown()
         except Exception:
             self.supervisor.logger.exception("Could not stop the desktop supervisor during shutdown")
         finally:
             self._dispatch_ui(self._destroy_overlay_window)
+            guard = getattr(self, "instance_guard", None)
+            if guard is not None:
+                guard.close()
+            done = getattr(self, "_quit_done", None)
+            if done is not None:
+                done.set()
+
+    def _arm_watchdog(self, seconds, exit_process=False):
+        """Dump all thread stacks to logs/hang.log if Python stops responding.
+
+        faulthandler's timer runs outside the interpreter lock, so it also works
+        when every Python thread is blocked. On Quit it ends the process, because
+        a leftover instance would keep the port, hotkeys and instance lock.
+        """
+        handle = getattr(self, "_watchdog_file", None)
+        if handle is None:
+            return
+        with self._watchdog_lock:
+            if self._quit_event.is_set() and not exit_process:
+                return
+            faulthandler.dump_traceback_later(seconds, exit=exit_process, file=handle)
+
+    def _start_watchdog(self):
+        try:
+            path = self.supervisor.data_dir / "logs" / "hang.log"
+            if path.is_file() and path.stat().st_size > LOG_MAX_BYTES:
+                path.unlink()
+            self._watchdog_file = path.open("a", encoding="utf-8")
+        except OSError:
+            self.supervisor.logger.exception("Hang diagnostics are unavailable")
+            return
+
+        def beat():
+            while True:
+                self._arm_watchdog(HANG_DUMP_SECONDS)
+                if self._quit_event.wait(HEARTBEAT_SECONDS):
+                    return
+
+        threading.Thread(target=beat, name="LeagueHelperHeartbeat", daemon=True).start()
+
+    def _in_background(self, callback):
+        """Wrap a tray action so the tray's own thread never waits for it."""
+        def action(icon, item):
+            threading.Thread(target=callback, name="LeagueHelperTrayAction", daemon=True).start()
+        return action
+
+    def _set_tray_status(self, status):
+        if self.icon is None:
+            return
+        try:
+            self.icon.title = ("%s %s - %s" % (APP_NAME, self._app_version(), status))[:120]
+        except Exception:
+            self.supervisor.logger.debug("Could not update the tray tooltip", exc_info=True)
+
+    def _request_dashboard(self):
+        """Open the dashboard now, or as soon as the server is ready."""
+        if self._backend_ready:
+            self.supervisor.open_dashboard()
+        else:
+            self._dashboard_requested = True
 
     def _destroy_overlay_window(self):
         """Close the native form on its owning GUI thread, even if it was never shown."""
@@ -885,63 +1085,31 @@ class DesktopApplication:
         verification_items = [
             pystray.MenuItem(
                 label,
-                verification_menu_action(self._record_verification_result, check_id, label)
+                self._in_background(
+                    lambda check_id=check_id, label=label:
+                        self._record_verification_result(check_id, label)
+                )
             )
             for check_id, label in desktop_diagnostics.VERIFICATION_CHECKS
         ]
         menu = pystray.Menu(
-            pystray.MenuItem("Open Dashboard", lambda icon, item: self.supervisor.open_dashboard()),
-            pystray.MenuItem("Check for Updates", self._check_for_updates),
-            pystray.MenuItem("Start Debugging Run", self._start_debug_run),
+            pystray.MenuItem("Open Dashboard", self._in_background(self._request_dashboard)),
+            pystray.MenuItem("Check for Updates", self._in_background(self._check_for_updates)),
+            pystray.MenuItem("Start Debugging Run", self._in_background(self._start_debug_run)),
             pystray.MenuItem("Record Test Result", pystray.Menu(*verification_items)),
-            pystray.MenuItem("Export Debug Bundle", self._export_debug_bundle),
+            pystray.MenuItem("Export Debug Bundle", self._in_background(self._export_debug_bundle)),
             pystray.MenuItem("Toggle Borderless Overlay", self._toggle_overlay),
             pystray.MenuItem("Edit Overlay Layout", self._toggle_overlay_edit_mode),
             pystray.MenuItem("Reset Overlay Layout", self._reset_overlay_layout),
-            pystray.MenuItem("Restart AutoCoach", lambda icon, item: self._restart_from_tray()),
-            pystray.MenuItem("Open Logs Folder", lambda icon, item: self.supervisor.open_logs()),
-            pystray.MenuItem("Quit", self._on_quit)
+            pystray.MenuItem("Restart AutoCoach", self._in_background(self._restart_from_tray)),
+            pystray.MenuItem("Open Logs Folder", self._in_background(self._open_logs_folder)),
+            pystray.MenuItem("Quit", self._in_background(self._on_quit))
         )
         return pystray.Icon(APP_NAME, create_tray_image(self.supervisor.resources),
-                            "LeagueHelper", menu)
+                            "LeagueHelper - starting", menu)
 
-    def _begin_overlay_drag_ui(self):
-        if not self._overlay_edit_mode or os.name != "nt":
-            return False
-        hwnd = find_overlay_hwnd()
-        if not hwnd:
-            return False
-        user32 = ctypes.WinDLL("user32", use_last_error=True)
-        user32.ReleaseCapture.restype = ctypes.c_int
-        user32.SendMessageW.argtypes = [
-            ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_ssize_t
-        ]
-        user32.SendMessageW.restype = ctypes.c_ssize_t
-        user32.ReleaseCapture()
-        user32.SendMessageW(ctypes.c_void_p(hwnd), 0x00A1, 2, 0)
-        self._record_debug_event("overlay_native_drag_requested")
-        return True
-
-    def _resize_overlay_ui(self, width, height):
-        if not self._overlay_edit_mode or os.name != "nt":
-            return False
-        hwnd = find_overlay_hwnd()
-        if not hwnd:
-            return False
-        user32 = ctypes.WinDLL("user32", use_last_error=True)
-        user32.SetWindowPos.argtypes = [
-            ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int,
-            ctypes.c_int, ctypes.c_int, ctypes.c_uint32
-        ]
-        user32.SetWindowPos.restype = ctypes.c_int
-        # SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE
-        changed = bool(user32.SetWindowPos(
-            ctypes.c_void_p(hwnd), None, 0, 0, width, height, 0x0002 | 0x0004 | 0x0010
-        ))
-        self._record_debug_event(
-            "overlay_resize_requested", width=width, height=height, success=changed
-        )
-        return changed
+    def _open_logs_folder(self):
+        self.supervisor.open_logs()
 
     def _toggle_overlay_edit_mode(self, *_):
         """Toggle pointer editing on the WebView2 UI thread."""
@@ -962,8 +1130,7 @@ class DesktopApplication:
             return False
         if enabled and not self._overlay_visible:
             try:
-                self.window.show()
-                self._overlay_visible = True
+                self._show_overlay_ui()
             except Exception:
                 self.supervisor.logger.exception("Could not show overlay for layout editing")
                 self._overlay_edit_mode = False
@@ -976,13 +1143,6 @@ class DesktopApplication:
         self._record_debug_event("overlay_edit_mode", enabled=self._overlay_edit_mode)
         return True
 
-    def _schedule_save_overlay_geometry(self, *_):
-        if self._geometry_save_timer is not None:
-            self._geometry_save_timer.cancel()
-        self._geometry_save_timer = threading.Timer(0.35, self._save_overlay_geometry)
-        self._geometry_save_timer.daemon = True
-        self._geometry_save_timer.start()
-
     def _reset_overlay_layout(self, *_):
         """Request a layout reset on the WebView2 UI thread."""
         return self._dispatch_ui(self._reset_overlay_layout_ui)
@@ -991,37 +1151,16 @@ class DesktopApplication:
         if self.window is None:
             return
         try:
-            screen_width = ctypes.windll.user32.GetSystemMetrics(0)
-            x = max(0, screen_width - OVERLAY_WIDTH - 24)
-            self.window.move(x, 32)
-            self.window.resize(OVERLAY_WIDTH, OVERLAY_HEIGHT)
-            self.window.evaluate_js("window.__leagueHelperResetLayout()")
-            self._schedule_save_overlay_geometry()
+            self._overlay_display = 0
+            self._fit_overlay_ui()
+            # evaluate_js waits for the GUI thread, so it must not run on it.
+            threading.Thread(
+                target=self.window.evaluate_js, args=("window.__leagueHelperResetLayout()",),
+                name="LeagueHelperOverlayReset", daemon=True
+            ).start()
             self.supervisor.logger.info("Overlay layout reset to defaults")
         except Exception:
             self.supervisor.logger.exception("Could not reset overlay layout")
-
-    def _save_overlay_geometry(self, *_):
-        if os.name != "nt":
-            return
-        hwnd = find_overlay_hwnd()
-        if not hwnd:
-            return
-        class RECT(ctypes.Structure):
-            _fields_ = [("left", ctypes.c_long), ("top", ctypes.c_long),
-                        ("right", ctypes.c_long), ("bottom", ctypes.c_long)]
-        rect = RECT()
-        user32 = ctypes.WinDLL("user32", use_last_error=True)
-        user32.GetWindowRect.argtypes = [ctypes.c_void_p, ctypes.POINTER(RECT)]
-        user32.GetWindowRect.restype = ctypes.c_int
-        if not user32.GetWindowRect(ctypes.c_void_p(hwnd), ctypes.byref(rect)):
-            return
-        try:
-            save_overlay_geometry(self.supervisor.data_dir, {
-                "x": rect.left, "y": rect.top,
-                "width": rect.right - rect.left, "height": rect.bottom - rect.top})
-        except (OSError, ValueError, TypeError):
-            self.supervisor.logger.exception("Could not save overlay window geometry")
 
     def _start_debug_run(self, *_):
         prompt = (
@@ -1073,6 +1212,8 @@ class DesktopApplication:
             return
         try:
             path = self.debug_run.export_bundle()
+            if debugmode.enabled(self.supervisor.data_dir):
+                self.debug_run.start(self._app_version(), getattr(sys, "frozen", False))
             ctypes.windll.user32.MessageBoxW(
                 None, "Debug bundle created:\n\n%s\n\nIt is in the LeagueHelper logs folder." % path,
                 APP_NAME, 0x40
@@ -1304,12 +1445,11 @@ class DesktopApplication:
         if os.name != "nt":
             raise RuntimeError("The unified desktop launcher is currently supported on Windows.")
         try:
-            self.supervisor.start()
-            self._record_debug_event("desktop_supervisor_started", app_version=self._app_version())
-            if not self.no_browser:
-                self.supervisor.open_dashboard()
-            # Do not silently wait forever if the tray backend is unavailable:
-            # the dashboard has already been opened as a recovery path.
+            self._start_watchdog()
+            if self.instance_guard is not None:
+                self.instance_guard.listen(self._request_dashboard)
+            # The tray comes first, with its complete static menu. Nothing slow
+            # (server start, updates, WebView2) runs on the tray thread.
             self.icon = self._make_tray()
             # Keep the Windows notification-area icon on its own message-loop
             # thread. This is the documented Windows integration pattern and
@@ -1319,11 +1459,25 @@ class DesktopApplication:
             )
             self._tray_thread.start()
             self._record_debug_event("tray_thread_started")
-            self._start_automatic_update_checks()
             self._hotkey_thread = threading.Thread(
                 target=self._hotkey_loop, name="LeagueHelperOverlayHotkeys", daemon=True
             )
             self._hotkey_thread.start()
+
+            try:
+                self.supervisor.start()
+            except Exception:
+                if self._quit_event.is_set():
+                    return 0  # Quit was chosen while the server was starting.
+                raise
+            if self._quit_event.is_set():
+                return 0
+            self._record_debug_event("desktop_supervisor_started", app_version=self._app_version())
+            self._backend_ready = True
+            self._set_tray_status("running")
+            if self._dashboard_requested or not self.no_browser:
+                self.supervisor.open_dashboard()
+            self._start_automatic_update_checks()
 
             try:
                 if getattr(sys, "frozen", False):
@@ -1331,25 +1485,19 @@ class DesktopApplication:
                         self.supervisor.resources, logger=self.supervisor.logger
                     )
                 import webview
-                screen_width = 1920
-                try:
-                    screen_width = ctypes.windll.user32.GetSystemMetrics(0)
-                except Exception:
-                    pass
-                bounds = load_overlay_geometry(self.supervisor.data_dir, screen_width)
                 overlay_url = dashboard_url(self.supervisor.port) + "/overlay?bg=transparent&preset=corner"
                 self.window = webview.create_window(
-                    OVERLAY_TITLE, overlay_url, width=bounds["width"], height=bounds["height"],
-                    x=bounds["x"], y=bounds["y"], frameless=True, transparent=True, on_top=True,
+                    # Created off screen: pywebview flashes the window during
+                    # navigation. _fit_overlay_ui covers the display when shown.
+                    OVERLAY_TITLE, overlay_url, width=640, height=360,
+                    x=-20000, y=-20000, frameless=True, transparent=True, on_top=True,
                     easy_drag=False, hidden=True, resizable=True, confirm_close=False,
                     js_api=OverlayBridge(self)
                 )
                 try:
                     self.window.events.shown += self._apply_overlay_clickthrough
-                    self.window.events.loaded += self._apply_overlay_clickthrough
+                    self.window.events.loaded += self._on_overlay_loaded
                     self.window.events.closing += self._on_overlay_closing
-                    self.window.events.moved += self._schedule_save_overlay_geometry
-                    self.window.events.resized += self._schedule_save_overlay_geometry
                 except Exception:
                     self.supervisor.logger.debug("Some WebView2 window events are unavailable")
                 self.supervisor.logger.info("WebView2 overlay initialized (initially hidden)")
@@ -1394,6 +1542,8 @@ class DesktopApplication:
             return 1
         finally:
             self._on_quit()
+            # Quit may still be stopping AutoCoach on another thread.
+            self._quit_done.wait(QUIT_LIMIT_SECONDS)
             if self._tray_thread and self._tray_thread.is_alive():
                 self._tray_thread.join(timeout=3)
             if self._hotkey_thread and self._hotkey_thread.is_alive():
@@ -1412,6 +1562,11 @@ def _run_server_mode():
             sys.stdout = handle
         if sys.stderr is None:
             sys.stderr = handle
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
+        except (AttributeError, ValueError, OSError):
+            pass
     from ui import server
     server.main()
 
@@ -1441,6 +1596,64 @@ def _self_test():
     return ok
 
 
+def _ask(message, flags):
+    return ctypes.windll.user32.MessageBoxW(None, message, APP_NAME, flags)
+
+
+def _stop_leftover_processes(pids, logger):
+    """End leftover LeagueHelper processes that the user agreed to close."""
+    for pid in pids:
+        logger.warning("Closing leftover LeagueHelper process %s at the user's request", pid)
+        try:
+            subprocess.run(["taskkill.exe", "/PID", str(pid), "/T", "/F"], check=False,
+                           capture_output=True, timeout=12, creationflags=_creation_flags(False))
+        except (OSError, subprocess.SubprocessError) as exc:
+            logger.warning("Could not close process %s: %s", pid, exc)
+
+
+def claim_single_instance(guard, logger, ask=_ask, older=None, stop=_stop_leftover_processes,
+                          process_info=None, leftover_wait=5.0):
+    """Return True when this process may run as the only desktop instance."""
+    older = single_instance.older_processes if older is None else older
+    process_info = single_instance.process_info if process_info is None else process_info
+    executable = Path(sys.executable).name
+    if not guard.acquire():
+        if guard.activate_existing():
+            logger.info("LeagueHelper is already running; its dashboard was brought forward")
+            return False
+        pid = guard.owner_pid()
+        info = process_info(pid) if pid else None
+        # Never end an unrelated process that happens to reuse a recorded PID.
+        if not info or Path(info[0]).name.casefold() != executable.casefold():
+            logger.error("Another LeagueHelper holds the instance lock but does not respond")
+            ask("LeagueHelper is already running but does not respond.\n\n"
+                "End LeagueHelper in Task Manager, then start it again.", 0x30)
+            return False
+        if ask("LeagueHelper is already running but does not respond.\n\n"
+               "Close it and start again?", 0x34) != 6:
+            return False
+        stop([pid], logger)
+        if not guard.acquire_within(10.0):
+            logger.error("The previous LeagueHelper instance could not be closed")
+            return False
+    if getattr(sys, "frozen", False):
+        leftovers = older(executable)
+        # After an update or a normal Quit the previous process may still be closing.
+        deadline = time.monotonic() + leftover_wait
+        while leftovers and time.monotonic() < deadline:
+            time.sleep(0.25)
+            leftovers = older(executable)
+        if leftovers:
+            logger.warning("Older LeagueHelper processes without an instance lock: %s", leftovers)
+            if ask("Another LeagueHelper (an older version, or one that did not close "
+                   "properly) is still running.\n\nRunning both stops coaching advice from "
+                   "appearing. Close the other one and continue?", 0x34) != 6:
+                guard.close()
+                return False
+            stop(leftovers, logger)
+    return True
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="LeagueHelper Windows desktop launcher")
     parser.add_argument("--console", action="store_true", help="show child process consoles for debugging")
@@ -1468,11 +1681,21 @@ def main(argv=None):
             resources=resource_root(), data_dir=data_dir,
             port=resolve_port(), console=args.console
         )
-        app = DesktopApplication(
-            supervisor, console=args.console, no_browser=args.no_browser,
-            disable_clickthrough=args.disable_clickthrough
-        )
-        return app.run()
+        guard = None
+        if os.name == "nt":
+            guard = single_instance.InstanceGuard(data_dir)
+            if not claim_single_instance(guard, supervisor.logger):
+                return 0
+        try:
+            app = DesktopApplication(
+                supervisor, console=args.console, no_browser=args.no_browser,
+                disable_clickthrough=args.disable_clickthrough
+            )
+            app.instance_guard = guard
+            return app.run()
+        finally:
+            if guard is not None:
+                guard.close()
     except Exception as exc:
         logger = configure_logging(resolve_data_dir())
         logger.exception("LeagueHelper desktop startup failed: %s", exc)
@@ -1482,4 +1705,13 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    exit_code = main()
+    logging.shutdown()
+    for output in (sys.stdout, sys.stderr):
+        try:
+            output.flush()
+        except (AttributeError, ValueError, OSError):
+            pass
+    # Background WebView2 callbacks can wait forever for a closed page. Everything
+    # is already stopped and saved, so do not let them keep a hidden process alive.
+    os._exit(int(exit_code or 0))

@@ -140,7 +140,10 @@ Responsibilities:
 - Manage overlay click-through and edit mode.
 - Preserve user configuration.
 - Handle desktop updater actions, including scheduled stable-release checks and safe deferral while the League game process is active.
-- Offer an opt-in debugging run that records desktop lifecycle, overlay and updater events and exports a privacy-scoped diagnostic ZIP.
+- Allow one instance per Windows session (tools/single_instance.py): a second launch brings the dashboard forward and exits; an unresponsive instance is closed only after the user agrees.
+- Write child-process output directly to logs/server.log and logs/autocoach.log. Children must never write into a pipe read by the desktop process: a hung reader froze AutoCoach.
+- Write thread stacks to logs/hang.log if Python stops responding, and end the process if Quit takes longer than 45 seconds.
+- Offer a debugging run (started automatically in debug mode) that records desktop lifecycle, overlay and updater events and exports a privacy-scoped diagnostic ZIP.
 
 It does not automatically restart a child process that exits. AutoCoach can be restarted from the tray menu.
 
@@ -150,7 +153,7 @@ It must never become a hard dependency for the standalone dashboard or coaching 
 
 ### tools/desktop_diagnostics.py
 
-Opt-in installed-app verification capture. It persists a test session across app restarts, records selected desktop events and Pass/Fail/Blocked acceptance results, and exports a ZIP containing the run event log plus desktop.log and update.log rotations. It excludes credentials, user configuration, SQLite history, runtime game snapshots and screenshots. The user explicitly confirms before starting and exporting; desktop logs should be reviewed before sharing because child-process output may contain game-context details.
+Installed-app verification capture, started automatically in debug mode and otherwise opt-in. It persists a test session across app restarts, records selected desktop events and Pass/Fail/Blocked acceptance results, and exports a ZIP containing the run event log plus desktop.log and update.log rotations. It excludes credentials, user configuration, SQLite history, runtime game snapshots and screenshots. The user explicitly confirms before starting and exporting; desktop logs should be reviewed before sharing because child-process output may contain game-context details.
 
 ### Start-Ui.cmd
 
@@ -567,13 +570,13 @@ Normal game mode is click-through.
 Edit mode temporarily enables interaction.
 
 The desktop supervisor manages:
-- Whole-window movement through an explicit pywebview drag region.
-- Whole-window resizing and position persistence (overlay_layout.json).
+- Covering one display in physical pixels, whatever its resolution or DPI scale, and remembering which display (overlay_layout.json).
+- True transparency: the form background and the Windows 11 Mica backdrop are removed (make_surface_transparent).
 - Tray and keyboard access to show/hide and enter/exit edit mode.
 - Removal of the taskbar-app extended style so the overlay remains a tray utility.
 - Restoration of click-through after editing.
 
-The overlay editor provides independent movement and scaling for the clock, coaching and objective cards, plus opacity, layout presets and optional hide-when-idle behavior. Card geometry and editor preferences are stored in the WebView2 profile (localStorage); native window geometry remains in overlay_layout.json.
+Inside the page, #overlay-root fills the viewport. Eight elements (clock, status, dragon, baron, coaching, alternative, death report, troubleshooting) each have their own rectangle in CSS pixels, kept inside the viewport. Edit mode shows eight resize handles per element. Advice font size is a separate setting. Rectangles are stored in localStorage key leaguehelper.overlay.layout.v2; positions from the older cards.v1 key were offsets inside a small window and are not migrated.
 
 Recovery shortcuts:
 - Ctrl+Shift+F10: show/hide the overlay.
@@ -588,15 +591,14 @@ The overlay must not become the main focus of product development.
 The Windows supervisor manages the lifecycle of the desktop application.
 
 Startup:
-1. Resolve the application resource directory.
-2. Resolve the writable user-data directory.
-3. Seed missing user configuration.
-4. Start or reuse the local server.
+1. Resolve the application resource and writable user-data directories.
+2. Claim the single-instance lock.
+3. Show the tray icon with its complete static menu; register the hotkeys.
+4. Seed missing user configuration; start or reuse the local server.
 5. Check server health.
 6. Start AutoCoach.
 7. Open the dashboard (unless --no-browser is given).
-8. Initialize the tray application.
-9. Initialize the hidden overlay window.
+8. Initialize the hidden overlay window.
 
 Shutdown:
 1. Stop the tray icon.
@@ -612,7 +614,9 @@ Tray and WebView2 thread ownership:
 - pywebview/WinForms owns the GUI thread and its message pump.
 - Tray actions, global hotkeys and JavaScript bridge requests dispatch native window operations through the WinForms form's thread-safe `BeginInvoke`; background threads must not call `show`, `hide`, `move`, `resize` or `destroy` directly.
 - Requests made before the native form exists are queued and drained when pywebview starts.
-- pywebview's FormClosing callback returns `True` to cancel closing: an ordinary user close hides/cancels, while explicit tray Quit returns `False` and allows the form to exit.
+- pywebview cancels FormClosing when a `closing` handler returns `False`: an ordinary user close hides the overlay and returns `False`; Quit and Windows shutdown return `True`.
+- The JavaScript bridge object must have no public attributes. pywebview scans them recursively, and a public application reference led it into the native window and froze the app.
+- Tray menu actions that can wait (network, process control, Quit) run on background threads.
 - pystray menu actions must accept no more than its documented `(icon, item)` arguments. Captured submenu state belongs in a closure, not extra default parameters.
 - When a downloaded onedir archive carries Windows Mark-of-the-Web, .NET Framework may refuse the bundled `Python.Runtime.dll`. The frozen app removes Zone.Identifier only from its own Python.NET runtime DLL and pywebview interop DLLs before loading the GUI backend. It must not unblock arbitrary application files.
 
@@ -674,6 +678,8 @@ Contains user-specific configuration and runtime information, including:
 - game_epoch.json
 - timeline.db
 - overlay_layout.json
+- debug.json (optional debug-mode override)
+- desktop_instance.json (PID of the running desktop instance)
 - webview/ (WebView2 profile data)
 - logs/
 - champion.json and items.json (Data Dragon asset caches)

@@ -29,404 +29,177 @@
     --advice-scale: 1;
     --timer-scale: var(--scale);
     --chroma: #00B140;
-    /* Obsidian glass system — matches the dashboard design tokens. */
+    /* Smoked obsidian glass, matching the dashboard design tokens. */
     --obsidian: #080A0F;
-    --glass-alpha: .76;
-    --glass: rgba(8,10,15,var(--glass-alpha));
-    --glass-border: rgba(255,255,255,0.08);
+    --panel: rgba(8, 10, 15, 0.76);
+    --border: rgba(255, 255, 255, 0.08);
     --teal: #14B8A6;
     --indigo: #6366F1;
     --emerald: #10B981;
     --rose: #F43F5E;
     --text: #E9EEF5;
     --dim: #8A95A8;
-    --panel: var(--glass);
-    --border: var(--glass-border);
+    --mono: "Cascadia Mono", Consolas, monospace;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; background: transparent; }
-  body {
-    color: var(--text);
-    font: 600 clamp(12px, calc(16px * var(--scale)), 20px)/1.3 "Segoe UI", "Inter", system-ui, sans-serif;
-    overflow: hidden;
-  }
+  html, body { width: 100%; height: 100%; background: transparent; overflow: hidden; }
+  body { color: var(--text); font: 600 14px/1.3 "Segoe UI", "Inter", system-ui, sans-serif; }
+  /* Solid backgrounds are only for browser and streaming use (?bg=dark|chroma). */
   body.bg-dark { background: var(--obsidian); }
-  body.bg-transparent { background: transparent; }
   body.bg-chroma { background: var(--chroma); }
-  .wrap {
-    height: 100%;
-    min-height: 0;
-    padding: clamp(8px, calc(18px * var(--scale)), 28px) clamp(10px, calc(24px * var(--scale)), 40px);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    justify-content: safe center; /* overflow stays reachable instead of clipping the top */
-    gap: clamp(6px, calc(12px * var(--scale)), 18px);
-    text-shadow: 0 2px calc(8px * var(--scale)) rgba(0,0,0,.65);
-    overflow: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
+  #overlay-root {
+    position: fixed; inset: 0; width: 100vw; height: 100vh;
+    background: transparent; pointer-events: none;
   }
   .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-    border: 0;
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
   }
-  body.bg-chroma .wrap { text-shadow: none; color: #06210F; }
-  body.bg-chroma .dim, body.bg-chroma .clock, body.bg-chroma .val,
-  body.bg-chroma .state, body.bg-chroma .sources, body.bg-chroma .conn { color: #06210F; }
 
-  /* Three glass cards: clock + connection pill, coaching, objectives. */
-  .top, .objs { flex: 0 0 auto; max-width: 100%; }
-  .top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: clamp(10px, calc(18px * var(--scale)), 24px);
-    flex-wrap: wrap;
-    min-width: 0;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: clamp(8px, calc(12px * var(--scale)), 14px);
-    padding: clamp(5px, calc(8px * var(--scale)), 10px) clamp(10px, calc(14px * var(--scale)), 16px);
+  /* Every element is its own glass card at its own position. --w and --h are set
+     by the layout script; no shared wrapper limits them. */
+  .ovl {
+    position: absolute; left: 0; top: 0; width: var(--w); height: var(--h);
+    display: flex; align-items: center; min-width: 0; min-height: 0;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    text-shadow: 0 1px 4px rgba(0,0,0,.65);
   }
-  body.bg-chroma .top { background: rgba(255,255,255,.6); border-color: rgba(0,0,0,.3); }
+  body.bg-chroma .ovl { background: rgba(255,255,255,.6); border-color: rgba(0,0,0,.3); color: #06210F; text-shadow: none; }
+
+  /* Clock and timers grow with their card. */
+  .fit { container-type: size; justify-content: center; }
   .clock {
-    font: 700 clamp(26px, calc(52px * var(--clock-scale)), 64px)/1 "Cascadia Mono", Consolas, monospace;
-    color: #FFFFFF;
-    letter-spacing: 0;
+    font: 700 min(72cqh, 30cqw)/1 var(--mono); color: #FFFFFF;
     font-variant-numeric: tabular-nums;
   }
-  .line .text {
-    flex: 1 1 auto;
-    min-width: 0;
-    max-height: 36vh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    font-size: calc(var(--action-font-size) * var(--advice-scale));
-    line-height: 1.35;
-  }
-  #death .text,
-  #death .dtext { font-size: calc(var(--action-font-size) * var(--advice-scale)); color: var(--rose); }
-  body.bg-chroma #death .text,
-  body.bg-chroma #death .dtext { color: #4A0D17; }
   .clock.stale { color: var(--indigo); }
-
-  .objs {
-    display: flex;
-    gap: clamp(12px, calc(24px * var(--scale)), 32px);
-    flex-wrap: wrap;
-    min-width: 0;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: clamp(8px, calc(12px * var(--scale)), 14px);
-    padding: clamp(5px, calc(7px * var(--scale)), 10px) clamp(10px, calc(14px * var(--scale)), 16px);
-  }
-  body.bg-chroma .objs { background: rgba(255,255,255,.6); border-color: rgba(0,0,0,.3); }
-  .obj { display: flex; align-items: baseline; gap: clamp(6px, calc(10px * var(--scale)), 12px); }
-  .obj .lab { font-size: clamp(10px, calc(14px * var(--scale)), 15px); font-weight: 700; letter-spacing: .12em; color: var(--dim); }
-  .obj .val {
-    font: 700 clamp(16px, calc(30px * var(--timer-scale)), 40px)/1 "Cascadia Mono", Consolas, monospace;
-    color: #FFFFFF;
-    font-variant-numeric: tabular-nums;
-  }
-  .obj .state { font-size: clamp(9px, calc(13px * var(--timer-scale)), 14px); font-weight: 700; letter-spacing: .12em; color: var(--dim); }
-  .obj.up .val { color: var(--emerald); }
-  .obj.up .state { color: var(--emerald); }
-  .obj.soon .val { color: var(--teal); }
-  .obj.soon .state { color: var(--teal); }
-  .obj.stale .val { color: var(--dim); }
-  .obj.stale .state { color: var(--dim); }
-  body.bg-chroma .obj .val, body.bg-chroma .obj .state { color: #06210F; }
-
-  /* Connection pill — the single clean idle element. */
+  .obj { gap: 5%; }
+  .obj > * { white-space: nowrap; }
+  .obj .lab { font-size: min(34cqh, 8cqw); font-weight: 700; letter-spacing: .1em; color: var(--dim); }
+  .obj .val { font: 700 min(62cqh, 14cqw)/1 var(--mono); color: #FFFFFF; font-variant-numeric: tabular-nums; }
+  .obj .state { font-size: min(28cqh, 7cqw); font-weight: 700; letter-spacing: .08em; color: var(--dim); }
+  .obj .state:empty { display: none; }
+  .obj.up .val, .obj.up .state { color: var(--emerald); }
+  .obj.soon .val, .obj.soon .state { color: var(--teal); }
+  .obj.stale .val, .obj.stale .state { color: var(--dim); }
   .conn {
-    display: inline-flex;
-    align-items: center;
-    padding: clamp(3px, calc(5px * var(--scale)), 6px) clamp(8px, calc(14px * var(--scale)), 18px);
-    border-radius: 999px;
-    background: var(--glass);
-    border: 1px solid var(--border);
-    font-size: clamp(10px, calc(13px * var(--scale)), 15px);
-    font-weight: 700;
-    letter-spacing: .14em;
-    text-transform: uppercase;
-    white-space: nowrap;
+    font-size: min(44cqh, 10cqw); font-weight: 700; letter-spacing: .1em;
+    text-transform: uppercase; white-space: nowrap;
   }
-  body.bg-chroma .conn { background: rgba(255,255,255,.55); }
-  .conn.conn-live { color: var(--emerald); border-color: rgba(16,185,129,.4); }
+  .conn.conn-live { color: var(--emerald); }
   .conn.conn-wait { color: var(--indigo); }
-  .conn.conn-warn { color: var(--rose); border-color: rgba(244,63,94,.4); }
-  .conn.conn-dead { color: var(--rose); }
+  .conn.conn-warn, .conn.conn-dead { color: var(--rose); }
   .conn.conn-idle { color: var(--dim); }
-  body.bg-chroma .conn.conn-live, body.bg-chroma .conn.conn-warn,
-  body.bg-chroma .conn.conn-dead { color: #06210F; border-color: rgba(0,0,0,.35); }
 
-  /* Coaching card: DO NOW, ALT, death. It gives up height first so the clock
-     and objective cards stay visible; long text scrolls inside its own line. */
-  .actions { flex: 0 1 auto; min-height: 0; max-width: 100%; display: flex; flex-direction: column; gap: clamp(6px, calc(10px * var(--scale)), 14px); min-width: 0; }
-  .line {
-    display: flex;
-    gap: clamp(10px, calc(14px * var(--scale)), 18px);
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: clamp(8px, calc(12px * var(--scale)), 14px);
-    padding: clamp(8px, calc(12px * var(--scale)), 16px) clamp(10px, calc(16px * var(--scale)), 20px);
-    min-width: 0;
-    overflow: hidden;
+  /* Text cards: while locked they shrink to their text and --h is the limit.
+     Longer text scrolls inside the card. */
+  .line { align-items: stretch; gap: 12px; padding: 12px 14px; }
+  body:not(.layout-edit) .line { height: auto; max-height: var(--h); }
+  .line .text, #death .ddetail, .diagText {
+    flex: 1 1 auto; min-width: 0; min-height: 0; overflow-y: auto;
+    overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.28) transparent;
+    white-space: normal; overflow-wrap: anywhere;
   }
-  body.bg-chroma .line { background: rgba(255,255,255,.6); border-color: rgba(0,0,0,.3); }
-
-  /* During a death report both cards must stay readable. */
-  .actions.with-death #donow { flex-shrink: 0; }
-  .actions.with-death #donow .text { max-height: 30vh; }
-
-  /* DO NOW — 2px teal left bar + teal tint. */
-  #donow { border-left: 2px solid var(--teal); background: linear-gradient(90deg, rgba(20,184,166,.18), rgba(20,184,166,0) 70%), var(--panel); }
-  body.bg-chroma #donow { border-left-color: #0a7d6f; background: rgba(255,255,255,.6); }
-  #donow .text { color: var(--text); font-weight: 600; }
-
-  .line .glyph {
-    flex: 0 0 auto;
-    align-self: flex-start;
-    font: 700 clamp(9px, calc(13px * var(--scale)), 14px)/1 "Cascadia Mono", Consolas, monospace;
-    letter-spacing: .1em;
-    padding: clamp(3px, calc(5px * var(--scale)), 6px) clamp(6px, calc(8px * var(--scale)), 10px);
-    border-radius: clamp(5px, calc(7px * var(--scale)), 9px);
+  .line .text, #death .dtext { font-size: calc(var(--action-font-size) * var(--advice-scale)); line-height: 1.35; }
+  .line .glyph, #death .dtag {
+    flex: 0 0 auto; align-self: flex-start; padding: 5px 8px; border-radius: 7px;
+    font: 700 12px/1 var(--mono); letter-spacing: .1em;
   }
+  #donow { border-left: 2px solid var(--teal); }
   #donow .glyph { color: var(--teal); background: rgba(20,184,166,.16); }
-  body.bg-chroma #donow .glyph { color: #0a7d6f; background: rgba(0,0,0,.1); }
-
-  /* NEXT / build strip — indigo, secondary, thinner. */
   #nextrec { border-left: 2px solid var(--indigo); }
-  #nextrec .glyph { color: var(--indigo); background: rgba(99,102,241,.18); }
-  body.bg-chroma #nextrec .glyph { color: #3a3ea8; background: rgba(0,0,0,.08); }
-  #nextrec .text { color: var(--dim); }
-
-  /* Death card — rose bar, headline + WHY/NOW/NEXT/DO NOW detail. */
-  #death { border-left: 2px solid var(--rose); flex-direction: column; gap: clamp(6px, calc(8px * var(--scale)), 10px); }
-  body.bg-chroma #death { border-left-color: #b91d31; }
-  #death .dhead { display: flex; align-items: baseline; gap: clamp(8px, calc(12px * var(--scale)), 14px); min-width: 0; }
-  #death .dtag {
-    flex: 0 0 auto;
-    font: 700 clamp(9px, calc(12px * var(--scale)), 13px)/1 "Cascadia Mono", Consolas, monospace;
-    letter-spacing: .1em;
-    padding: clamp(3px, calc(4px * var(--scale)), 5px) clamp(6px, calc(8px * var(--scale)), 9px);
-    border-radius: clamp(5px, calc(7px * var(--scale)), 8px);
-    background: rgba(244,63,94,.18);
-    color: var(--rose);
-  }
-  body.bg-chroma #death .dtag { background: rgba(0,0,0,.12); color: #b91d31; }
+  #nextrec .glyph { color: #A5A8FF; background: rgba(99,102,241,.18); }
+  #nextrec .text { color: #C3CBD8; }
+  #death { border-left: 2px solid var(--rose); flex-direction: column; gap: 8px; }
+  #death .dhead { display: flex; align-items: baseline; gap: 12px; flex: 0 0 auto; min-width: 0; }
+  #death .dtag { background: rgba(244,63,94,.18); color: var(--rose); }
   #death .dtext { color: var(--rose); font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
-  body.bg-chroma #death .dtext { color: #7d1421; }
-  #death .dhead { flex: 0 0 auto; }
-  #death .ddetail { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; gap: clamp(2px, calc(4px * var(--scale)), 6px); min-width: 0; }
-  #death .drow { display: flex; gap: clamp(8px, calc(10px * var(--scale)), 12px); font-size: max(12px, calc(var(--action-font-size) * var(--advice-scale) * .72)); line-height: 1.35; }
-  #death .drow .k { flex: 0 0 auto; font-weight: 700; letter-spacing: .08em; color: var(--dim); text-transform: uppercase; font-size: .82em; min-width: 3.4em; }
+  #death .ddetail { display: flex; flex-direction: column; gap: 4px; }
+  #death .drow { display: flex; flex: 0 0 auto; gap: 10px; font-size: max(12px, calc(var(--action-font-size) * var(--advice-scale) * .72)); line-height: 1.35; }
+  #death .drow .k { flex: 0 0 auto; min-width: 3.4em; font-weight: 700; font-size: .82em; letter-spacing: .08em; color: var(--dim); text-transform: uppercase; }
   #death .drow .v { min-width: 0; overflow-wrap: anywhere; }
-  #death .drow { flex: 0 0 auto; }
   #death .drow.do .k { color: var(--rose); }
-  #death.do-now-shown .drow.do { display: none; } /* already shown in the DO NOW line */
-  body.bg-chroma #death .drow .k { color: #06210F; }
+  #death.do-now-shown .drow.do { display: none; } /* already shown in the DO NOW card */
+  .diagText { font-size: 12px; color: var(--dim); }
+  .diagText .notice { display: block; color: #FFC2CC; font-size: 14px; }
+  .diagText .notice:empty { display: none; }
+  body.bg-chroma .ovl * { color: #06210F; }
 
-  .sources { font-size: clamp(9px, calc(11px * var(--scale)), 12px); font-weight: 600; letter-spacing: .06em; color: var(--dim); text-transform: lowercase; }
+  /* Outside a game only the connection pill remains. */
+  body.idle:not(.layout-edit) .ovl:not(#connCard) { display: none !important; }
+  body.hide-no-game:not(.layout-edit) #overlay-root { visibility: hidden; }
 
-  /* Idle (no game): collapse to a single connection pill. */
-  body.idle:not(.layout-edit) .clock, body.idle:not(.layout-edit) .objs,
-  body.idle:not(.layout-edit) .actions, body.idle:not(.layout-edit) .sources { display: none; }
-  body.idle:not(.layout-edit) .top { justify-content: center; padding: 0; border-color: transparent; background: none; }
-
-  body.preset-corner .wrap {
-    /* Clock and objectives share the first row so advice gets the height. */
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, max-content);
-    justify-items: start;
-    align-items: start;
-    align-content: end;
-    align-content: safe end;
-    gap: clamp(4px, calc(6px * var(--scale)), 8px);
+  /* Edit mode: every card is shown, movable and resizable. */
+  body.layout-edit .ovl {
+    display: flex !important; pointer-events: auto; cursor: move; touch-action: none;
+    user-select: none; -webkit-user-select: none; outline: 1px dashed rgba(0,235,190,.9);
   }
-  body.preset-corner .top { grid-area: 1 / 1; }
-  body.preset-corner .objs { grid-area: 1 / 2; align-self: stretch; align-items: center; gap: 2px 12px; }
-  body.preset-corner .top, body.preset-corner .objs { padding-left: 10px; padding-right: 10px; }
-  body.preset-corner .top { gap: 10px; }
-  body.preset-corner .actions { grid-area: 2 / 1 / 3 / 3; max-height: 100%; gap: clamp(4px, calc(6px * var(--scale)), 8px); }
-  body.preset-corner .line { padding-top: 8px; padding-bottom: 8px; }
-  body.preset-corner .clock { font-size: clamp(22px, calc(36px * var(--clock-scale)), 44px); }
-  body.preset-corner .actions:not(.with-death) .line .text { max-height: none; }
-  body.preset-corner .obj .val { font-size: clamp(14px, calc(24px * var(--timer-scale)), 30px); }
-  body.preset-corner .obj .state { font-size: clamp(8px, calc(11px * var(--timer-scale)), 13px); }
-  body.preset-corner .sources { display: none; }
-
-  body.preset-strip .wrap {
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
-    flex-wrap: wrap;
-    align-content: center;
-    gap: clamp(8px, calc(14px * var(--scale)), 18px);
+  body.layout-edit .ovl::after {
+    content: attr(data-label); position: absolute; top: -17px; left: 8px; padding: 2px 5px;
+    color: #00EBBE; background: rgba(5,12,24,.9); border-radius: 3px;
+    font: 700 10px/1.2 "Segoe UI", sans-serif; letter-spacing: .1em; text-shadow: none; white-space: nowrap;
   }
-  body.preset-strip .top { flex-wrap: nowrap; gap: clamp(6px, calc(10px * var(--scale)), 12px); }
-  body.preset-strip .clock { font-size: clamp(20px, calc(28px * var(--clock-scale)), 34px); }
-  body.preset-strip .actions { flex: 1 1 240px; flex-direction: row; flex-wrap: nowrap; gap: clamp(6px, calc(10px * var(--scale)), 12px); min-width: 0; }
-  body.preset-strip .line { min-width: 0; max-width: 42vw; padding: clamp(4px, calc(6px * var(--scale)), 8px) clamp(6px, calc(10px * var(--scale)), 14px); }
-  body.preset-strip .line .text { max-height: 30vh; }
-  body.preset-strip #death .ddetail { display: none; }
-  body.preset-strip .objs { flex-wrap: nowrap; gap: clamp(8px, calc(16px * var(--scale)), 18px); }
-  body.preset-strip .obj .val { font-size: clamp(13px, calc(20px * var(--timer-scale)), 26px); }
-  body.preset-strip .sources { display: none; }
+  .rz { display: none; }
+  body.layout-edit .rz { display: block; position: absolute; z-index: 2; touch-action: none; }
+  .rz-n, .rz-s { left: 12px; right: 12px; height: 9px; cursor: ns-resize; }
+  .rz-e, .rz-w { top: 12px; bottom: 12px; width: 9px; cursor: ew-resize; }
+  .rz-n { top: -4px; } .rz-s { bottom: -4px; } .rz-e { right: -4px; } .rz-w { left: -4px; }
+  .rz-nw, .rz-ne, .rz-sw, .rz-se { width: 14px; height: 14px; border: 2px solid #071321; border-radius: 3px; background: #00EBBE; }
+  .rz-nw { top: -6px; left: -6px; cursor: nwse-resize; }
+  .rz-se { bottom: -6px; right: -6px; cursor: nwse-resize; }
+  .rz-ne { top: -6px; right: -6px; cursor: nesw-resize; }
+  .rz-sw { bottom: -6px; left: -6px; cursor: nesw-resize; }
 
-  body.preset-second-monitor .wrap {
-    justify-content: center;
-    padding: clamp(18px, calc(28px * var(--scale)), 40px) clamp(24px, calc(40px * var(--scale)), 56px);
-    gap: clamp(8px, calc(16px * var(--scale)), 24px);
-  }
-  body.preset-second-monitor .clock { font-size: clamp(40px, calc(72px * var(--clock-scale)), 120px); }
-  body.preset-second-monitor .obj .val { font-size: clamp(28px, calc(44px * var(--timer-scale)), 72px); }
-
-  /* Overlay control panel — visible in layout-edit mode only. Docked at the top so
-     it never covers the resize handles at the bottom-right. */
   #editorToolbar { display: none; }
   body.layout-edit #editorToolbar {
-    display: flex; position: fixed; top: 6px; left: 6px; right: 6px; z-index: 10000;
-    align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px 8px;
-    background: rgba(8,10,15,.94); border: 1px solid var(--border); border-radius: 12px;
-    color: var(--text); font: 600 11px/1 "Segoe UI", sans-serif; pointer-events: auto;
+    display: flex; position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 10000;
+    align-items: center; gap: 12px; padding: 10px 14px; max-width: calc(100vw - 16px); flex-wrap: wrap;
+    background: rgba(8,10,15,.94); border: 1px solid rgba(255,255,255,.16); border-radius: 12px;
+    color: var(--text); font: 600 13px/1 "Segoe UI", sans-serif; pointer-events: auto;
   }
-  #overlayDragHandle {
-    padding: 5px 9px; color: #071321; background: var(--teal); border-radius: 999px;
-    font: 800 10px/1 "Segoe UI", sans-serif; letter-spacing: .08em; cursor: move;
-    user-select: none; -webkit-user-select: none;
-  }
-  #editorToolbar label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; color: var(--dim); font-size: 10px; }
-  #editorToolbar input[type="range"] { width: 88px; accent-color: var(--teal); cursor: pointer; }
-  #editorToolbar input[type="checkbox"] { accent-color: var(--teal); cursor: pointer; }
+  #editorToolbar label { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+  #editorToolbar output { min-width: 34px; font-variant-numeric: tabular-nums; color: var(--teal); }
+  #editorToolbar input { accent-color: var(--teal); cursor: pointer; }
+  #editorToolbar input[type="range"] { width: 110px; }
   #editorToolbar select, #editorToolbar button {
-    max-width: 140px; padding: 5px 9px; color: var(--text); background: rgba(255,255,255,.06);
-    border: 1px solid var(--border); border-radius: 999px; font: 700 10px/1.2 "Segoe UI", sans-serif;
-    letter-spacing: .04em; cursor: pointer;
+    padding: 7px 12px; color: var(--text); background: #1A202C; border: 1px solid rgba(255,255,255,.16);
+    border-radius: 8px; font: inherit; cursor: pointer;
   }
-  #editorToolbar button:hover { border-color: rgba(20,184,166,.6); color: var(--teal); }
-  body.bg-chroma #editorToolbar { background: rgba(255,255,255,.7); color: #06210F; }
-  body.hide-no-game:not(.layout-edit) #wrap { visibility: hidden; }
-
-  /* Edit mode is enabled from the LeagueHelper tray menu. */
-  body.layout-edit #ovlTop,
-  body.layout-edit #actions,
-  body.layout-edit #objs {
-    position: relative;
-    outline: 1px dashed rgba(0, 235, 190, .9);
-    outline-offset: 3px;
-    border-radius: 6px;
-    cursor: move;
-    user-select: none;
-    -webkit-user-select: none;
-    touch-action: none;
-  }
-  body.layout-edit #ovlTop::after,
-  body.layout-edit #actions::after,
-  body.layout-edit #objs::after {
-    content: "DRAG";
-    position: absolute;
-    top: -15px;
-    right: 0;
-    color: #00ebbe;
-    background: rgba(5, 12, 24, .9);
-    font: 700 9px/1.2 "Segoe UI", sans-serif;
-    letter-spacing: .12em;
-    padding: 2px 4px;
-    border-radius: 3px;
-  }
-  body.layout-edit #actions { min-width: 120px; min-height: 40px; }
-  body.layout-edit #wrap { cursor: move; }
-  .card-resize-handle { display: none; }
-  body.layout-edit .card-resize-handle {
-    display: block; position: absolute; right: -7px; bottom: -7px; z-index: 20;
-    width: 14px; height: 14px; padding: 0; border: 2px solid #071321;
-    border-radius: 3px; background: #00ebbe; cursor: nwse-resize; touch-action: none;
-  }
-  #resizeHandle { display: none; }
-  body.layout-edit #resizeHandle {
-    display: block;
-    position: fixed;
-    right: 3px;
-    bottom: 3px;
-    width: 18px;
-    height: 18px;
-    z-index: 9999;
-    cursor: nwse-resize;
-    border-right: 3px solid #00ebbe;
-    border-bottom: 3px solid #00ebbe;
-    filter: drop-shadow(0 1px 2px #001);
-    touch-action: none;
-  }
-
-  @media (max-width: 640px) {
-    body.preset-strip .actions { flex-direction: column; }
-    body.preset-strip .line { max-width: none; }
-    .wrap { padding: clamp(6px, calc(10px * var(--scale)), 12px) clamp(8px, calc(12px * var(--scale)), 14px); gap: clamp(5px, calc(8px * var(--scale)), 10px); }
-    .clock { font-size: clamp(20px, calc(36px * var(--clock-scale)), 40px); }
-    .obj .val { font-size: clamp(13px, calc(24px * var(--timer-scale)), 30px); }
-  }
-  @media (max-height: 320px) {
-    .wrap { justify-content: flex-start; gap: clamp(4px, calc(6px * var(--scale)), 8px); }
-    .clock { font-size: clamp(18px, calc(28px * var(--clock-scale)), 34px); }
-    .obj .val { font-size: clamp(12px, calc(20px * var(--timer-scale)), 24px); }
-  }
+  #editorToolbar button:hover, #editorToolbar :focus-visible { border-color: var(--teal); outline: none; }
   @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; transition: none !important; }
   }
 </style>
 </head>
 <body class="bg-transparent preset-default idle">
-<div class="wrap" id="wrap">
+<div id="overlay-root">
   <h1 class="sr-only">LeagueHelper live overlay</h1>
-  <div class="top" id="ovlTop">
-    <div class="clock" id="clock" role="timer" aria-label="game clock">--:--</div>
-    <div class="conn conn-wait" id="conn" role="status" aria-live="polite">connecting</div>
-    <button class="card-resize-handle" type="button" data-card-resize="top" aria-label="Resize clock card"></button>
-  </div>
-  <section class="actions" id="actions" aria-label="active coaching">
-    <article class="line" id="donow" role="status" aria-live="polite" aria-atomic="true" style="display:none"><span class="glyph" aria-hidden="true">DO NOW</span><span class="text" id="donowText"></span></article>
-    <article class="line" id="nextrec" style="display:none"><span class="glyph" aria-hidden="true">ALT</span><span class="text" id="nextText"></span></article>
-    <article class="line" id="death" aria-label="death report" style="display:none">
-      <div class="dhead"><span class="dtag" aria-hidden="true">DIED</span><span class="dtext" id="deathText"></span></div>
-      <div class="ddetail" id="deathDetail"></div>
-    </article>
-    <button class="card-resize-handle" type="button" data-card-resize="actions" aria-label="Resize coaching card"></button>
-  </section>
-  <div class="objs" id="objs" role="group" aria-label="objective timers">
-    <div class="obj" id="objDragon"><h2 class="lab" aria-label="dragon">DRG</h2><span class="val" id="dragonVal">--:--</span><span class="state" id="dragonState"></span></div>
-    <div class="obj" id="objBaron"><h2 class="lab" aria-label="baron">BRN</h2><span class="val" id="baronVal">--:--</span><span class="state" id="baronState"></span></div>
-    <button class="card-resize-handle" type="button" data-card-resize="objs" aria-label="Resize objective card"></button>
-  </div>
-  <div class="sources" id="sources"></div>
+  <div class="ovl fit" id="ovlTop" data-label="CLOCK"><div class="clock" id="clock" role="timer" aria-label="game clock">--:--</div></div>
+  <div class="ovl fit" id="connCard" data-label="STATUS"><div class="conn conn-wait" id="conn" role="status" aria-live="polite">connecting</div></div>
+  <div class="ovl fit obj" id="objDragon" data-label="DRAGON"><h2 class="lab" aria-label="dragon">DRG</h2><span class="val" id="dragonVal">--:--</span><span class="state" id="dragonState"></span></div>
+  <div class="ovl fit obj" id="objBaron" data-label="BARON"><h2 class="lab" aria-label="baron">BRN</h2><span class="val" id="baronVal">--:--</span><span class="state" id="baronState"></span></div>
+  <article class="ovl line" id="donow" data-label="COACHING" role="status" aria-live="polite" aria-atomic="true" style="display:none"><span class="glyph" aria-hidden="true">DO NOW</span><span class="text" id="donowText"></span></article>
+  <article class="ovl line" id="nextrec" data-label="ALTERNATIVE" style="display:none"><span class="glyph" aria-hidden="true">ALT</span><span class="text" id="nextText"></span></article>
+  <article class="ovl line" id="death" data-label="DEATH REPORT" aria-label="death report" style="display:none">
+    <div class="dhead"><span class="dtag" aria-hidden="true">DIED</span><span class="dtext" id="deathText"></span></div>
+    <div class="ddetail" id="deathDetail"></div>
+  </article>
+  <div class="ovl line" id="diagCard" data-label="TROUBLESHOOTING" style="display:none"><div class="diagText"><span class="notice" id="coachNotice" role="status"></span><span id="sources"></span></div></div>
 </div>
 <div id="editorToolbar" role="group" aria-label="Overlay layout controls">
-  <div id="overlayDragHandle" class="pywebview-drag-region" title="Drag to move the entire overlay">MOVE OVERLAY</div>
+  <label>Text size <input id="overlayActionFontSize" type="range" min="14" max="30" step="1" value="19"><output id="overlayActionFontSizeValue">19px</output></label>
   <label>Opacity <input id="overlayOpacity" type="range" min="35" max="100" step="5" value="100"></label>
-  <label>Advice size <input id="overlayActionFontSize" type="range" min="14" max="30" step="1" value="19"></label>
   <label>Layout
     <select id="overlayPreset" aria-label="Overlay layout preset">
-      <option value="corner">Corner</option><option value="default">Default</option>
-      <option value="strip">Compact strip</option><option value="second-monitor">Second monitor</option>
+      <option value="corner">Right side</option><option value="default">Left side</option>
+      <option value="strip">Top strip</option><option value="second-monitor">Large</option>
     </select>
   </label>
   <label><input id="overlayHideIdle" type="checkbox"> Hide outside game</label>
+  <button id="overlayNextDisplay" type="button">Next display</button>
   <button id="overlayEditorReset" type="button">Reset layout</button>
   <button id="overlayEditorDone" type="button">Done</button>
 </div>
-<div id="resizeHandle" aria-label="Resize entire overlay"></div>
 <script>
 /* Overlay model: poll /api/action as the authoritative action when the server
    exposes it; otherwise fall back to the coach DO NOW and fresh death reports.
@@ -498,6 +271,7 @@ var bgParam = String(qp('bg') || 'dark').toLowerCase();
 var bgMode = BG_MODES.indexOf(bgParam) >= 0 ? bgParam : 'dark';
 var chromaParam = String(qp('chroma') || '');
 var chromaHex = /^[0-9a-fA-F]{6}$/.test(chromaParam) ? chromaParam : '00B140';
+var DEFAULT_FONT_SIZE = 19;
 var OVERLAY_PREFS_KEY = 'leaguehelper.overlay.preferences.v1';
 function readOverlayPrefs(){
   try {
@@ -506,11 +280,11 @@ function readOverlayPrefs(){
     if (!value || typeof value !== 'object' || Array.isArray(value)) value = {};
     return {
       opacity: clamp(num(value.opacity) == null ? 100 : num(value.opacity), 35, 100),
-      actionFontSize: clamp(num(value.actionFontSize) == null ? 19 : num(value.actionFontSize), 14, 30),
+      actionFontSize: clamp(num(value.actionFontSize) == null ? DEFAULT_FONT_SIZE : num(value.actionFontSize), 14, 30),
       preset: PRESETS.indexOf(String(value.preset || '')) >= 0 ? String(value.preset) : '',
       hideWhenIdle: value.hideWhenIdle === true
     };
-  } catch (e) { return { opacity: 100, actionFontSize: 19, preset: '', hideWhenIdle: false }; }
+  } catch (e) { return { opacity: 100, actionFontSize: DEFAULT_FONT_SIZE, preset: '', hideWhenIdle: false }; }
 }
 var overlayPrefs = readOverlayPrefs();
 var presetName = overlayPrefs.preset || parsePreset(qp('preset'));
@@ -541,6 +315,9 @@ var renderedActionKey = '';
 var renderedAltKey = '';
 var renderedDeathKey = '';
 var pollBusy = {};
+var debugMode = false;
+/* Keep the board through short Live Client failures instead of faking "no game". */
+var LIVE_GRACE_MS = 60000;
 var SAMPLE_ADVICE = 'SAMPLE \u2014 your coaching advice will appear here.';
 
 function hardFailure(){ return gameStatus === 'offline' || gameStatus === 'api_error' || gameStatus === 'malformed'; }
@@ -600,7 +377,24 @@ function connInfo(){
   return { cls: 'live', text: 'live' };
 }
 
+/* Coach trouble is reported separately from game state, and only during a game. */
+function coachNotice(){
+  if (!inGame) return '';
+  if (src.coach === 'offline') return 'Coach status unavailable: local server not responding.';
+  if (!coachState) return '';
+  if (!sessionMatches(coachState.sessionId) && coachState.sessionId) return 'Advice belongs to another game session - waiting for this game.';
+  return coachState.notice || '';
+}
+function renderDiagnostics(){
+  var card = document.getElementById('diagCard');
+  var el = document.getElementById('coachNotice');
+  var text = privacyText(coachNotice(), privacyStrict);
+  var minor = !!coachState && (coachState.availability === 'expired' || coachState.availability === 'starting');
+  if (el) el.textContent = text;
+  if (card) card.style.display = debugMode || (text && !minor) ? 'flex' : 'none';
+}
 function paintConn(){
+  renderDiagnostics();
   var el = document.getElementById('conn');
   if (el) {
     var c = connInfo();
@@ -835,9 +629,12 @@ function applyCoach(j){
     workerStatus: isObj(j.worker) && typeof j.worker.status === 'string' ? j.worker.status : '',
     age: Math.max(num(j.age) || 0, num(j.sourceAgeSec) || 0),
     sessionId: j.sessionId == null ? null : String(j.sessionId),
+    notice: typeof j.notice === 'string' ? j.notice : '',
+    availability: typeof j.availability === 'string' ? j.availability : '',
     fetchedAt: performance.now()
   };
   refreshAction();
+  renderDiagnostics();
 }
 
 function clockToken(v){
@@ -933,8 +730,6 @@ function renderDeath(){
   var detail = document.getElementById('deathDetail');
   var c = null;
   try { c = deathCandidate(performance.now()); } catch (e) { c = null; }
-  var column = document.getElementById('actions');
-  if (column) column.classList.toggle('with-death', !!c);
   var key = c ? c.headline + '|' + (c.detail || '') : '';
   if (key === renderedDeathKey) return;
   renderedDeathKey = key;
@@ -1035,6 +830,8 @@ function applyGame(j){
       refreshCount++;
       triggerImmediateRefresh();
     }
+  } else if (st === 'api_error' && inGame && lastGoodAt > 0 && performance.now() - lastGoodAt < LIVE_GRACE_MS) {
+    gameStatus = 'api_error';
   } else {
     var wasLive = inGame;
     gameStatus = st || 'no_game';
@@ -1126,6 +923,14 @@ async function pollAction(){
   }
 }
 
+async function pollDebug(){
+  try {
+    var r = await getJson('/api/debug', 6000);
+    debugMode = r.ok && isObj(r.json) ? r.json.debug === true : false;
+  } catch (e) {}
+  renderDiagnostics();
+}
+
 async function pollTimeline(){
   try {
     var r = await getJson('/api/timeline/current', 6000);
@@ -1167,9 +972,14 @@ function scheduleLoop(fn, ms){
 }
 
 var layoutEditMode = false;
-var CARD_LAYOUT_KEY = 'leaguehelper.overlay.cards.v1';
-var cardNodes = null;
-var cardPositions = {};
+var LAYOUT_KEY = 'leaguehelper.overlay.layout.v2';
+var LEGACY_LAYOUT_KEY = 'leaguehelper.overlay.cards.v1';
+var RESIZE_DIRS = ['n', 's', 'e', 'w', 'nw', 'ne', 'sw', 'se'];
+var MIN_SIZE = { ovlTop: [70, 28], connCard: [80, 22], objDragon: [90, 26], objBaron: [90, 26],
+  donow: [180, 60], nextrec: [180, 50], death: [180, 70], diagCard: [160, 40] };
+var ELEMENT_IDS = Object.keys(MIN_SIZE);
+var layoutNodes = null;
+var savedRects = {};
 
 function saveOverlayPrefs(){
   try { localStorage.setItem(OVERLAY_PREFS_KEY, JSON.stringify(overlayPrefs)); } catch (e) {}
@@ -1183,6 +993,9 @@ function applyPreset(name){
   overlayPrefs.preset = presetName;
   saveOverlayPrefs();
   applyConfig();
+  savedRects = {};
+  saveLayout();
+  applyLayout();
   var select = document.getElementById('overlayPreset');
   if (select) select.value = presetName;
 }
@@ -1192,15 +1005,20 @@ function renderOverlayVisibility(){
   document.body.classList.toggle('hide-no-game',
     !!overlayPrefs.hideWhenIdle && !inGame && !layoutEditMode);
 }
+function setActionFontSize(value){
+  overlayPrefs.actionFontSize = clamp(num(value) || DEFAULT_FONT_SIZE, 14, 30);
+  saveOverlayPrefs();
+  applyConfig();
+  var slider = document.getElementById('overlayActionFontSize');
+  if (slider) slider.value = String(overlayPrefs.actionFontSize);
+  var label = document.getElementById('overlayActionFontSizeValue');
+  if (label) label.textContent = overlayPrefs.actionFontSize + 'px';
+}
 function installOverlayEditorControls(){
   var actionFontSize = document.getElementById('overlayActionFontSize');
   if (actionFontSize) {
-    actionFontSize.value = String(overlayPrefs.actionFontSize);
-    actionFontSize.addEventListener('input', function(){
-      overlayPrefs.actionFontSize = clamp(num(actionFontSize.value) || 19, 14, 30);
-      saveOverlayPrefs();
-      applyConfig();
-    });
+    setActionFontSize(overlayPrefs.actionFontSize);
+    actionFontSize.addEventListener('input', function(){ setActionFontSize(actionFontSize.value); });
   }
   var opacity = document.getElementById('overlayOpacity');
   if (opacity) {
@@ -1225,6 +1043,10 @@ function installOverlayEditorControls(){
       renderOverlayVisibility();
     });
   }
+  var nextDisplay = document.getElementById('overlayNextDisplay');
+  if (nextDisplay) nextDisplay.addEventListener('click', function(){
+    try { window.pywebview.api.next_overlay_display(); } catch (e) {}
+  });
   var reset = document.getElementById('overlayEditorReset');
   if (reset) reset.addEventListener('click', function(){ window.__leagueHelperResetLayout(); });
   var done = document.getElementById('overlayEditorDone');
@@ -1235,153 +1057,150 @@ function installOverlayEditorControls(){
     } catch (e) { setOverlayEditMode(false); }
   });
 }
-function readCardPositions(){
+function viewport(){
+  var root = document.documentElement || {};
+  return {
+    w: num(window.innerWidth) || num(root.clientWidth) || 1920,
+    h: num(window.innerHeight) || num(root.clientHeight) || 1080
+  };
+}
+/* Starting layout in CSS pixels. WebView2 reports the viewport already divided
+   by the Windows display scale, so 2560x1440 at 100% and at 125% both fit. */
+function defaultRects(name, view){
+  var c = clockScaleParam, t = timerScaleParam, a = adviceScaleParam, gap = 8;
+  var big = name === 'second-monitor';
+  var clock = { w: 180 * c, h: 60 * c };
+  var timer = { w: 226 * t, h: 52 * t };
+  if (name === 'strip') {
+    var sw = clock.w + 130 + timer.w * 2 + gap * 3, sx = (view.w - sw) / 2;
+    var aw = Math.min(620 * a, view.w * 0.5), ay = 12 + Math.max(clock.h, timer.h) + gap, ax = (view.w - aw) / 2;
+    return {
+      ovlTop: { x: sx, y: 12, w: clock.w, h: clock.h },
+      connCard: { x: sx + clock.w + gap, y: 12, w: 130, h: clock.h },
+      objDragon: { x: sx + clock.w + 130 + gap * 2, y: 12, w: timer.w, h: timer.h },
+      objBaron: { x: sx + clock.w + 130 + timer.w + gap * 3, y: 12, w: timer.w, h: timer.h },
+      donow: { x: ax, y: ay, w: aw, h: 260 },
+      nextrec: { x: ax + aw + gap, y: ay, w: Math.min(380, view.w * 0.24), h: 160 },
+      death: { x: ax - Math.min(420, view.w * 0.24) - gap, y: ay, w: Math.min(420, view.w * 0.24), h: 260 },
+      diagCard: { x: 16, y: view.h - 96, w: 420, h: 80 }
+    };
+  }
+  var width = big ? Math.min(view.w * 0.45, 900) : Math.min(460 * a, view.w * 0.45);
+  var left = name === 'default' ? 24 : (big ? (view.w - width) / 2 : view.w - width - 24);
+  var side = name === 'default' ? left + width + gap : left - width - gap;
+  if (big) side = left;
+  var y1 = 40, y2 = y1 + clock.h + gap, y3 = y2 + timer.h + gap, adviceH = big ? 420 : 340;
+  timer.w = (width - gap) / 2;
+  return {
+    ovlTop: { x: left, y: y1, w: clock.w, h: clock.h },
+    connCard: { x: left + clock.w + gap, y: y1, w: Math.min(150, width - clock.w - gap), h: clock.h },
+    objDragon: { x: left, y: y2, w: timer.w, h: timer.h },
+    objBaron: { x: left + timer.w + gap, y: y2, w: timer.w, h: timer.h },
+    donow: { x: left, y: y3, w: width, h: adviceH },
+    nextrec: { x: left, y: y3 + adviceH + gap, w: width, h: 120 },
+    death: { x: side, y: big ? y3 + adviceH + 128 + gap : y3, w: width, h: 260 },
+    diagCard: { x: big ? 24 : side, y: big ? view.h - 110 : y1, w: big ? 420 : width, h: 80 }
+  };
+}
+function fitRect(rect, min, view){
+  var w = clamp(rect.w, Math.min(min[0], view.w), view.w);
+  var h = clamp(rect.h, Math.min(min[1], view.h), view.h);
+  return { x: Math.round(clamp(rect.x, 0, view.w - w)), y: Math.round(clamp(rect.y, 0, view.h - h)),
+           w: Math.round(w), h: Math.round(h) };
+}
+function moveRect(rect, dx, dy, view){
+  return { x: Math.round(clamp(rect.x + dx, 0, Math.max(0, view.w - rect.w))),
+           y: Math.round(clamp(rect.y + dy, 0, Math.max(0, view.h - rect.h))), w: rect.w, h: rect.h };
+}
+/* The edge opposite the handle stays fixed, including at the size limits. */
+function resizeRect(rect, dir, dx, dy, min, view){
+  var l = rect.x, t = rect.y, r = rect.x + rect.w, b = rect.y + rect.h;
+  if (dir.indexOf('w') >= 0) l = clamp(l + dx, 0, Math.max(0, r - min[0]));
+  if (dir.indexOf('e') >= 0) r = clamp(r + dx, Math.min(view.w, l + min[0]), view.w);
+  if (dir.indexOf('n') >= 0) t = clamp(t + dy, 0, Math.max(0, b - min[1]));
+  if (dir.indexOf('s') >= 0) b = clamp(b + dy, Math.min(view.h, t + min[1]), view.h);
+  return { x: Math.round(l), y: Math.round(t), w: Math.round(r - l), h: Math.round(b - t) };
+}
+function validRect(value){
+  if (!isObj(value)) return null;
+  var rect = { x: num(value.x), y: num(value.y), w: num(value.w), h: num(value.h) };
+  return rect.x == null || rect.y == null || !(rect.w > 0) || !(rect.h > 0) ? null : rect;
+}
+function readLayout(){
+  var out = {};
   try {
-    var raw = localStorage.getItem(CARD_LAYOUT_KEY);
-    var parsed = raw ? JSON.parse(raw) : {};
-    return isObj(parsed) ? parsed : {};
-  } catch (e) { return {}; }
+    var parsed = JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}');
+    ELEMENT_IDS.forEach(function(id){ var rect = validRect(parsed && parsed[id]); if (rect) out[id] = rect; });
+  } catch (e) {}
+  return out;
 }
-function saveCardPositions(){
-  try { localStorage.setItem(CARD_LAYOUT_KEY, JSON.stringify(cardPositions)); } catch (e) {}
+function saveLayout(){
+  try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(savedRects)); } catch (e) {}
 }
-function applyCardPositions(){
-  if (!cardNodes) return;
-  for (var i = 0; i < cardNodes.length; i++) {
-    var node = cardNodes[i];
-    var pos = isObj(cardPositions[node.id]) ? cardPositions[node.id] : { x: 0, y: 0, scale: 1 };
-    var x = clamp(num(pos.x) || 0, -900, 900);
-    var y = clamp(num(pos.y) || 0, -700, 700);
-    var scale = clamp(num(pos.scale) == null ? 1 : num(pos.scale), 0.6, 1.6);
-    node.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) scale(' + scale + ')';
-  }
+function currentRect(id){
+  var view = viewport();
+  return fitRect(savedRects[id] || defaultRects(presetName, view)[id], MIN_SIZE[id], view);
 }
-function installCardDragging(){
-  var wrap = document.getElementById('wrap');
-  if (wrap) {
-    wrap.addEventListener('pointerdown', function(event){
-      if (!layoutEditMode || event.target !== wrap) return;
-      event.preventDefault();
-      try {
-        if (window.pywebview && window.pywebview.api) window.pywebview.api.begin_overlay_drag();
-      } catch (e) {}
+function paintRect(node, rect){
+  node.style.transform = 'translate3d(' + rect.x + 'px,' + rect.y + 'px,0)';
+  node.style.setProperty('--w', rect.w + 'px');
+  node.style.setProperty('--h', rect.h + 'px');
+}
+function applyLayout(){
+  if (!layoutNodes) return;
+  for (var i = 0; i < layoutNodes.length; i++) paintRect(layoutNodes[i], currentRect(layoutNodes[i].id));
+}
+function installLayoutEditing(){
+  layoutNodes = ELEMENT_IDS.map(function(id){ return document.getElementById(id); }).filter(Boolean);
+  savedRects = readLayout();
+  layoutNodes.forEach(function(node){
+    var drag = null;
+    RESIZE_DIRS.forEach(function(dir){
+      var handle = document.createElement('div');
+      handle.className = 'rz rz-' + dir;
+      handle.dataset.dir = dir;
+      node.appendChild(handle);
     });
-  }
-  var resizeHandle = document.getElementById('resizeHandle');
-  if (resizeHandle) {
-    var resize = null;
-    resizeHandle.addEventListener('pointerdown', function(event){
+    node.addEventListener('pointerdown', function(event){
       if (!layoutEditMode || event.button !== 0) return;
       event.preventDefault();
-      event.stopPropagation();
-      resize = { id: event.pointerId, x: event.clientX, y: event.clientY,
-                 width: document.documentElement.clientWidth,
-                 height: document.documentElement.clientHeight };
-      try { resizeHandle.setPointerCapture(event.pointerId); } catch (e) {}
+      layoutNodes.forEach(function(other){ other.style.zIndex = other === node ? '1' : ''; });
+      var dir = event.target && event.target.dataset ? event.target.dataset.dir || '' : '';
+      drag = { pointer: event.pointerId, x: event.clientX, y: event.clientY, dir: dir, rect: currentRect(node.id) };
+      try { node.setPointerCapture(event.pointerId); } catch (e) {}
     });
-    resizeHandle.addEventListener('pointermove', function(event){
-      if (!resize || resize.id !== event.pointerId) return;
-      var width = clamp(resize.width + event.clientX - resize.x, 320, 1400);
-      var height = clamp(resize.height + event.clientY - resize.y, 180, 1000);
-      try {
-        if (window.pywebview && window.pywebview.api) window.pywebview.api.resize_overlay({width: width, height: height});
-      } catch (e) {}
+    node.addEventListener('pointermove', function(event){
+      if (!drag || drag.pointer !== event.pointerId) return;
+      var dx = event.clientX - drag.x, dy = event.clientY - drag.y, view = viewport();
+      savedRects[node.id] = drag.dir
+        ? resizeRect(drag.rect, drag.dir, dx, dy, MIN_SIZE[node.id], view)
+        : moveRect(drag.rect, dx, dy, view);
+      paintRect(node, savedRects[node.id]);
     });
-    function finishResize(event) {
-      if (!resize || (event && resize.id !== event.pointerId)) return;
-      resize = null;
+    function finish(event){
+      if (!drag || (event && drag.pointer !== event.pointerId)) return;
+      drag = null;
+      saveLayout();
     }
-    resizeHandle.addEventListener('pointerup', finishResize);
-    resizeHandle.addEventListener('pointercancel', finishResize);
-  }
-  cardNodes = [
-    document.querySelector('.top'),
-    document.querySelector('.actions'),
-    document.querySelector('.objs')
-  ].filter(Boolean);
-  cardPositions = readCardPositions();
-  applyCardPositions();
-  for (var i = 0; i < cardNodes.length; i++) {
-    (function(node){
-      var drag = null;
-      var cardResizeHandle = node.querySelector('.card-resize-handle');
-      if (cardResizeHandle) {
-        var cardResize = null;
-        cardResizeHandle.addEventListener('pointerdown', function(event){
-          if (!layoutEditMode || event.button !== 0) return;
-          event.preventDefault();
-          event.stopPropagation();
-          var current = isObj(cardPositions[node.id]) ? cardPositions[node.id] : {x:0,y:0,scale:1};
-          cardResize = { pointerId:event.pointerId, startX:event.clientX, startY:event.clientY,
-                         scale:clamp(num(current.scale) == null ? 1 : num(current.scale),0.6,1.6) };
-          try { cardResizeHandle.setPointerCapture(event.pointerId); } catch (e) {}
-        });
-        cardResizeHandle.addEventListener('pointermove', function(event){
-          if (!cardResize || cardResize.pointerId !== event.pointerId) return;
-          var delta = ((event.clientX - cardResize.startX) + (event.clientY - cardResize.startY)) / 220;
-          var current = isObj(cardPositions[node.id]) ? cardPositions[node.id] : {x:0,y:0};
-          cardPositions[node.id] = {x:num(current.x)||0,y:num(current.y)||0,
-                                   scale:clamp(cardResize.scale + delta,0.6,1.6)};
-          applyCardPositions();
-        });
-        function finishCardResize(event){
-          if (!cardResize || (event && cardResize.pointerId !== event.pointerId)) return;
-          cardResize = null;
-          saveCardPositions();
-        }
-        cardResizeHandle.addEventListener('pointerup', finishCardResize);
-        cardResizeHandle.addEventListener('pointercancel', finishCardResize);
-        cardResizeHandle.addEventListener('lostpointercapture', finishCardResize);
-      }
-      node.addEventListener('pointerdown', function(event){
-        if (!layoutEditMode || event.button !== 0 ||
-            (event.target && event.target.classList && event.target.classList.contains('card-resize-handle'))) return;
-        event.preventDefault();
-        event.stopPropagation();
-        var current = isObj(cardPositions[node.id]) ? cardPositions[node.id] : {x:0,y:0,scale:1};
-        drag = {
-          pointerId: event.pointerId,
-          startX: event.clientX,
-          startY: event.clientY,
-          x: num(current.x) || 0,
-          y: num(current.y) || 0
-        };
-        try { node.setPointerCapture(event.pointerId); } catch (e) {}
-      });
-      node.addEventListener('pointermove', function(event){
-        if (!drag || drag.pointerId !== event.pointerId) return;
-        cardPositions[node.id] = {
-          x: clamp(drag.x + event.clientX - drag.startX, -900, 900),
-          y: clamp(drag.y + event.clientY - drag.startY, -700, 700),
-          scale: isObj(cardPositions[node.id]) && num(cardPositions[node.id].scale) != null
-            ? clamp(num(cardPositions[node.id].scale),0.6,1.6) : 1
-        };
-        applyCardPositions();
-      });
-      function finish(event){
-        if (!drag || (event && drag.pointerId !== event.pointerId)) return;
-        drag = null;
-        saveCardPositions();
-      }
-      node.addEventListener('pointerup', finish);
-      node.addEventListener('pointercancel', finish);
-      node.addEventListener('lostpointercapture', finish);
-    })(cardNodes[i]);
-  }
+    node.addEventListener('pointerup', finish);
+    node.addEventListener('pointercancel', finish);
+    node.addEventListener('lostpointercapture', finish);
+  });
+  if (window.addEventListener) window.addEventListener('resize', applyLayout);
 }
 function setOverlayEditMode(enabled){
   layoutEditMode = !!enabled;
   if (document.body) document.body.classList.toggle('layout-edit', layoutEditMode);
-  if (!cardNodes) installCardDragging();
-  applyCardPositions();
+  applyLayout();
   renderOverlayVisibility();
   refreshAction();
 }
 window.__leagueHelperSetEditMode = setOverlayEditMode;
 window.__leagueHelperResetLayout = function(){
-  cardPositions = {};
-  try { localStorage.removeItem(CARD_LAYOUT_KEY); } catch (e) {}
-  applyCardPositions();
+  savedRects = {};
+  try { localStorage.removeItem(LAYOUT_KEY); localStorage.removeItem(LEGACY_LAYOUT_KEY); } catch (e) {}
+  setActionFontSize(DEFAULT_FONT_SIZE);
+  applyLayout();
 };
 
 function applyConfig(){
@@ -1389,7 +1208,8 @@ function applyConfig(){
   if (!body) return;
   body.className = 'bg-' + bgMode + ' preset-' + presetName +
     (privacyStrict ? ' privacy-strict' : '') + (layoutEditMode ? ' layout-edit' : '');
-  body.style.opacity = String(clamp(overlayPrefs.opacity, 35, 100) / 100);
+  var root = document.getElementById('overlay-root');
+  if (root) root.style.opacity = String(clamp(overlayPrefs.opacity, 35, 100) / 100);
   try {
     body.style.setProperty('--scale', String(scaleParam));
     body.style.setProperty('--clock-scale', String(clockScaleParam));
@@ -1403,9 +1223,10 @@ function applyConfig(){
 }
 
 function init(){
-  installCardDragging();
+  installLayoutEditing();
   installOverlayEditorControls();
   applyConfig();
+  applyLayout();
   renderOverlayVisibility();
   tick();
   scheduleLoop(pollGameGuarded, pollParam);
@@ -1413,6 +1234,7 @@ function init(){
   scheduleLoop(pollDeathGuarded, pollParam);
   scheduleLoop(pollActionGuarded, pollParam);
   scheduleLoop(pollTimelineGuarded, Math.max(pollParam, 5000));
+  scheduleLoop(pollDebug, 30000);
   setInterval(tick, 250);
 }
 
@@ -1427,6 +1249,9 @@ var testApi = {
   applyDeath: applyDeath,
   applyAction: applyAction,
   parsePreset: parsePreset,
+  defaultRects: defaultRects, fitRect: fitRect, moveRect: moveRect, resizeRect: resizeRect,
+  currentRect: currentRect, elementIds: ELEMENT_IDS, minSize: MIN_SIZE,
+  setDebug: function(value){ debugMode = !!value; renderDiagnostics(); },
   privacyText: privacyText,
   sessionMatches: sessionMatches,
   pickAction: pickAction,

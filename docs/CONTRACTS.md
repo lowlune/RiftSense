@@ -649,6 +649,7 @@ The server uses Python's standard-library HTTP implementation.
 Important GET endpoints include:
 
 - /api/health
+- /api/debug
 - /api/version
 - /api/game
 - /api/coach
@@ -690,6 +691,21 @@ Supported POST endpoints:
 - /api/advice/explain
 
 Do not silently rename endpoints or change request and response structures.
+
+### Coach availability (additive)
+
+GET /api/coach also returns availability and notice. They describe the coach worker, not the game and not the advice age:
+
+- availability: fresh, starting, expired, stalled, failed, disconnected, not_reporting, not_running, session_mismatch or idle.
+- notice: a short user-facing sentence, empty for fresh and idle.
+
+Consumers must take "in game" only from /api/game. GET /api/game reports api_error, not no_game, when the Live Client refuses a connection within 10 seconds of a good snapshot; the overlay keeps its board for up to 60 seconds of api_error.
+
+GET /api/debug returns `{"ok": true, "debug": true, "source": "default"}` (source: env, config or default).
+
+### Game session identity
+
+The server keeps one session while the champion is the same and either the computed start time moved by at most 120 seconds, or the game was observed within the last 120 seconds and its clock did not go back more than 5 seconds. The second rule covers a clock that stands still during loading.
 
 ### HTTP security
 
@@ -910,6 +926,10 @@ Do not commit:
 .gitignore does not currently list gemini_api_key.dpapi, timeline.db (outside ui/data/) or overlay_layout.json, so check before committing if user data is ever pointed inside the repository.
 
 Existing user configuration must survive application updates.
+
+### debug.json
+
+Optional file in user storage: `{"debug": false}`. Precedence: LEAGUEHELPER_DEBUG, debug.json, then DEFAULT_DEBUG in ui/debugmode.py (currently true). AutoCoach.ps1 applies the same order.
 
 ## 10. Contract Change Policy
 

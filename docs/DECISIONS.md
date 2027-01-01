@@ -460,7 +460,7 @@ The Windows desktop app provides redundant access to overlay visibility and edit
 - Ctrl+Shift+F10 to show/hide.
 - Ctrl+Shift+F11 to enter/exit edit mode.
 
-The edit UI exposes a dedicated native drag region, whole-window resizing, per-card movement and scaling, and a visible Done action that restores click-through. The overlay is a tool window, not a taskbar application window.
+The edit UI exposes direct movement and eight-handle resizing of every card on a full-display transparent window (see ADR-025), and a visible Done action that restores click-through. The overlay is a tool window, not a taskbar application window.
 
 Overlay appearance controls remain supporting features. A broader visual redesign is a separate design-review task and must not be mixed into functional recovery work.
 
@@ -496,7 +496,7 @@ The run records selected lifecycle, overlay, hotkey, updater and user-entered Pa
 
 The bundle excludes API keys, configuration files, SQLite timeline/history, runtime game snapshots and screenshots. Desktop logs may contain child-process output and game-context details, so the app must warn the user to inspect the bundle before sharing it.
 
-Diagnostic capture is opt-in. It must not become an always-on telemetry service or collect screen contents, game memory or unrelated personal data.
+Diagnostic capture is opt-in when debug mode is off; while debug mode is on it starts automatically (ADR-025). It is never uploaded. It must not become an always-on telemetry service or collect screen contents, game memory or unrelated personal data.
 
 A log event proves that code executed, not that a visual behavior worked. User-recorded results and actual Windows testing remain the acceptance evidence.
 
@@ -510,7 +510,7 @@ The Windows system tray and global hotkey loop may run outside the pywebview GUI
 
 - Route show, hide, move, resize and destroy operations through the owning WinForms UI thread using its thread-safe dispatcher.
 - Queue requests that arrive before the native window is initialized.
-- Respect pywebview FormClosing semantics: return True only to cancel a user-initiated close after hiding; explicit Quit returns False to allow native shutdown.
+- Respect pywebview FormClosing semantics: a handler that returns False cancels the close. Return False only after hiding on a user-initiated close; explicit Quit returns True. (Corrected 2027-01-01: this rule was documented and implemented the wrong way round, so Quit never ended the process.)
 - Keep tray callbacks within pystray's supported callback signature.
 - On shutdown, stop background services and dispatch native window destruction to the GUI thread so the main WebView2 loop can exit cleanly.
 - For downloaded onedir builds, remove Mark-of-the-Web only from the app's bundled Python.Runtime.dll and pywebview interop DLLs before loading the backend. Do not remove download marks from arbitrary files.
@@ -547,3 +547,15 @@ The coaching model may use only facts exposed by permitted read-only game-data s
 - Enemy cooldown tracking remains excluded. Do not add minimap pixel detection, screen capture, game-memory reading, or gameplay automation to solve these gaps.
 
 A future source integration that can provide additional live state requires a separate architecture and policy review before implementation.
+
+## ADR-025: Test Builds Are Debuggable, Single-Instance and Full-Display
+
+Status: Accepted (requested by the user, 2027-01-01)
+
+Decision:
+
+- Debug mode is on by default during the test phase and has one switch (ui/debugmode.py, LEAGUEHELPER_DEBUG or debug.json). Turn the default off before a public release. Debug output stays local and must not contain keys, tokens or full prompts.
+- Only one desktop instance may run. The owner must acknowledge a second launch; a hung owner is reported and is closed only with the user's consent. Never end a process whose executable name does not match.
+- The tray icon and its static menu appear before any server, network or WebView2 work.
+- The overlay window covers a whole display. Cards are placed and sized individually by direct manipulation; there is no shared card container and there are no size sliders. Font size remains a separate setting.
+- Game state, coach availability and advice freshness are three separate facts. No interface may derive "not in a game" from a silent coach or old advice.

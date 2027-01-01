@@ -79,10 +79,24 @@ class OverlayMarkupTest(unittest.TestCase):
                        'clockScale', 'actionScale', 'timerScale'):
             self.assertIn(marker, self.html)
 
-    def test_responsive_overflow_fallback(self):
-        self.assertIn('overflow: auto', self.html)
-        self.assertIn('overscroll-behavior', self.html)
-        self.assertIn('@media', self.html)
+    def test_root_is_full_viewport_transparent_and_click_through(self):
+        self.assertRegex(self.html, r'html, body \{[^}]*background: transparent')
+        root = re.search(r'#overlay-root \{([^}]*)\}', self.html).group(1)
+        for rule in ('width: 100vw', 'height: 100vh', 'background: transparent', 'pointer-events: none'):
+            self.assertIn(rule, root)
+        self.assertNotIn('max-width: 100%', self.html)
+        self.assertNotIn('class="wrap"', self.html)
+
+    def test_cards_use_smoked_obsidian_glass(self):
+        self.assertIn('--panel: rgba(8, 10, 15, 0.76)', self.html)
+        self.assertIn('--border: rgba(255, 255, 255, 0.08)', self.html)
+        self.assertRegex(self.html, r'\.ovl \{[^}]*border-radius: 12px')
+
+    def test_resize_handles_are_edit_mode_only_with_matching_cursors(self):
+        self.assertIn('.rz { display: none; }', self.html)
+        for edges, cursor in (('n', 'ns'), ('e', 'ew'), ('nw', 'nwse'), ('se', 'nwse'), ('ne', 'nesw'), ('sw', 'nesw')):
+            self.assertRegex(self.html, r'\.rz-%s[ ,][^}]*\{[^}]*cursor: %s-resize' % (edges, cursor))
+        self.assertNotRegex(self.html, r'<input[^>]*type="range"[^>]*(?:[Ww]idth|[Hh]eight)')
 
     def test_privacy_strict_mode(self):
         self.assertIn('privacy', self.lower)
@@ -105,18 +119,16 @@ class OverlayMarkupTest(unittest.TestCase):
 
     def test_overlay_editor_exposes_recovery_and_customization_controls(self):
         for needle in (
-            'pywebview-drag-region',
-            'MOVE OVERLAY',
             'overlayOpacity',
             'overlayActionFontSize',
             'actionFontSize',
             'overlayPreset',
             'overlayHideIdle',
             'overlayEditorDone',
-            'card-resize-handle',
+            'overlayNextDisplay',
             'hide-no-game',
             'leaguehelper.overlay.preferences.v1',
-            'scale(',
+            'leaguehelper.overlay.layout.v2',
         ):
             self.assertIn(needle, self.html, 'overlay editor must include %s' % needle)
 
@@ -131,23 +143,16 @@ class OverlayMarkupTest(unittest.TestCase):
         self.assertNotIn('TEXT_MAX = 400', self.html)
         self.assertNotIn('text-overflow: ellipsis', self.html)
         self.assertIn('overflow-y: auto', self.html)
-        self.assertIn('max-height: 36vh', self.html)
+        self.assertIn('max-height: var(--h)', self.html)
 
-    def test_objective_timers_are_visually_separated_from_advice(self):
-        # Three sibling cards, as documented: clock, coaching, objectives.
-        top = self.html.index('<div class="top" id="ovlTop">')
-        actions = self.html.index('<section class="actions" id="actions"')
-        objs = self.html.index('<div class="objs" id="objs"')
-        self.assertLess(top, actions)
-        self.assertLess(actions, objs)
-        self.assertIn('</section>', self.html[actions:objs], 'objectives must sit outside the coaching card')
-        for card in ('top', 'actions', 'objs'):
-            self.assertIn('data-card-resize="%s"' % card, self.html)
-        self.assertRegex(self.html, r'\.objs \{[^}]*background: var\(--panel\)')
+    def test_every_element_is_a_separate_card(self):
+        for name in ('ovlTop', 'connCard', 'objDragon', 'objBaron', 'donow', 'nextrec', 'death', 'diagCard'):
+            self.assertRegex(self.html, r'<(?:div|article) class="ovl[^"]*" id="%s"' % name)
 
     def test_advice_font_size_is_not_scaled_by_presets(self):
         self.assertNotIn('var(--action-font-size) * var(--action-scale)', self.html)
         self.assertIn('calc(var(--action-font-size) * var(--advice-scale))', self.html)
+        self.assertNotIn('clamp(', self.html.split('</style>')[0])
 
 
 class DuplicateIdTest(unittest.TestCase):

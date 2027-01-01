@@ -1,4 +1,8 @@
-"""Opt-in, privacy-conscious desktop verification capture."""
+"""Privacy-conscious desktop verification capture.
+
+Starts automatically while debug mode is on (see ui/debugmode.py); otherwise opt-in.
+Everything stays on this computer until the user exports and shares a bundle.
+"""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -11,6 +15,8 @@ import sys
 import threading
 import uuid
 import zipfile
+
+MAX_EVENT_LOG_BYTES = 5 * 1024 * 1024
 
 VERIFICATION_CHECKS = (
     ("launch", "Dashboard, backend and AutoCoach startup"),
@@ -99,6 +105,8 @@ class DebugRun:
             self.logs_dir.mkdir(parents=True, exist_ok=True)
             payload = {"at": utc_now(), "event": str(event), "details": details}
             path = self.logs_dir / self._state["event_log"]
+            if path.is_file() and path.stat().st_size > MAX_EVENT_LOG_BYTES:
+                return False
             with path.open("a", encoding="utf-8") as handle:
                 handle.write(json.dumps(payload, ensure_ascii=False, default=str) + "\n")
             return True
@@ -137,7 +145,8 @@ class DebugRun:
                 if event_path.is_file():
                     archive.write(event_path, state["event_log"])
                     manifest["included_files"].append(state["event_log"])
-                for pattern in ("desktop.log*", "update.log*"):
+                for pattern in ("desktop.log*", "update.log*", "autocoach.log*", "server.log*",
+                                "hang.log"):
                     for candidate in sorted(self.logs_dir.glob(pattern)):
                         if candidate.is_file():
                             archive.write(candidate, "logs/" + candidate.name)

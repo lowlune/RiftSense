@@ -1906,6 +1906,7 @@ function safeDiag(value){
 /* Message for a coach file that says OUT OF GAME. Only a fresh live game makes
    that a contradiction; a reported worker error is always shown with it. */
 function coachIdleMessage(liveNow, worker){
+  if (!liveNow && state.inGame) return 'Live game data is delayed \u2014 waiting for the game client to answer.';
   if (!liveNow) return 'Coach idle \u2014 not in a game.';
   const error = worker && worker.error ? safeDiag(worker.error) : '';
   return 'Game is live, but the coach has not reported yet. Check AutoCoach.' + (error ? ' Reported error: ' + error : '');
@@ -3132,6 +3133,8 @@ function renderCoach(j){
   if (!text) { el.innerHTML = '<div class="coach-wait">Waiting for the first coach tick…</div>'; return; }
   if (text === 'OUT OF GAME') { el.innerHTML = '<div class="coach-wait">' + esc(coachIdleMessage(false)) + '</div>'; return; }
   let html = '', threatHtml = '', threatCount = 0, hadAction = false;
+  // Coach health is reported next to the last advice, never instead of it.
+  if (state.inGame && typeof j.notice === 'string' && j.notice) html += '<div class="coach-wait">' + esc(safeDiag(j.notice)) + '</div>';
   for (const raw of text.split(/\r?\n/)) {
     const l = tidy(raw).trim();
     if (!l || l === '===COACH===') continue;
@@ -4337,6 +4340,11 @@ if (detailsBtn) detailsBtn.addEventListener('click', () => {
   detailsBtn.setAttribute('aria-expanded', open ? 'false' : 'true');
   if (panel) panel.hidden = open;
 });
+
+// Test builds run in debug mode, so connection details start open.
+fetchJson('/api/debug', 6000).then(r => {
+  if (r.ok && r.json && r.json.debug === true && detailsBtn && detailsBtn.getAttribute('aria-expanded') !== 'true') detailsBtn.click();
+}).catch(() => {});
 
 const drawerBtn = document.getElementById('actionDrawerToggle');
 if (drawerBtn) drawerBtn.addEventListener('click', () => {

@@ -221,6 +221,23 @@ function Test-LeagueHelperUpdate {
     } catch { }
 }
 
+# Same order as ui/debugmode.py: environment, debug.json, then the default.
+$script:debugLog = $true
+$debugValue = "$env:LEAGUEHELPER_DEBUG".Trim()
+if ($debugValue -match '^(0|false|off|no)$') {
+    $script:debugLog = $false
+} elseif ($debugValue -notmatch '^(1|true|on|yes)$') {
+    try {
+        $debugConfig = Get-Content -LiteralPath (Join-Path $script:dataDir 'debug.json') -Raw -ErrorAction Stop | ConvertFrom-Json
+        if ($debugConfig.debug -is [bool]) { $script:debugLog = $debugConfig.debug }
+    } catch { }
+}
+
+function Write-DebugLog {
+    param([string]$Message)
+    if ($script:debugLog) { Write-Host ("[{0}] debug: {1}" -f (Get-Date -Format 'HH:mm:ss'), $Message) -ForegroundColor DarkGray }
+}
+
 function Publish-Text {
     param([string]$Path, [string]$Text)
     $tmp = "$Path.tmp." + $script:RunId
@@ -282,6 +299,7 @@ function Publish-Record {
     }
     if ($Extra) { foreach ($k in $Extra.Keys) { $obj[$k] = $Extra[$k] } }
     Publish-Text -Path $JsonPath -Text ($obj | ConvertTo-Json -Compress -Depth 6)
+    Write-DebugLog ("published {0} status={1} session={2} seq={3} gameTime={4}" -f $Kind, $Status, $script:sessionId, $Seq, $ObservedGameTime)
     if ($TextPath) { Publish-Text -Path $TextPath -Text $Text }
 }
 
@@ -2046,6 +2064,9 @@ try {
         }
         $script:lastGameTime = $gt
         $script:seq++
+        if (($script:seq % 6) -eq 1) {
+            Write-DebugLog ("poll seq={0} gameTime={1:0} session={2} acked={3} tickRunning={4} requests={5}/{6}" -f $script:seq, $gt, $script:sessionId, $script:gameStartAcked, [bool]$script:tickProc, $script:inferencesThisGame, $MaxInferencesPerGame)
+        }
         Add-GameSnapshot -Data $d -GameTime $gt -Seq $script:seq
         Add-JungleSnapshot -Data $d -GameTime $gt
         Add-GameEvents -Data $d

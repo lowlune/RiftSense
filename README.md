@@ -28,7 +28,13 @@ The Windows desktop app starts the transparent overlay hidden. Use the LeagueHel
 - **Ctrl+Shift+F10:** show/hide the overlay.
 - **Ctrl+Shift+F11:** enter/exit overlay edit mode.
 
-In edit mode, use **MOVE OVERLAY** to reposition the whole window, the corner handle to resize the window, and each card's handle to move or scale that card. The editor also exposes opacity, layout presets and optional hiding outside a live game. Select **Done** to restore normal click-through behavior.
+The overlay covers one whole display (any resolution, including 2560x1440 and larger). In edit mode, drag any card to move it anywhere on the screen, and drag any of its edges or corners to resize it. Advice text has its own size control (14-30px). **Next display** moves the overlay to another monitor. The editor also exposes opacity, layout presets and optional hiding outside a live game. Select **Done** to restore normal click-through behavior.
+
+## Debug mode
+
+Test builds log verbosely and show troubleshooting details by default. Everything stays on this computer. To turn it off, create `%LOCALAPPDATA%\LeagueHelper\debug.json` containing `{"debug": false}` (or set `LEAGUEHELPER_DEBUG=0`) and restart LeagueHelper. For public builds, set `DEFAULT_DEBUG = False` in `ui/debugmode.py` and `$script:debugLog = $false` in `AutoCoach.ps1`.
+
+Logs are in `%LOCALAPPDATA%\LeagueHelper\logs`: `desktop.log`, `server.log`, `autocoach.log` and `hang.log`.
 
 ## Updates
 

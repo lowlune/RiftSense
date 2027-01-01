@@ -9,9 +9,11 @@ import secrets
 import shutil
 import sqlite3
 import ssl
+import sys
 import tempfile
 import threading
 import time
+import traceback
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -27,8 +29,9 @@ try:
 except ImportError:
     msvcrt = None
 if __package__:  # package context: keep one module identity (ui.*)
-    from . import packs, purchase, review, timeline, trends, updater, gemini
+    from . import debugmode, packs, purchase, review, timeline, trends, updater, gemini
 else:  # direct script (python3 ui/server.py)
+    import debugmode
     import packs
     import purchase
     import review
@@ -133,6 +136,13 @@ DEFAULT_ASSET_VERSION = '16.18.1'
 VERSIONS_URL = 'https://ddragon.leagueoflegends.com/api/versions.json'
 CDN_URL = 'https://ddragon.leagueoflegends.com/cdn/%s/data/en_US/%s.json'
 EPOCH_DRIFT_MS = 120000
+# The game clock can stand still (loading screen, pause) while wall time moves
+# on. Within this gap a clock that has not gone backwards is the same game.
+EPOCH_CONTINUITY_MS = 120000
+# A refused Live Client connection this soon after a good snapshot is a hiccup,
+# not proof that the game ended.
+LIVE_DROP_GRACE_SEC = 10.0
+COACH_STALLED_SEC = 180.0
 GAME_TIME_MAX = 6 * 60 * 60
 NO_GAME_REASONS = ('no_active_game', 'client_unreachable')
 DEATH_STRUCTURED_STATUS = ('ok',)
@@ -608,6 +618,25 @@ def build_health():
     }
 
 
+def debug_enabled():
+    return debugmode.enabled(DATA_DIR)
+
+
+def debug_log(message):
+    """Troubleshooting output. The desktop app stores it in logs/server.log."""
+    if not debug_enabled():
+        return
+    try:
+        print('[%s] %s' % (time.strftime('%H:%M:%S'), message), file=sys.stderr, flush=True)
+    except (OSError, ValueError, AttributeError):
+        pass
+
+
+def build_debug():
+    enabled, source = debugmode.resolve(DATA_DIR)
+    return {'ok': True, 'debug': enabled, 'source': source}
+
+
 def file_age(path):
     try:
         return max(0.0, time.time() - os.stat(path).st_mtime)
@@ -814,6 +843,10 @@ def build_state():
     data, err = fetch_game()
     status = 'live' if (err is None and isinstance(data, dict) and isinstance(data.get('gameData'), dict)) else game_status(err)
     fetched_at = time.time()
+    if status == 'no_game' and err == 'client_unreachable':
+        last = _num(lcu_health(seed=False).get('lastSnapshotAgeSec'))
+        if last is not None and last <= LIVE_DROP_GRACE_SEC:
+            status = 'api_error'
     if status != 'live':
         body = {
             'status': status,
@@ -1004,19 +1037,31 @@ def game_context(fetched=_UNSET):
             if game_time is not None and 0 <= game_time < GAME_TIME_MAX:
                 start = now - int(game_time * 1000)
                 old_start = _num(stored.get('start'))
+                seen_at = _num(stored.get('observedAt'))
+                seen_time = _num(stored.get('gameTime'))
+                in_drift = old_start is not None and abs(old_start - start) <= EPOCH_DRIFT_MS
+                # A frozen clock shifts the computed start without limit. Without
+                # this check a long 0:00 loading screen gave one game two session
+                # IDs, and both UIs then rejected all of its advice.
+                continuous = (
+                    old_start is not None and seen_at is not None and seen_time is not None
+                    and 0 <= now - seen_at <= EPOCH_CONTINUITY_MS
+                    and game_time >= seen_time - 5
+                )
                 same_session = (
-                    old_start is not None
-                    and abs(old_start - start) <= EPOCH_DRIFT_MS
+                    (in_drift or continuous)
                     and (not champ or not stored.get('champ') or stored.get('champ') == champ)
                 )
                 if same_session:
                     rec = dict(stored)
-                    rec['start'] = int(old_start)
+                    rec['start'] = int(old_start if in_drift else start)
                     rec['champ'] = champ or stored.get('champ')
                     if not isinstance(rec.get('session'), str) or not rec.get('session'):
                         rec['session'] = str(uuid.uuid4())
                 else:
                     rec = {'start': start, 'champ': champ, 'session': str(uuid.uuid4())}
+                    debug_log('new game session %s (previous %s, game clock %.1f)' % (
+                        rec['session'], stored.get('session'), game_time))
                 rec.update({'observedAt': now, 'gameTime': game_time, 'end': now, 'source': 'live'})
                 needs_write = (
                     not stored.get('start')
@@ -1663,6 +1708,34 @@ def _read_coach_envelope(path=None, now=None):
     return result
 
 
+def coach_availability(fresh, worker_status, live, age, stale_reason, error=''):
+    """Describe the coach worker separately from game state and advice age.
+
+    Returns (code, notice). A live game with a silent coach must never read as
+    "not in a game", and old advice must never read as a stopped coach.
+    """
+    if fresh:
+        return 'fresh', ''
+    if stale_reason == 'session_mismatch':
+        return 'session_mismatch', 'Advice belongs to another game session - waiting for this game.'
+    if worker_status is None:
+        return 'not_running', 'No coach output yet. Check that AutoCoach is running.'
+    if worker_status == 'no_game':
+        if live:
+            return 'not_reporting', 'Game is live, but the coach has not reported yet. Check AutoCoach.'
+        return 'idle', ''
+    if worker_status == 'failed':
+        return 'failed', 'The last coach request failed%s.' % (': ' + error if error else '')
+    if live and age is not None and age > COACH_STALLED_SEC:
+        return 'stalled', ('No new advice for %d min. AutoCoach may be stuck or out of requests - '
+                           'use Restart AutoCoach in the tray menu.' % max(3, int(age // 60)))
+    if worker_status == 'starting':
+        return 'starting', 'Coach is preparing the first advice.'
+    if worker_status == 'disconnected':
+        return 'disconnected', 'Coach lost the live game connection and is waiting for it to return.'
+    return 'expired', 'Last advice expired - waiting for the next one.'
+
+
 def build_coach(now=None, path=None, text_path=None, current_session=None,
                 live_game_time=None, ttl=None):
     now = time.time() if now is None else now
@@ -1696,6 +1769,9 @@ def build_coach(now=None, path=None, text_path=None, current_session=None,
             stale_reason = 'expired'
         else:
             fresh = True
+    availability, notice = coach_availability(
+        fresh, worker_status, live_game_time is not None, env['age'], stale_reason,
+        str(env['error'] or '')[:200])
     if chosen:
         status = 'unstable' if text_status == 'unstable' else 'ok'
     elif text_status == 'error' or env['fileStatus'] == 'error':
@@ -1709,6 +1785,8 @@ def build_coach(now=None, path=None, text_path=None, current_session=None,
         'age': text_age if text_age is not None else env['age'],
         'fresh': fresh,
         'staleReason': stale_reason,
+        'availability': availability,
+        'notice': notice,
         'worker': {
             'status': worker_status or 'unknown',
             'error': env['error'],
@@ -2263,6 +2341,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         try:
             self._route()
         except Exception as ex:
+            debug_log('GET %s failed\n%s' % (self.path.split('?', 1)[0], traceback.format_exc()))
             try:
                 self._send({'status': 'error', 'error': type(ex).__name__, 'message': str(ex)}, code=500)
             except Exception:
@@ -2292,6 +2371,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self._send(version_info())
         elif path == '/api/health':
             self._send(build_health())
+        elif path == '/api/debug':
+            self._send(build_debug())
         elif path == '/api/gemini/status':
             self._send({'ok': True, 'configured': gemini.has_key(), 'model': gemini.MODEL,
                         'provider': 'gemini'})
@@ -2562,6 +2643,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             payload = self._read_json_body(65536)
             self._send(ingest_event(payload))
         except Exception as ex:
+            debug_log('event rejected: %s: %s' % (type(ex).__name__, ex))
             self._send({'ok': False, 'error': type(ex).__name__, 'message': str(ex)}, code=400)
 
     def log_message(self, fmt, *args):
@@ -2581,13 +2663,19 @@ def _initialize_assets():
         print('LeagueHelper asset initialization failed: %s' % ex)
 
 
+class LocalServer(http.server.ThreadingHTTPServer):
+    # On Windows SO_REUSEADDR lets a second process bind the same port, and
+    # requests then reach either server at random.
+    allow_reuse_address = os.name != 'nt'
+
+
 def main():
     global _HTTPD
     os.chdir(BASE)
     ensure_user_data()
     # Bind before downloading optional Data Dragon assets; health checks can
     # now establish server readiness independently of network speed.
-    with http.server.ThreadingHTTPServer(('127.0.0.1', PORT), Handler) as httpd:
+    with LocalServer(('127.0.0.1', PORT), Handler) as httpd:
         _HTTPD = httpd
         print('LeagueHelper UI running at http://127.0.0.1:%d' % PORT)
         threading.Thread(target=_initialize_assets, name='LeagueHelper-Assets',
