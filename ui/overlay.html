@@ -25,6 +25,8 @@
     --scale: 1;
     --clock-scale: var(--scale);
     --action-scale: var(--scale);
+    --action-font-size: 19px;
+    --advice-scale: 1;
     --timer-scale: var(--scale);
     --chroma: #00B140;
     /* Obsidian glass system — matches the dashboard design tokens. */
@@ -58,6 +60,7 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
+    justify-content: safe center; /* overflow stays reachable instead of clipping the top */
     gap: clamp(6px, calc(12px * var(--scale)), 18px);
     text-shadow: 0 2px calc(8px * var(--scale)) rgba(0,0,0,.65);
     overflow: auto;
@@ -79,7 +82,8 @@
   body.bg-chroma .dim, body.bg-chroma .clock, body.bg-chroma .val,
   body.bg-chroma .state, body.bg-chroma .sources, body.bg-chroma .conn { color: #06210F; }
 
-  /* Compact top row: one glass card holding clock + objectives + pill. */
+  /* Three glass cards: clock + connection pill, coaching, objectives. */
+  .top, .objs { flex: 0 0 auto; max-width: 100%; }
   .top {
     display: flex;
     align-items: center;
@@ -108,16 +112,26 @@
     scrollbar-width: thin;
     white-space: normal;
     overflow-wrap: anywhere;
-    font-size: calc(var(--action-font-size) * var(--action-scale));
+    font-size: calc(var(--action-font-size) * var(--advice-scale));
     line-height: 1.35;
   }
   #death .text,
-  #death .dtext { font-size: calc(var(--action-font-size) * var(--action-scale) * .92); color: var(--rose); }
+  #death .dtext { font-size: calc(var(--action-font-size) * var(--advice-scale)); color: var(--rose); }
   body.bg-chroma #death .text,
   body.bg-chroma #death .dtext { color: #4A0D17; }
   .clock.stale { color: var(--indigo); }
 
-  .objs { display: flex; gap: clamp(12px, calc(24px * var(--scale)), 32px); flex-wrap: wrap; min-width: 0; }
+  .objs {
+    display: flex;
+    gap: clamp(12px, calc(24px * var(--scale)), 32px);
+    flex-wrap: wrap;
+    min-width: 0;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: clamp(8px, calc(12px * var(--scale)), 14px);
+    padding: clamp(5px, calc(7px * var(--scale)), 10px) clamp(10px, calc(14px * var(--scale)), 16px);
+  }
+  body.bg-chroma .objs { background: rgba(255,255,255,.6); border-color: rgba(0,0,0,.3); }
   .obj { display: flex; align-items: baseline; gap: clamp(6px, calc(10px * var(--scale)), 12px); }
   .obj .lab { font-size: clamp(10px, calc(14px * var(--scale)), 15px); font-weight: 700; letter-spacing: .12em; color: var(--dim); }
   .obj .val {
@@ -157,8 +171,9 @@
   body.bg-chroma .conn.conn-live, body.bg-chroma .conn.conn-warn,
   body.bg-chroma .conn.conn-dead { color: #06210F; border-color: rgba(0,0,0,.35); }
 
-  /* Card column: DO NOW, NEXT, death. Auto-fit to content. */
-  .actions { display: flex; flex-direction: column; gap: clamp(6px, calc(10px * var(--scale)), 14px); min-width: 0; }
+  /* Coaching card: DO NOW, ALT, death. It gives up height first so the clock
+     and objective cards stay visible; long text scrolls inside its own line. */
+  .actions { flex: 0 1 auto; min-height: 0; max-width: 100%; display: flex; flex-direction: column; gap: clamp(6px, calc(10px * var(--scale)), 14px); min-width: 0; }
   .line {
     display: flex;
     gap: clamp(10px, calc(14px * var(--scale)), 18px);
@@ -171,8 +186,12 @@
   }
   body.bg-chroma .line { background: rgba(255,255,255,.6); border-color: rgba(0,0,0,.3); }
 
+  /* During a death report both cards must stay readable. */
+  .actions.with-death #donow { flex-shrink: 0; }
+  .actions.with-death #donow .text { max-height: 30vh; }
+
   /* DO NOW — 2px teal left bar + teal tint. */
-  #donow { border-left: 2px solid var(--teal); background: linear-gradient(90deg, rgba(20,184,166,.14), var(--glass)); }
+  #donow { border-left: 2px solid var(--teal); background: linear-gradient(90deg, rgba(20,184,166,.18), rgba(20,184,166,0) 70%), var(--panel); }
   body.bg-chroma #donow { border-left-color: #0a7d6f; background: rgba(255,255,255,.6); }
   #donow .text { color: var(--text); font-weight: 600; }
 
@@ -209,28 +228,42 @@
   body.bg-chroma #death .dtag { background: rgba(0,0,0,.12); color: #b91d31; }
   #death .dtext { color: var(--rose); font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
   body.bg-chroma #death .dtext { color: #7d1421; }
-  #death .ddetail { display: flex; flex-direction: column; gap: clamp(2px, calc(4px * var(--scale)), 6px); min-width: 0; }
-  #death .drow { display: flex; gap: clamp(8px, calc(10px * var(--scale)), 12px); font-size: clamp(10px, calc(14px * var(--action-scale)), 20px); line-height: 1.35; }
+  #death .dhead { flex: 0 0 auto; }
+  #death .ddetail { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column; gap: clamp(2px, calc(4px * var(--scale)), 6px); min-width: 0; }
+  #death .drow { display: flex; gap: clamp(8px, calc(10px * var(--scale)), 12px); font-size: max(12px, calc(var(--action-font-size) * var(--advice-scale) * .72)); line-height: 1.35; }
   #death .drow .k { flex: 0 0 auto; font-weight: 700; letter-spacing: .08em; color: var(--dim); text-transform: uppercase; font-size: .82em; min-width: 3.4em; }
   #death .drow .v { min-width: 0; overflow-wrap: anywhere; }
+  #death .drow { flex: 0 0 auto; }
   #death .drow.do .k { color: var(--rose); }
+  #death.do-now-shown .drow.do { display: none; } /* already shown in the DO NOW line */
   body.bg-chroma #death .drow .k { color: #06210F; }
 
   .sources { font-size: clamp(9px, calc(11px * var(--scale)), 12px); font-weight: 600; letter-spacing: .06em; color: var(--dim); text-transform: lowercase; }
 
   /* Idle (no game): collapse to a single connection pill. */
-  body.idle .clock, body.idle .objs, body.idle .actions, body.idle .sources { display: none; }
-  body.idle .top { justify-content: center; }
-  body.idle.hide-outside { visibility: hidden; }
+  body.idle:not(.layout-edit) .clock, body.idle:not(.layout-edit) .objs,
+  body.idle:not(.layout-edit) .actions, body.idle:not(.layout-edit) .sources { display: none; }
+  body.idle:not(.layout-edit) .top { justify-content: center; padding: 0; border-color: transparent; background: none; }
 
   body.preset-corner .wrap {
-    justify-content: flex-end;
-    align-items: flex-start;
+    /* Clock and objectives share the first row so advice gets the height. */
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, max-content);
+    justify-items: start;
+    align-items: start;
+    align-content: end;
+    align-content: safe end;
     gap: clamp(4px, calc(6px * var(--scale)), 8px);
   }
+  body.preset-corner .top { grid-area: 1 / 1; }
+  body.preset-corner .objs { grid-area: 1 / 2; align-self: stretch; align-items: center; gap: 2px 12px; }
+  body.preset-corner .top, body.preset-corner .objs { padding-left: 10px; padding-right: 10px; }
+  body.preset-corner .top { gap: 10px; }
+  body.preset-corner .actions { grid-area: 2 / 1 / 3 / 3; max-height: 100%; gap: clamp(4px, calc(6px * var(--scale)), 8px); }
+  body.preset-corner .line { padding-top: 8px; padding-bottom: 8px; }
   body.preset-corner .clock { font-size: clamp(22px, calc(36px * var(--clock-scale)), 44px); }
-  body.preset-corner .line .text { font-size: calc(var(--action-font-size) * var(--action-scale)); }
-  body.preset-corner #death .dtext { font-size: calc(var(--action-font-size) * var(--action-scale) * .92); }
+  body.preset-corner .actions:not(.with-death) .line .text { max-height: none; }
   body.preset-corner .obj .val { font-size: clamp(14px, calc(24px * var(--timer-scale)), 30px); }
   body.preset-corner .obj .state { font-size: clamp(8px, calc(11px * var(--timer-scale)), 13px); }
   body.preset-corner .sources { display: none; }
@@ -239,15 +272,15 @@
     flex-direction: row;
     align-items: center;
     justify-content: flex-start;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+    align-content: center;
     gap: clamp(8px, calc(14px * var(--scale)), 18px);
   }
   body.preset-strip .top { flex-wrap: nowrap; gap: clamp(6px, calc(10px * var(--scale)), 12px); }
   body.preset-strip .clock { font-size: clamp(20px, calc(28px * var(--clock-scale)), 34px); }
-  body.preset-strip .actions { flex-direction: row; flex-wrap: nowrap; gap: clamp(6px, calc(10px * var(--scale)), 12px); min-width: 0; }
+  body.preset-strip .actions { flex: 1 1 240px; flex-direction: row; flex-wrap: nowrap; gap: clamp(6px, calc(10px * var(--scale)), 12px); min-width: 0; }
   body.preset-strip .line { min-width: 0; max-width: 42vw; padding: clamp(4px, calc(6px * var(--scale)), 8px) clamp(6px, calc(10px * var(--scale)), 14px); }
-  body.preset-strip .line .text { font-size: calc(var(--action-font-size) * var(--action-scale)); max-height: 30vh; }
-  body.preset-strip #death .dtext { font-size: calc(var(--action-font-size) * var(--action-scale) * .92); }
+  body.preset-strip .line .text { max-height: 30vh; }
   body.preset-strip #death .ddetail { display: none; }
   body.preset-strip .objs { flex-wrap: nowrap; gap: clamp(8px, calc(16px * var(--scale)), 18px); }
   body.preset-strip .obj .val { font-size: clamp(13px, calc(20px * var(--timer-scale)), 26px); }
@@ -259,16 +292,15 @@
     gap: clamp(8px, calc(16px * var(--scale)), 24px);
   }
   body.preset-second-monitor .clock { font-size: clamp(40px, calc(72px * var(--clock-scale)), 120px); }
-  body.preset-second-monitor .line .text { font-size: calc(var(--action-font-size) * var(--action-scale)); }
-  body.preset-second-monitor #death .dtext { font-size: calc(var(--action-font-size) * var(--action-scale) * .92); }
   body.preset-second-monitor .obj .val { font-size: clamp(28px, calc(44px * var(--timer-scale)), 72px); }
 
-  /* Overlay control panel — visible in layout-edit mode only, bottom-left glass bar. */
+  /* Overlay control panel — visible in layout-edit mode only. Docked at the top so
+     it never covers the resize handles at the bottom-right. */
   #editorToolbar { display: none; }
   body.layout-edit #editorToolbar {
-    display: flex; position: fixed; left: 10px; bottom: 10px; z-index: 10000;
-    align-items: center; flex-wrap: wrap; gap: 8px; padding: 6px 10px;
-    background: var(--glass); border: 1px solid var(--border); border-radius: 999px;
+    display: flex; position: fixed; top: 6px; left: 6px; right: 6px; z-index: 10000;
+    align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px 8px;
+    background: rgba(8,10,15,.94); border: 1px solid var(--border); border-radius: 12px;
     color: var(--text); font: 600 11px/1 "Segoe UI", sans-serif; pointer-events: auto;
   }
   #overlayDragHandle {
@@ -290,7 +322,8 @@
 
   /* Edit mode is enabled from the LeagueHelper tray menu. */
   body.layout-edit #ovlTop,
-  body.layout-edit #actions {
+  body.layout-edit #actions,
+  body.layout-edit #objs {
     position: relative;
     outline: 1px dashed rgba(0, 235, 190, .9);
     outline-offset: 3px;
@@ -301,7 +334,8 @@
     touch-action: none;
   }
   body.layout-edit #ovlTop::after,
-  body.layout-edit #actions::after {
+  body.layout-edit #actions::after,
+  body.layout-edit #objs::after {
     content: "DRAG";
     position: absolute;
     top: -15px;
@@ -313,6 +347,7 @@
     padding: 2px 4px;
     border-radius: 3px;
   }
+  body.layout-edit #actions { min-width: 120px; min-height: 40px; }
   body.layout-edit #wrap { cursor: move; }
   .card-resize-handle { display: none; }
   body.layout-edit .card-resize-handle {
@@ -337,17 +372,15 @@
   }
 
   @media (max-width: 640px) {
+    body.preset-strip .actions { flex-direction: column; }
+    body.preset-strip .line { max-width: none; }
     .wrap { padding: clamp(6px, calc(10px * var(--scale)), 12px) clamp(8px, calc(12px * var(--scale)), 14px); gap: clamp(5px, calc(8px * var(--scale)), 10px); }
     .clock { font-size: clamp(20px, calc(36px * var(--clock-scale)), 40px); }
-    .line .text { font-size: calc(var(--action-font-size) * var(--action-scale)); }
-    #death .dtext { font-size: calc(var(--action-font-size) * var(--action-scale) * .92); }
     .obj .val { font-size: clamp(13px, calc(24px * var(--timer-scale)), 30px); }
   }
   @media (max-height: 320px) {
     .wrap { justify-content: flex-start; gap: clamp(4px, calc(6px * var(--scale)), 8px); }
     .clock { font-size: clamp(18px, calc(28px * var(--clock-scale)), 34px); }
-    .line .text { font-size: calc(var(--action-font-size) * var(--action-scale)); }
-    #death .dtext { font-size: calc(var(--action-font-size) * var(--action-scale) * .92); }
     .obj .val { font-size: clamp(12px, calc(20px * var(--timer-scale)), 24px); }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -360,10 +393,6 @@
   <h1 class="sr-only">LeagueHelper live overlay</h1>
   <div class="top" id="ovlTop">
     <div class="clock" id="clock" role="timer" aria-label="game clock">--:--</div>
-    <div class="objs" id="objs" role="group" aria-label="objective timers">
-      <div class="obj" id="objDragon"><h2 class="lab">DRAGON</h2><span class="val" id="dragonVal">--:--</span><span class="state" id="dragonState"></span></div>
-      <div class="obj" id="objBaron"><h2 class="lab">BARON</h2><span class="val" id="baronVal">--:--</span><span class="state" id="baronState"></span></div>
-    </div>
     <div class="conn conn-wait" id="conn" role="status" aria-live="polite">connecting</div>
     <button class="card-resize-handle" type="button" data-card-resize="top" aria-label="Resize clock card"></button>
   </div>
@@ -376,6 +405,11 @@
     </article>
     <button class="card-resize-handle" type="button" data-card-resize="actions" aria-label="Resize coaching card"></button>
   </section>
+  <div class="objs" id="objs" role="group" aria-label="objective timers">
+    <div class="obj" id="objDragon"><h2 class="lab" aria-label="dragon">DRG</h2><span class="val" id="dragonVal">--:--</span><span class="state" id="dragonState"></span></div>
+    <div class="obj" id="objBaron"><h2 class="lab" aria-label="baron">BRN</h2><span class="val" id="baronVal">--:--</span><span class="state" id="baronState"></span></div>
+    <button class="card-resize-handle" type="button" data-card-resize="objs" aria-label="Resize objective card"></button>
+  </div>
   <div class="sources" id="sources"></div>
 </div>
 <div id="editorToolbar" role="group" aria-label="Overlay layout controls">
@@ -484,6 +518,8 @@ var presetDefaults = PRESET_DEFAULTS[presetName] || PRESET_DEFAULTS['default'];
 var scaleParam = parseScale(qp('scale'), 1);
 var clockScaleParam = parseScale(qp('clockScale'), scaleParam * presetDefaults.clock);
 var actionScaleParam = parseScale(qp('actionScale'), scaleParam * presetDefaults.action);
+// Advice text uses the slider value as real pixels; only an explicit URL scale changes it.
+var adviceScaleParam = parseScale(qp('actionScale'), scaleParam);
 var timerScaleParam = parseScale(qp('timerScale'), scaleParam * presetDefaults.timer);
 var pollParam = clamp(num(qp('poll')) == null ? 2000 : Math.floor(num(qp('poll'))), 1000, 15000);
 var privacyParam = String(qp('privacy') || '').toLowerCase();
@@ -503,13 +539,9 @@ var actionState = null;
 var refreshCount = 0;
 var renderedActionKey = '';
 var renderedAltKey = '';
-var renderedAltDeclared = true;
 var renderedDeathKey = '';
 var pollBusy = {};
-var hideOutside = false;
-var glassAlpha = 0.76;
-var HIDE_OUT_KEY = 'leaguehelper.overlay.hide-outside.v1';
-var GLASS_ALPHA_KEY = 'leaguehelper.overlay.glass-alpha.v1';
+var SAMPLE_ADVICE = 'SAMPLE \u2014 your coaching advice will appear here.';
 
 function hardFailure(){ return gameStatus === 'offline' || gameStatus === 'api_error' || gameStatus === 'malformed'; }
 
@@ -675,13 +707,25 @@ function coachAlt(text){
   return null;
 }
 
-function localCoachCandidate(now){
+/* Shared gate for everything read from the coach file (DO NOW fallback and ALT).
+   Returns the advice age in seconds, or null when it must not be shown. */
+function usableCoachAge(now){
   var c = coachState;
   if (!c || !inGame) return null;
   if (c.status !== 'ok' && c.status !== 'unstable') return null;
+  // /api/coach keeps status "ok" for the last good text after a failed run, so
+  // the worker status must be checked too. Older servers do not report it.
+  if (c.workerStatus && c.workerStatus !== 'ok' && c.workerStatus !== 'unknown') return null;
   var age = ageAt(c.age, c.fetchedAt, now);
   if (age > KIND_TTL_MS.coach / 1000) return null;
   if (!sessionMatches(c.sessionId)) return null;
+  return age;
+}
+
+function localCoachCandidate(now){
+  var c = coachState;
+  var age = usableCoachAge(now);
+  if (age == null) return null;
   var text = privacyText(coachDoNow(c.text), privacyStrict);
   if (!text) return null;
   return { text: text, priority: KIND_PRIORITY.coach, kind: 'coach', source: 'coach', age: age };
@@ -737,11 +781,25 @@ function pickAction(now){
   return api || localHighest(now);
 }
 
+/* ALT only accompanies coach advice. Once /api/action has answered, its choice
+   is authoritative; before that (or after a failed request) the local coach
+   fallback applies. ALT never shows while a death report is active. */
+function altCandidate(now){
+  if (usableCoachAge(now) == null) return null;
+  if (deathCandidate(now) || localDeathCandidate(now)) return null;
+  if (actionState) {
+    var api = apiCandidate(now);
+    if (!api || api.kind !== 'coach') return null;
+  }
+  return privacyText(coachAlt(coachState.text), privacyStrict) || null;
+}
+
 function refreshAction(){
   var el = document.getElementById('donow');
   var txt = document.getElementById('donowText');
   var a = null;
   try { a = pickAction(performance.now()); } catch (e) { a = null; }
+  if (!a && layoutEditMode && !inGame) a = { text: SAMPLE_ADVICE, priority: 0, kind: 'sample' };
   var key = a ? (a.priority + '|' + a.kind + '|' + a.text) : '';
   if (key !== renderedActionKey) {
     renderedActionKey = key;
@@ -750,10 +808,13 @@ function refreshAction(){
       else { txt.innerHTML = esc(a.text); el.style.display = 'flex'; }
     }
   }
+  var deathEl = document.getElementById('death');
+  if (deathEl) deathEl.classList.toggle('do-now-shown',
+    !!(a && deathState && a.text === privacyText(deathState.doNow, privacyStrict)));
   var altEl = document.getElementById('nextrec');
   var altTxt = document.getElementById('nextText');
-  var alt = inGame && coachState ? coachAlt(coachState.text) : null;
-  alt = alt ? privacyText(alt, privacyStrict) : '';
+  var alt = '';
+  try { alt = altCandidate(performance.now()) || ''; } catch (e) { alt = ''; }
   if (alt !== renderedAltKey) {
     renderedAltKey = alt;
     if (altEl && altTxt) {
@@ -771,7 +832,8 @@ function applyCoach(j){
   coachState = {
     text: typeof j.text === 'string' ? j.text : '',
     status: typeof j.status === 'string' ? j.status : 'ok',
-    age: num(j.age),
+    workerStatus: isObj(j.worker) && typeof j.worker.status === 'string' ? j.worker.status : '',
+    age: Math.max(num(j.age) || 0, num(j.sourceAgeSec) || 0),
     sessionId: j.sessionId == null ? null : String(j.sessionId),
     fetchedAt: performance.now()
   };
@@ -871,7 +933,9 @@ function renderDeath(){
   var detail = document.getElementById('deathDetail');
   var c = null;
   try { c = deathCandidate(performance.now()); } catch (e) { c = null; }
-  var key = c ? c.headline : '';
+  var column = document.getElementById('actions');
+  if (column) column.classList.toggle('with-death', !!c);
+  var key = c ? c.headline + '|' + (c.detail || '') : '';
   if (key === renderedDeathKey) return;
   renderedDeathKey = key;
   if (!el || !txt) return;
@@ -1232,7 +1296,8 @@ function installCardDragging(){
   }
   cardNodes = [
     document.querySelector('.top'),
-    document.querySelector('.actions')
+    document.querySelector('.actions'),
+    document.querySelector('.objs')
   ].filter(Boolean);
   cardPositions = readCardPositions();
   applyCardPositions();
@@ -1310,6 +1375,7 @@ function setOverlayEditMode(enabled){
   if (!cardNodes) installCardDragging();
   applyCardPositions();
   renderOverlayVisibility();
+  refreshAction();
 }
 window.__leagueHelperSetEditMode = setOverlayEditMode;
 window.__leagueHelperResetLayout = function(){
@@ -1328,6 +1394,7 @@ function applyConfig(){
     body.style.setProperty('--scale', String(scaleParam));
     body.style.setProperty('--clock-scale', String(clockScaleParam));
     body.style.setProperty('--action-scale', String(actionScaleParam));
+    body.style.setProperty('--advice-scale', String(adviceScaleParam));
     body.style.setProperty('--action-font-size', String(overlayPrefs.actionFontSize) + 'px');
     body.style.setProperty('--timer-scale', String(timerScaleParam));
     if (bgMode === 'chroma') body.style.setProperty('--chroma', '#' + chromaHex);

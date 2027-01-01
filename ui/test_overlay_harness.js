@@ -56,6 +56,7 @@ function makeEl(id) {
 }
 
 const IDS = ['clock', 'conn', 'sources', 'donow', 'donowText', 'death', 'deathText',
+  'deathDetail', 'nextrec', 'nextText', 'ovlTop', 'actions', 'objs',
   'objDragon', 'dragonVal', 'dragonState', 'objBaron', 'baronVal', 'baronState'];
 
 function loadOverlay(search, initialStorage) {
@@ -64,6 +65,9 @@ function loadOverlay(search, initialStorage) {
   for (const id of IDS) els[id] = makeEl(id);
   els.donow.style.display = 'none';
   els.death.style.display = 'none';
+  els.nextrec.style.display = 'none';
+  for (const id of ['ovlTop', 'actions', 'objs']) els[id].querySelector = () => null;
+  const cards = { '.top': els.ovlTop, '.actions': els.actions, '.objs': els.objs };
   const body = makeEl('body');
   let clockMs = 1000;
   const pending = new Promise(() => {});
@@ -86,7 +90,7 @@ function loadOverlay(search, initialStorage) {
       body,
       documentElement: makeEl('html'),
       getElementById: id => els[id] || null,
-      querySelector: () => null,
+      querySelector: sel => cards[sel] || null,
       createElement: tag => makeEl(tag),
       addEventListener() {},
     },
@@ -100,6 +104,7 @@ function loadOverlay(search, initialStorage) {
     els,
     body,
     storage,
+    window: sandbox.window,
     advance(ms) { clockMs += ms; },
   };
 }
@@ -321,6 +326,94 @@ XT.applyGame({ status: 'live', inGame: true, time: 320, dragonKills: [{ t: 0, ty
 assert(XE.dragonVal.textContent === 'UP' && XE.dragonState.textContent === 'UP', 'dragon up shown with text state');
 assert(XE.objDragon.classList.contains('up') && !XE.objDragon.classList.contains('soon'), 'dragon up class only when up');
 
+
+// ALT: same freshness, session and status gates as the coach DO NOW fallback.
+const COACH = 'DO NOW: take dragon\nALT: invade <b>top side</b>';
+function altOverlay() {
+  const o = loadOverlay('');
+  o.T.applyGame({ status: 'live', inGame: true, time: 168, sessionId: 's1' });
+  o.altShown = () => o.els.nextrec.style.display === 'flex';
+  return o;
+}
+const coachAction = { ok: true, action: { kind: 'coach', text: 'take dragon', priority: 1, ageSec: 1, sessionId: 's1' } };
+const fresh = { text: COACH, age: 1, status: 'ok', sessionId: 's1', worker: { status: 'ok' } };
+
+let alt = altOverlay();
+alt.T.applyCoach(fresh);
+assert(alt.altShown(), 'ALT shown by local fallback before /api/action has answered');
+assert(alt.els.nextText.innerHTML.indexOf('&lt;b&gt;top side') >= 0, 'ALT text escaped');
+alt.T.applyAction(coachAction);
+assert(alt.altShown(), 'ALT shown beside the selected coach action');
+alt.T.applyAction({ ok: true, action: null });
+assert(!alt.altShown(), 'ALT hidden when /api/action answers with no action');
+alt.T.applyAction({ ok: false });
+assert(alt.altShown(), 'ALT fallback returns when the action response is rejected');
+alt.T.applyAction({ ok: true, action: { kind: 'alert', text: 'dragon soon', priority: 2, ageSec: 1, sessionId: 's1' } });
+assert(!alt.altShown(), 'ALT hidden when a non-coach action is selected');
+alt.T.applyAction(coachAction);
+alt.advance(91000);
+alt.T.applyAction(coachAction);
+assert(!alt.altShown(), 'ALT expires after the 90s coach TTL');
+
+alt = altOverlay();
+alt.T.applyCoach(Object.assign({}, fresh, { age: 900 }));
+assert(!alt.altShown(), 'stale ALT hidden');
+alt.T.applyCoach(Object.assign({}, fresh, { sourceAgeSec: 900 }));
+assert(!alt.altShown(), 'ALT hidden when its game observation is stale');
+alt.T.applyCoach(Object.assign({}, fresh, { sessionId: 'other' }));
+assert(!alt.altShown(), 'wrong-session ALT hidden');
+alt.T.applyCoach(Object.assign({}, fresh, { status: 'error' }));
+assert(!alt.altShown(), 'ALT hidden when the coach file failed to read');
+for (const status of ['failed', 'disconnected', 'starting', 'no_game']) {
+  alt.T.applyCoach(Object.assign({}, fresh, { worker: { status } }));
+  assert(!alt.altShown() && alt.els.donow.style.display === 'none', 'coach worker status ' + status + ' hides ALT and local DO NOW');
+}
+alt.T.applyCoach(fresh);
+assert(alt.altShown(), 'ALT returns with a fresh successful result');
+
+const report = { text: '===DEATH===\nDIED: 02:40', age: 1, status: 'ok', sessionId: 's1',
+  structured: { died: '02:40', facts: ['collapsed on'], now: 'buy', next: 'farm', doNow: 'reset first' } };
+alt.T.applyDeath(report);
+assert(!alt.altShown(), 'ALT hidden while a death report is active');
+assert(alt.els.death.classList.contains('do-now-shown'), 'death card does not repeat the DO NOW already shown');
+alt.T.applyAction(coachAction);
+assert(!alt.altShown(), 'ALT stays hidden during death even if coach advice is selected');
+assert(!alt.els.death.classList.contains('do-now-shown') && alt.els.deathDetail.innerHTML.indexOf('reset first') >= 0,
+  'death DO NOW kept in the card when it is not the action on screen');
+alt.advance(61000);
+alt.T.applyCoach(fresh);
+alt.T.applyAction(coachAction);
+assert(alt.altShown(), 'ALT returns after the death report expires');
+
+// Three independently keyed cards.
+const CARDS = 'leaguehelper.overlay.cards.v1';
+const layout = loadOverlay('', { [CARDS]: JSON.stringify({
+  ovlTop: { x: 1, y: 2, scale: 1 }, actions: { x: 3, y: 4, scale: 1.2 }, objs: { x: 5, y: 6, scale: 0.8 } }) });
+assert(layout.els.ovlTop.style.transform.indexOf('3d(1px,2px') >= 0, 'clock card restores its own position');
+assert(layout.els.actions.style.transform.indexOf('scale(1.2)') >= 0, 'coaching card restores its own scale');
+assert(layout.els.objs.style.transform === 'translate3d(5px,6px,0) scale(0.8)', 'objective card restores its own position and scale');
+layout.window.__leagueHelperResetLayout();
+assert(layout.els.objs.style.transform.indexOf('scale(1)') >= 0 && !(CARDS in layout.storage), 'reset restores all cards');
+
+// Edit mode outside a game.
+const edit = loadOverlay('', { 'leaguehelper.overlay.preferences.v1': JSON.stringify({ hideWhenIdle: true }) });
+edit.T.applyGame({ status: 'no_game', inGame: false });
+assert(edit.els.donow.style.display === 'none' && edit.body.classList.contains('hide-no-game'), 'idle overlay hidden with no sample');
+edit.window.__leagueHelperSetEditMode(true);
+assert(edit.els.donowText.innerHTML.indexOf('SAMPLE') === 0 && edit.els.donow.style.display === 'flex', 'edit mode shows a labelled sample card');
+assert(!edit.body.classList.contains('hide-no-game'), 'edit mode overrides hide-when-idle');
+edit.T.applyGame({ status: 'live', inGame: true, time: 30, sessionId: 's1' });
+assert(edit.els.donow.style.display === 'none', 'sample never shown during a live game');
+edit.T.applyGame({ status: 'no_game', inGame: false });
+edit.window.__leagueHelperSetEditMode(false);
+assert(edit.els.donow.style.display === 'none' && edit.body.classList.contains('hide-no-game'), 'leaving edit mode removes the sample and hides again');
+
+// Slider value is the real size in every preset.
+for (const preset of ['default', 'corner', 'strip', 'second-monitor']) {
+  const p = loadOverlay('?preset=' + preset);
+  assert(p.body.style['--action-font-size'] === '19px' && p.body.style['--advice-scale'] === '1', preset + ' preset keeps advice at 19px');
+}
+assert(loadOverlay('?scale=2').body.style['--advice-scale'] === '2', 'explicit URL scale still enlarges advice');
 
 if (failures) {
   console.error(failures + ' assertion(s) failed');

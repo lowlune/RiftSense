@@ -1,6 +1,6 @@
 # LeagueHelper Development Notes
 
-Last updated: 2026-12-31
+Last updated: 2027-01-01
 
 Purpose:
 A permanent development notebook for product ideas, bugs, architecture decisions, research, tasks and completed work.
@@ -335,6 +335,30 @@ Add explicit Dismiss and Next controls for the active dashboard advice. Dismiss 
 Status: implementation and regression tests are on the Round 2 branch; action-selection and UI tests passed in CI run 53070076683. Physical dashboard/overlay usability still requires user acceptance.
 
 [BUG]
+After the UI restyle was merged into Round 2 (`f15ea53`), a review found these defects:
+- The overlay ALT line had no age, session, worker-status or death check, so old advice could look current.
+- Long advice or a death report pushed the clock card off the top of the default 500x310 overlay.
+- Objectives were merged into the clock card, although ARCHITECTURE.md documents three cards. In Round 2 the three cards also shared one storage key, so they were never really independent.
+- Edit mode hid the coaching card outside a game, and its toolbar covered the lowest card.
+- The Corner preset showed a 19px advice setting at 16.15px.
+- The dashboard could show "Coach idle - not in a game" beside a live clock when the coach file still said OUT OF GAME. A pasted handoff called this a "02:48" regression; that origin is unverified, but the symptom was reproduced with mock data.
+- Setup omitted the schema_error reason and described client_unreachable as "client reachable".
+
+[FIX]
+UI completion pass on the Round 2 branch:
+- ALT and the local DO NOW fallback share one check: 90-second age, session, file status and worker status. ALT shows only with the coach action selected by /api/action, or through the existing fallback before a successful response. It is hidden during death reports.
+- Clock, coaching and objective cards are separate and saved separately. Corner puts clock and objectives on one row; long text scrolls inside its own card.
+- The advice-size slider is the real pixel size in every preset. Manual card scaling and an explicit URL scale still apply on top.
+- Edit mode outside a game shows a labelled SAMPLE card. Hide-when-idle still applies when not editing.
+- The dashboard says "Game is live, but the coach has not reported yet. Check AutoCoach." only for that contradiction, and includes any reported worker error.
+- Pre-game Live is a compact status panel linking to Tactics and Build Plan. Setup shows the database reason, with local paths and key-like text removed.
+- /tactics uses the dashboard palette; layout, IDs, API calls and the NOT PATCH VALIDATED label are unchanged.
+
+Status: implemented locally and not committed. Local validation on 2027-01-01: 318 UI tests (6 skipped), 43 desktop tests and 3 matchup compiler tests passed; pack checks, overlay and index harnesses, PowerShell 5.1 parsing and git diff --check passed. Layouts were also rendered in headless Edge with mock data. CI has not run on these changes, and physical WebView2/in-game checks are pending.
+
+Known limitation: the overlay is click-through during a game, so text that overflows a card cannot be scrolled there. Enlarge the overlay or reduce the advice size.
+
+[BUG]
 The user confirmed that Neeko's Pop Blossom (R) was used, but LeagueHelper still recommended casting it 10–15 seconds later. The documented Live Client Data API's active-player ability payload exposes ability rank/name/id, not cooldown remaining or a cast event. Do not infer R is ready or used from ability rank or CS/level. The coach must not issue an unconditional cast-now recommendation when readiness is unknown.
 
 [FIX]
@@ -426,7 +450,10 @@ Run and record one end-to-end verification on the installed v1.0.4 build. From t
 - Confirm tray icon appears (including Windows overflow) and tray actions work.
 - Confirm the native overlay does not create an unwanted taskbar button.
 - Use Ctrl+Shift+F10 to show/hide; use Ctrl+Shift+F11 to enter/exit edit mode.
-- Move the whole overlay using MOVE OVERLAY; resize it; move and scale each card independently.
+- Move the whole overlay using MOVE OVERLAY; resize it; move and scale the clock, coaching and objective cards independently; restart and confirm each keeps its own position.
+- Outside a game, enter edit mode and confirm the SAMPLE advice card appears, then disappears after Done.
+- In a live game, confirm long advice and a death report keep the clock visible, and that ALT disappears during the death report and when advice expires.
+- Stop AutoCoach during a live game and confirm the dashboard reports that the coach has not reported.
 - Select Done; confirm normal click-through over League and no input is intercepted.
 - Change opacity and layout preset; restart and confirm preferences persist.
 - Test hide-when-idle outside a game and visibility during a live game.

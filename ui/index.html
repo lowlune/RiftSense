@@ -40,7 +40,6 @@
 
     /* Legacy gold — items/CS values only, never UI chrome */
     --gold:     #D4AF70;
-    --gold-dim: #A88A50;
 
     /* Semantic aliases (JS references these classes) */
     --red:      var(--rose);
@@ -347,7 +346,7 @@
   .buildstrip .blabel {
     display: flex; align-items: center; gap: 5px;
     font-size: 10.5px; font-weight: 700;
-    letter-spacing: .18em; color: var(--gold-dim);
+    letter-spacing: .18em; color: var(--dim);
   }
   .buildstrip .blabel i { font-size: 12px; }
   .berr  { font-size: 11px; color: var(--rose); }
@@ -378,7 +377,7 @@
 
   /* ─── PURCHASE PANEL (inside hero-strip) ─────────────────── */
   .purchasepanel { flex: 0 0 auto; display: flex; flex-direction: column; gap: 3px; padding: 6px 6px 0; }
-  .pphead { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; color: var(--gold-dim); text-transform: uppercase; }
+  .pphead { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; color: var(--dim); text-transform: uppercase; }
   .ppline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
   .bpurchase { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--dim); white-space: nowrap; }
   .bpurchase .gnext {
@@ -398,7 +397,7 @@
   .purchasepanel .berr { font-size: 11.5px; }
   .ppdetails { margin-top: 2px; font-size: 12px; color: var(--dim); display: flex; flex-direction: column; gap: 3px; }
   .ppdetails .pprow { display: flex; gap: 7px; align-items: flex-start; }
-  .ppdetails .pprow::before { content: "\00b7"; color: var(--gold-dim); }
+  .ppdetails .pprow::before { content: "\00b7"; color: var(--dim); }
 
   .objprep { flex: 0 0 auto; padding: 0 4px; font-size: 12.5px; color: var(--amber); }
   .objprep[hidden] { display: none; }
@@ -601,6 +600,16 @@
   }
   .idlemsg b { color: var(--teal); margin: 0 3px; }
 
+  /* Pre-game: a compact status card instead of an empty full-height board. */
+  .pregame { display: none; flex-direction: column; gap: 10px; padding: 0 20px 16px; }
+  #liveView.is-pregame .pregame { display: flex; }
+  #liveView.is-pregame .slab { flex: 0 0 auto; }
+  #liveView.is-pregame .teams { display: none; }
+  #liveView.is-pregame .idlemsg { height: auto; justify-content: flex-start; text-align: left; padding: 14px 20px 10px; }
+  .pregame .pgrows { display: flex; flex-direction: column; gap: 4px; }
+  .pregame .pglinks { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pregame .pglinks .ovlbtn { background: transparent; font-family: inherit; cursor: pointer; }
+
   .tcol { min-height: 0; display: flex; flex-direction: column; padding: 10px 14px 8px; }
   .tcol.enemy { border-left: 1px solid var(--line); }
   .tlist { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-top: 6px; }
@@ -678,7 +687,7 @@
   .tlstrip .tllabel {
     display: inline-flex; align-items: center; gap: 5px;
     min-height: 26px; font-size: 10px; font-weight: 700; letter-spacing: .16em;
-    color: var(--gold-dim); cursor: pointer; user-select: none; white-space: nowrap;
+    color: var(--dim); cursor: pointer; user-select: none; white-space: nowrap;
     background: transparent; border: 1px solid var(--line); border-radius: var(--r-sm);
     padding: 2px 8px; transition: color .12s, border-color .12s;
   }
@@ -729,7 +738,7 @@
   }
   .review-close:hover { color: var(--teal); border-color: var(--teal-bd); }
   .review-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 4px 22px; min-height: 0; }
-  .review-sec { font: 700 10.5px/1 "Cascadia Mono", Consolas, monospace; letter-spacing: .14em; color: var(--gold-dim); margin-bottom: 3px; }
+  .review-sec { font: 700 10.5px/1 "Cascadia Mono", Consolas, monospace; letter-spacing: .14em; color: var(--dim); margin-bottom: 3px; }
   .review-obs { list-style: none; display: flex; flex-direction: column; gap: 1px; }
   .review-obs li { position: relative; padding-left: 11px; font-size: 12.5px; line-height: 1.4; color: var(--text); }
   .review-obs li::before { content: "\00b7"; position: absolute; left: 1px; color: var(--dim); }
@@ -750,7 +759,7 @@
   .trendstrip .trlabel {
     display: inline-flex; align-items: center; gap: 5px;
     min-height: 26px; font-size: 10px; font-weight: 700; letter-spacing: .16em;
-    color: var(--gold-dim); cursor: pointer; user-select: none; white-space: nowrap;
+    color: var(--dim); cursor: pointer; user-select: none; white-space: nowrap;
     background: transparent; border: 1px solid var(--line); border-radius: var(--r-sm);
     padding: 2px 8px; transition: color .12s, border-color .12s;
   }
@@ -766,7 +775,7 @@
   }
   .trgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 4px 18px; }
   .trsec { min-width: 0; }
-  .trsec .trhead { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; color: var(--gold-dim); text-transform: uppercase; margin-bottom: 2px; }
+  .trsec .trhead { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; color: var(--dim); text-transform: uppercase; margin-bottom: 2px; }
   .trrow { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .trrow > span:last-child { color: var(--text); font-family: "Cascadia Mono", Consolas, monospace; font-variant-numeric: tabular-nums; }
   .trbar { height: 5px; border-radius: 3px; background: rgba(255,255,255,.06); overflow: hidden; margin: 1px 0 2px; }
@@ -1054,7 +1063,7 @@
   <!-- ════════════════════════════════════════════════════════ -->
   <!-- LIVE VIEW                                               -->
   <!-- ════════════════════════════════════════════════════════ -->
-  <main id="liveView" class="view" role="tabpanel" aria-labelledby="modeLive">
+  <main id="liveView" class="view is-pregame" role="tabpanel" aria-labelledby="modeLive">
     <!-- Screen-reader announcements -->
     <div id="liveAnnounce" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
@@ -1166,6 +1175,13 @@
         <!-- Idle state -->
         <div class="idlemsg" id="idleMsg">
           Not in a game yet — queue up and this board comes alive.
+        </div>
+        <div class="pregame" id="pregamePanel" aria-label="Pre-game status">
+          <div class="pgrows healthbig" id="pregameStatus"></div>
+          <div class="pglinks">
+            <a class="ovlbtn" href="/tactics">OPEN TACTICS</a>
+            <button class="ovlbtn" id="pregamePlanBtn" type="button">EDIT BUILD PLAN</button>
+          </div>
         </div>
         <!-- 5v5 matchup grid -->
         <div class="teams">
@@ -1419,6 +1435,8 @@ let healthAvailable = null;
 let healthAt = 0;
 let serverReachable = null;
 let gameStatus = 'connecting';
+let gameReason = '';
+let coachWorker = null;
 let lastHealthDraw = 0;
 let currentMode = 'live';
 let activeAction = null;
@@ -1870,6 +1888,60 @@ function isStale(){
   return age == null || age > FRESH_WINDOW_MS / 1000;
 }
 
+function noGameDetail(reason){
+  if (reason === 'client_unreachable') return 'Live Client API not reachable (client_unreachable) \u2014 normal while no match is running';
+  if (reason === 'no_active_game') return 'Live Client API reachable, no active game';
+  return 'no active game reported' + (reason ? ' (' + reason + ')' : '');
+}
+
+/* Diagnostics are shown as reported, minus local paths and anything key-shaped. */
+function safeDiag(value){
+  return String(value == null ? '' : value)
+    .replace(/(?:file:\/*)?[A-Za-z]:[\\/][^'"\n,;]*/g, '[path]')
+    .replace(/\/(?:home|Users)\/[^\s'",;]+/g, '[path]')
+    .replace(/\b(?:AIza|sk-|ghp_|gho_)[\w-]{8,}|\b[A-Za-z0-9_-]{32,}\b/g, '[redacted]')
+    .replace(/\s+/g, ' ').trim().slice(0, 200);
+}
+
+/* Message for a coach file that says OUT OF GAME. Only a fresh live game makes
+   that a contradiction; a reported worker error is always shown with it. */
+function coachIdleMessage(liveNow, worker){
+  if (!liveNow) return 'Coach idle \u2014 not in a game.';
+  const error = worker && worker.error ? safeDiag(worker.error) : '';
+  return 'Game is live, but the coach has not reported yet. Check AutoCoach.' + (error ? ' Reported error: ' + error : '');
+}
+function gameLiveNow(){
+  return !!(state.inGame && num(state.time) != null && !isStale());
+}
+function coachContradictsGame(j){
+  return !!(isObj(j) && typeof j.text === 'string' && j.text.trim() === 'OUT OF GAME' && gameLiveNow());
+}
+
+function pregameCoachText(){
+  const info = panelInfo.get('coach');
+  const st = coachWorker && coachWorker.status ? coachWorker.status : '';
+  const error = coachWorker && coachWorker.error ? safeDiag(coachWorker.error) : '';
+  if (error) return { text: (st || 'error') + ' \u2014 ' + error, ok: false };
+  if (!info) return { text: 'checking\u2026', ok: true };
+  if (info.st === 'missing') return { text: 'no output yet \u2014 check that AutoCoach is running', ok: false };
+  if (info.st !== 'ok') return { text: info.st + (info.detail ? ' \u2014 ' + safeDiag(info.detail) : ''), ok: false };
+  if (!st || st === 'no_game' || st === 'unknown') return { text: 'idle \u2014 waiting for a game', ok: true };
+  return { text: st, ok: st === 'ok' || st === 'starting' };
+}
+function renderPregame(){
+  const el = document.getElementById('pregameStatus');
+  if (!el || state.inGame) return;
+  const conn = connectionInfo();
+  const coach = pregameCoachText();
+  const plan = panelInfo.get('plan');
+  const planOk = !plan || plan.st === 'ok' || plan.st === 'missing' || plan.st === 'no_game';
+  const row = (label, text, ok) => '<div class="hrow"><b>' + label + '</b><span class="statusline' + (ok ? '' : ' warn') + '">' + esc(text) + '</span></div>';
+  const html = row('live client', conn.detail || conn.text, conn.cls !== 'st-dead' && conn.cls !== 'st-wait')
+    + row('coach', coach.text, coach.ok)
+    + row('build plan', plan ? plan.st + (plan.detail ? ' \u2014 ' + safeDiag(plan.detail) : '') : 'checking\u2026', planOk);
+  if (el.innerHTML !== html) el.innerHTML = html;
+}
+
 function connectionInfo(){
   if (serverReachable === false) return { cls: 'st-dead', text: 'offline', detail: 'UI server unreachable' };
   if (serverReachable === null) return { cls: 'st-mute', text: 'connecting', detail: 'waiting for first response' };
@@ -1879,7 +1951,7 @@ function connectionInfo(){
     if (isStale()) return { cls: 'st-wait', text: 'stale', detail: 'last live snapshot ' + (age != null ? relAge(age) : 'unknown') + ' ago' };
     return { cls: 'st-live', text: 'live', detail: 'fresh snapshot' };
   }
-  if (gameStatus === 'no_game') return { cls: 'st-mute', text: 'no game', detail: 'client reachable, no active game' };
+  if (gameStatus === 'no_game') return { cls: 'st-mute', text: 'no game', detail: noGameDetail(gameReason) };
   return { cls: 'st-info', text: 'server live', detail: 'dashboard server reachable' };
 }
 
@@ -1942,7 +2014,7 @@ function renderHealthTooltip(){
     const db = isObj(healthData.db) ? healthData.db : null;
     const lcu = isObj(healthData.lcu) ? healthData.lcu : null;
     lines.push('server: up ' + relAge(healthData.uptimeSec) + (healthData.ok ? '' : ' \u00b7 degraded: ' + ((healthData.problems || []).join('/') || '?')));
-    lines.push('db: ' + (db ? (db.ok ? 'ok' : (db.status || 'error') + (db.error ? ' \u2014 ' + db.error : '')) : 'unknown'));
+    lines.push('db: ' + (db ? (db.ok ? 'ok' : (db.status || 'error') + (db.error ? ' \u2014 ' + safeDiag(db.error) : '')) : 'unknown'));
     if (lcu) lines.push('lcu: ' + (lcu.status || 'unknown') + (lcu.reachable === false ? ' (unreachable)' : ''));
     if (healthData.sessionId) lines.push('session: ' + healthData.sessionId);
   } else if (healthAvailable === false) {
@@ -1961,8 +2033,8 @@ function renderHealthTooltip(){
     if (healthData) {
       const db = isObj(healthData.db) ? healthData.db : null;
       const lcu = isObj(healthData.lcu) ? healthData.lcu : null;
-      rows.push('<div class="hrow"><b>server</b><span class="statusline ' + (healthData.ok ? 'ok' : 'warn') + '">up ' + esc(relAge(healthData.uptimeSec)) + (healthData.ok ? '' : ' \u00b7 degraded') + '</span></div>');
-      rows.push('<div class="hrow"><b>database</b><span class="statusline ' + (db && db.ok ? 'ok' : 'warn') + '">' + esc(db ? (db.ok ? 'ok' : (db.status || 'error')) : 'unknown') + '</span></div>');
+      rows.push('<div class="hrow"><b>server</b><span class="statusline ' + (healthData.ok ? 'ok' : 'warn') + '">up ' + esc(relAge(healthData.uptimeSec)) + esc(healthData.ok ? '' : ' \u00b7 degraded' + ((healthData.problems || []).length ? ': ' + healthData.problems.join(', ') : '')) + '</span></div>');
+      rows.push('<div class="hrow"><b title="OpenCode usage database, used only for cost tracking">cost database</b><span class="statusline ' + (db && db.ok ? 'ok' : 'warn') + '">' + esc(db ? (db.ok ? 'ok' : (db.status || 'error') + (db.error ? ' \u2014 ' + safeDiag(db.error) : '')) : 'unknown') + '</span></div>');
       if (lcu) rows.push('<div class="hrow"><b>live client</b><span class="statusline ' + (lcu.status === 'live' ? 'ok' : 'warn') + '">' + esc(lcu.status || 'unknown') + (lcu.reachable === false ? ' (unreachable)' : '') + '</span></div>');
       if (healthData.sessionId) rows.push('<div class="hrow"><b>session</b><span class="statusline">' + esc(String(healthData.sessionId)) + '</span></div>');
     } else if (healthAvailable === false) {
@@ -2040,6 +2112,7 @@ function updateHealthUI(force){
 
   paintPanelAges();
   renderHealthTooltip();
+  renderPregame();
 }
 
 function applyStaleUI(){
@@ -2919,6 +2992,7 @@ function renderIdle(kind, msg){
   document.getElementById('death').innerHTML = '';
   document.getElementById('deathAge').textContent = '';
   deathAnchor = null;
+  document.getElementById('liveView').classList.add('is-pregame');
   document.getElementById('idleMsg').style.display = 'flex';
   document.getElementById('idleMsg').innerHTML = esc(msg);
   document.querySelector('.teams').style.display = 'none';
@@ -2944,6 +3018,7 @@ function render(s){
   state = s;
   state.inGame = true;
   state.stale = false;
+  document.getElementById('liveView').classList.remove('is-pregame');
   document.getElementById('idleMsg').style.display = 'none';
   document.querySelector('.teams').style.display = 'grid';
   const all = [...teams.mine, ...teams.foe];
@@ -2976,6 +3051,7 @@ function handleGame(j){
   if (!versionResolved && validVersion(j.assetVersion)) setCdnVersion(j.assetVersion);
   const status = typeof j.status === 'string' ? j.status : (j.inGame ? 'live' : 'no_game');
   gameStatus = status;
+  gameReason = typeof j.reason === 'string' ? j.reason : '';
   if (status === 'live' && j.inGame) {
     markPanel('game', 'ok', '');
     wasInGame = true;
@@ -3035,6 +3111,11 @@ async function pollGame(){
 function renderCoach(j){
   if (!isObj(j)) return;
   const el = document.getElementById('coach');
+  if (coachContradictsGame(j)) {
+    lastCoachText = 'OUT OF GAME';
+    el.innerHTML = '<div class="coach-wait">' + esc(coachIdleMessage(true, j.worker)) + '</div>';
+    return;
+  }
   const age = num(j.sourceAgeSec) != null ? num(j.sourceAgeSec) : num(j.age);
   const mismatch = j.mismatch === true || sessionMismatch(j.sessionId);
   if (mismatch) {
@@ -3049,7 +3130,7 @@ function renderCoach(j){
   if (changed) chime('tick');
   if (text) lastCoachText = text;
   if (!text) { el.innerHTML = '<div class="coach-wait">Waiting for the first coach tick…</div>'; return; }
-  if (text === 'OUT OF GAME') { el.innerHTML = '<div class="coach-wait">Coach idle — not in a game.</div>'; return; }
+  if (text === 'OUT OF GAME') { el.innerHTML = '<div class="coach-wait">' + esc(coachIdleMessage(false)) + '</div>'; return; }
   let html = '', threatHtml = '', threatCount = 0, hadAction = false;
   for (const raw of text.split(/\r?\n/)) {
     const l = tidy(raw).trim();
@@ -3230,10 +3311,12 @@ async function pollCoach(){
     const st = typeof j.status === 'string' ? j.status : 'ok';
     const age = num(j.sourceAgeSec) != null ? num(j.sourceAgeSec) : num(j.age);
     if (st === 'ok' || st === 'missing') setSourceAge('coach', st === 'ok' ? age : null);
+    coachWorker = isObj(j.worker) ? j.worker : null;
     renderCoach(j);
     if (st === 'error') { markPanel('coach', 'error', 'file read error'); setPanelAge('coachAge', 'read error', 'err'); }
     else if (st === 'unstable') { markPanel('coach', 'unstable', 'unstable file read'); setPanelAge('coachAge', 'unstable read', 'warn'); }
     else if (st === 'missing') { markPanel('coach', 'missing', 'no output yet'); setPanelAge('coachAge', 'no output yet', ''); }
+    else if (coachContradictsGame(j)) { markPanel('coach', 'not reporting', 'coach file still says OUT OF GAME during a live game'); setPanelAge('coachAge', 'not reporting', 'warn'); }
     else if (j.mismatch === true) { markPanel('coach', 'mismatch', 'advice session differs from live game'); setPanelAge('coachAge', 'wrong session', 'err'); }
     else { markPanel('coach', 'ok', ''); setPanelAge('coachAge', age != null ? relAge(age) + ' old' : 'source ok', age != null && age > 90 ? 'warn' : 'ok'); }
   } catch (e) { serverReachable = false; markPanel('coach', 'offline', 'UI server unreachable'); setPanelAge('coachAge', 'server offline', 'err'); }
@@ -4413,6 +4496,11 @@ if (trToggleEl) trToggleEl.addEventListener('click', () => {
 });
 const planEditBtn = document.getElementById('planEditBtn');
 if (planEditBtn) planEditBtn.addEventListener('click', openPlanEditor);
+const pregamePlanBtn = document.getElementById('pregamePlanBtn');
+if (pregamePlanBtn) pregamePlanBtn.addEventListener('click', () => {
+  setMode('setup');
+  if (planEditBtn && planEditBtn.style.display !== 'none') { planEditBtn.focus(); openPlanEditor(); }
+});
 const planCloseEl = document.getElementById('planClose');
 if (planCloseEl) planCloseEl.addEventListener('click', closePlanEditor);
 const planReloadEl = document.getElementById('planReload');

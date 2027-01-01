@@ -20,6 +20,7 @@ OVERLAY = os.path.join(HERE, 'overlay.html')
 INDEX = os.path.join(HERE, 'index.html')
 SERVER = os.path.join(HERE, 'server.py')
 HARNESS = os.path.join(HERE, 'test_overlay_harness.js')
+INDEX_HARNESS = os.path.join(HERE, 'test_index_harness.js')
 NODE = shutil.which('node')
 
 SCRIPT_RE = re.compile(r'<script(?:\s[^>]*)?>(.*?)</script>', re.S | re.I)
@@ -133,11 +134,50 @@ class OverlayMarkupTest(unittest.TestCase):
         self.assertIn('max-height: 36vh', self.html)
 
     def test_objective_timers_are_visually_separated_from_advice(self):
-        # Objectives live in their own top glass card, not inside the advice column.
-        self.assertIn('<div class="top" id="ovlTop">', self.html)
-        self.assertIn('<section class="actions" id="actions"', self.html)
-        self.assertLess(self.html.index('id="objs"'), self.html.index('id="actions"'))
-        self.assertIn('border-radius: clamp(8px, calc(12px * var(--scale)), 14px);', self.html)
+        # Three sibling cards, as documented: clock, coaching, objectives.
+        top = self.html.index('<div class="top" id="ovlTop">')
+        actions = self.html.index('<section class="actions" id="actions"')
+        objs = self.html.index('<div class="objs" id="objs"')
+        self.assertLess(top, actions)
+        self.assertLess(actions, objs)
+        self.assertIn('</section>', self.html[actions:objs], 'objectives must sit outside the coaching card')
+        for card in ('top', 'actions', 'objs'):
+            self.assertIn('data-card-resize="%s"' % card, self.html)
+        self.assertRegex(self.html, r'\.objs \{[^}]*background: var\(--panel\)')
+
+    def test_advice_font_size_is_not_scaled_by_presets(self):
+        self.assertNotIn('var(--action-font-size) * var(--action-scale)', self.html)
+        self.assertIn('calc(var(--action-font-size) * var(--advice-scale))', self.html)
+
+
+class DuplicateIdTest(unittest.TestCase):
+    def test_pages_have_unique_dom_ids(self):
+        for name in ('index.html', 'overlay.html', 'tactics.html'):
+            with open(os.path.join(HERE, name), 'r', encoding='utf-8') as f:
+                markup = SCRIPT_RE.sub('', f.read())
+            ids = re.findall(r'\sid="([^"]+)"', markup)
+            self.assertTrue(ids)
+            self.assertEqual(sorted({i for i in ids if ids.count(i) > 1}), [], name)
+
+
+class TacticsPageTest(unittest.TestCase):
+    def setUp(self):
+        with open(os.path.join(HERE, 'tactics.html'), 'r', encoding='utf-8') as f:
+            self.html = f.read()
+
+    def test_uses_dashboard_palette_without_gold(self):
+        for token in ('#080A0F', '#0F131C', '#14B8A6'):
+            self.assertIn(token, self.html)
+        self.assertNotIn('--gold', self.html)
+        self.assertNotIn('#d5b875', self.html.lower())
+
+    def test_keeps_controls_api_calls_and_validation_label(self):
+        for name in ('champ', 'role', 'packMeta', 'brief', 'triage', 'experimental', 'pressure',
+                     'modeStatus', 'scoutNotes', 'saveScout', 'clearScout', 'scoutStatus'):
+            self.assertIn('id="%s"' % name, self.html)
+        for needle in ('/api/packs', '/api/pack?champ=', '/api/coach-modes', '/api/token',
+                       'NOT PATCH VALIDATED'):
+            self.assertIn(needle, self.html)
 
 
 class IndexControlsTest(unittest.TestCase):
@@ -180,6 +220,14 @@ class IndexControlsTest(unittest.TestCase):
         self.assertNotIn(".trim().slice(0, 400)", self.html)
         self.assertIn('overflow-wrap: anywhere', self.html)
 
+    def test_pregame_panel_links_to_existing_pages_without_new_tabs(self):
+        self.assertIn('id="pregamePanel"', self.html)
+        self.assertIn('id="pregamePlanBtn"', self.html)
+        self.assertEqual(re.findall(r'class="mode-tab"[^>]*>([^<]+)<', self.html), ['Live', 'Review', 'Setup'])
+
+    def test_headings_do_not_use_gold(self):
+        self.assertNotIn('--gold-dim', self.html)
+
     def test_voice_controls(self):
         for marker in ('id="voiceBtn"', 'id="voiceState"', 'speechSynthesis',
                        'SpeechSynthesisUtterance', 'TTS_MIN_INTERVAL_MS'):
@@ -211,6 +259,11 @@ class ScriptParseTest(unittest.TestCase):
         proc = subprocess.run([NODE, HARNESS], capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0,
                          'overlay harness failed:\n%s\n%s' % (proc.stdout, proc.stderr))
+
+    def test_index_harness(self):
+        proc = subprocess.run([NODE, INDEX_HARNESS], capture_output=True, text=True, encoding='utf-8')
+        self.assertEqual(proc.returncode, 0,
+                         'index harness failed:\n%s\n%s' % (proc.stdout, proc.stderr))
 
 
 if __name__ == '__main__':
