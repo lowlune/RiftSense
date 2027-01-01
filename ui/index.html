@@ -1492,7 +1492,7 @@ function renderActionHistory(){
       const id = num(a.id);
       const why = id != null ? ' <button class="why-advice" type="button" data-advice-id="' + Math.round(id) + '">Why?</button>' : '';
       const started = num(a.started_at);
-      const day = started != null ? new Date(started).toLocaleDateString() : '';
+      const day = started != null && started > 0 ? new Date(started).toLocaleDateString() : '';
       const gameLabel = (a.champ ? esc(a.champ) + ' · ' : '') + (day ? day + ' · ' : '') + tlClock(a.t_game);
       return '<li><span class="htime">' + gameLabel + '</span><span class="hkind">' + esc(a.kind || 'coach') + '</span>' +
         highlight(String(a.text || '')) + why + '</li>';
