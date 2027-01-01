@@ -1956,8 +1956,13 @@ def _objective_action(now, session_id):
     return None
 
 
-def select_action(candidates, now=None):
+def select_action(candidates, now=None, excluded_ids=None, after_ms=None):
     now = time.time() if now is None else now
+    excluded_ids = set(str(value) for value in (excluded_ids or []) if value)
+    try:
+        after_ms = int(after_ms) if after_ms is not None else None
+    except (TypeError, ValueError):
+        after_ms = None
     eligible = []
     expired = False
     for item in candidates or []:
@@ -1968,12 +1973,17 @@ def select_action(candidates, now=None):
         observed = _num(item.get('observedAt'))
         if not kind or not text or observed is None:
             continue
+        action_id = '%s|%s|%d' % (kind, item.get('sessionId') or '', int(observed * 1000))
+        observed_ms = int(observed * 1000)
+        if action_id in excluded_ids or (after_ms is not None and observed_ms <= after_ms):
+            continue
         ttl = float(ACTION_TTL.get(kind, 60.0))
         expires_at = observed + ttl
         if expires_at <= now:
             expired = True
             continue
         eligible.append({
+            'id': action_id,
             'kind': kind,
             'text': text,
             'priority': ACTION_PRIORITY.get(kind, 0),
@@ -1992,7 +2002,7 @@ def select_action(candidates, now=None):
     return eligible[0], expired
 
 
-def build_action(now=None, session_id=_UNSET):
+def build_action(now=None, session_id=_UNSET, excluded_ids=None, after_ms=None):
     now = time.time() if now is None else now
     if session_id is _UNSET:
         session_id = _current_session()
@@ -2007,7 +2017,7 @@ def build_action(now=None, session_id=_UNSET):
         if session_id and item.get('sessionId') and item['sessionId'] != session_id:
             continue
         candidates.append(item)
-    action, expired = select_action(candidates, now)
+    action, expired = select_action(candidates, now, excluded_ids=excluded_ids, after_ms=after_ms)
     status = 'ok' if action else ('expired' if expired else 'no_action')
     return {
         'ok': True,
@@ -2257,7 +2267,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
             report = read_death_report()
             self._send(report, code=500 if report.get('status') == 'error' else 200)
         elif path == '/api/action':
-            self._send(build_action())
+            query = urllib.parse.parse_qs(self.path.split('?', 1)[1]) if '?' in self.path else {}
+            excluded_ids = [str(value)[:256] for value in query.get('exclude', [])[:20] if value]
+            raw_after_ms = (query.get('afterMs') or [''])[0]
+            try:
+                after_ms = int(raw_after_ms) if raw_after_ms else None
+            except (TypeError, ValueError):
+                after_ms = None
+            self._send(build_action(excluded_ids=excluded_ids, after_ms=after_ms))
         elif path == '/api/coverage':
             query = urllib.parse.parse_qs(self.path.split('?', 1)[1]) if '?' in self.path else {}
             session = (query.get('sessionId') or [None])[0]
