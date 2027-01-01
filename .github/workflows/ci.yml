@@ -72,6 +72,10 @@ jobs:
             }
           }
 
+      - name: Test live-game formatter death-window output
+        shell: pwsh
+        run: ./tests/test_live_game_state.ps1
+
   desktop-package:
     name: Windows desktop package smoke test
     runs-on: windows-latest
