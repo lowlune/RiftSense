@@ -1480,8 +1480,13 @@ function renderActionHistory(){
   if (!list) return;
   const saved = lastTimeline && Array.isArray(lastTimeline.advice)
     ? lastTimeline.advice.slice().reverse().slice(0, 30) : [];
+  const historySig = saved.length
+    ? 'timeline:' + saved.map(a => String(a.id)).join('|')
+    : 'local:' + actionHistory.map(h => h.sig).join('|');
+  if (count) count.textContent = saved.length ? '(' + saved.length + ')' : (actionHistory.length ? '(' + actionHistory.length + ')' : '');
+  if (list.dataset.historySig === historySig) return;
+  list.dataset.historySig = historySig;
   if (saved.length) {
-    if (count) count.textContent = '(' + saved.length + ')';
     list.innerHTML = saved.map(a => {
       const id = num(a.id);
       const why = id != null ? ' <button class="why-advice" type="button" data-advice-id="' + Math.round(id) + '">Why?</button>' : '';
@@ -2718,7 +2723,7 @@ function findTimelineAdvice(adviceId){
 function renderSavedAdviceExplanations(row){
   const target = document.getElementById('adviceExplainSaved');
   if (!target) return;
-  const saved = row && Array.isArray(row.explanations) ? row.explanations.slice().reverse() : [];
+  const saved = row && Array.isArray(row.explanations) ? row.explanations : [];
   target.innerHTML = saved.map(item =>
     '<article><div class="aex-question">Q: ' + esc(String(item.question || '')) + '</div>' +
     '<p>' + esc(String(item.answer || '')) + '</p></article>'
@@ -2757,6 +2762,12 @@ async function submitAdviceExplanation(){
   const status = document.getElementById('adviceExplainStatus');
   const value = question ? question.value.trim() : '';
   if (!value) { if (status) status.textContent = 'Enter a question first.'; return; }
+  const selected = findTimelineAdvice(currentExplainAdviceId);
+  const meta = selected && isObj(selected.meta) ? selected.meta : {};
+  if (!isObj(meta.decisionContext) || !Object.keys(meta.decisionContext).length) {
+    if (status) status.textContent = 'Historical evidence unavailable for this recommendation.';
+    return;
+  }
   if (submit) submit.disabled = true;
   if (status) status.textContent = 'Asking Gemini using the saved decision-time evidence…';
   try {
