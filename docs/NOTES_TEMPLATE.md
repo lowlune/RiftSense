@@ -289,7 +289,7 @@ Prerequisites:
 - Design a backward-compatible migration and preserve all existing history.
 - Test legacy advice records with missing decision evidence; the UI must say when the historical reason cannot be reconstructed.
 
-Status: Round 2 implementation added: privacy-minimized decision-time snapshots, concise model-authored decision summaries, SQLite schema v3 explanation storage, cross-game Coaching History, on-demand advice detail loading and a user-initiated Gemini endpoint. Timeline migration, legacy abstention and API tests are included. Python tests passed in CI run 53069801382; subsequent history refinements are awaiting a final CI rerun. No existing history is intentionally rewritten.
+Status: Round 2 implementation added: privacy-minimized decision-time snapshots, concise model-authored decision summaries, SQLite schema v3 explanation storage, cross-game Coaching History, on-demand advice detail loading and a user-initiated Gemini endpoint. Timeline migration, legacy abstention and API tests are included. All four CI jobs passed in run 53070076683, including Python tests, PowerShell parsing/fixture, Windows package smoke test and portable preview. A final static prompt-contract test was added afterwards and is awaiting its own CI rerun. No existing history is intentionally rewritten.
 
 ### Other Priority 2 tasks
 
@@ -327,12 +327,12 @@ The live overlay's normal advice renderer imposed a 400-character hard cap, and 
 [FIX]
 Round 2 overlay readability correction: remove normal-mode hard truncation, retain strict-privacy name/tag scrubbing and its 120-character cap, add a persistent independent advice-font-size preference (14–30px, default 19px), allow long advice to scroll inside a bounded card, and visually separate objective timers from advice.
 
-Status: overlay code and regression tests are on the Round 2 branch. Python, PowerShell and packaging checks passed in CI run 53069801382 for the preceding branch snapshot; follow-up UI/history refinements need a final CI rerun. Real Windows/WebView2 and in-game layout verification still required.
+Status: overlay code and regression tests are on the Round 2 branch. All four CI jobs passed in run 53070076683. A small follow-up static prompt-contract test is awaiting CI; real Windows/WebView2 and in-game layout verification still required.
 
 [FIX]
 Add explicit Dismiss and Next controls for the active dashboard advice. Dismiss suppresses the current and older advice until a newer recommendation arrives; Next skips only the selected item and requests the next eligible action. The shared /api/action selector remains authoritative; normal overlay click-through behavior is unchanged.
 
-Status: implementation and regression tests are on the Round 2 branch; action-selection and UI tests passed in CI run 53069801382. Physical dashboard/overlay usability still requires user acceptance.
+Status: implementation and regression tests are on the Round 2 branch; action-selection and UI tests passed in CI run 53070076683. Physical dashboard/overlay usability still requires user acceptance.
 
 [BUG]
 The user confirmed that Neeko's Pop Blossom (R) was used, but LeagueHelper still recommended casting it 10–15 seconds later. The documented Live Client Data API's active-player ability payload exposes ability rank/name/id, not cooldown remaining or a cast event. Do not infer R is ready or used from ability rank or CS/level. The coach must not issue an unconditional cast-now recommendation when readiness is unknown.
@@ -340,7 +340,7 @@ The user confirmed that Neeko's Pop Blossom (R) was used, but LeagueHelper still
 [FIX]
 Add an explicit prompt guardrail: distinguish learned ability from cooldown readiness; only recommend an immediate cast when readiness is directly observed from an allowed source. Otherwise phrase the play conditionally or recommend a different action. Do not add an external ability-event feed or enemy cooldown tracking under the current architecture.
 
-Status: prompt guardrail implemented on the Round 2 branch; it prevents unsupported immediate ultimate-cast instructions but does not track cooldowns. PowerShell parsing passed in CI run 53069801382; an in-game retest is still required.
+Status: prompt guardrail implemented on the Round 2 branch; it prevents unsupported immediate ultimate-cast instructions but does not track cooldowns. PowerShell parsing passed in CI run 53070076683; an in-game retest is still required.
 
 ## PRIORITY 3 - SUPPORTING AND OPTIONAL FEATURES
 
