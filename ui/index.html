@@ -2755,9 +2755,10 @@ async function openAdviceExplain(adviceId){
   panel.hidden = false;
   const requestedId = currentExplainAdviceId;
   try {
-    const detail = await fetchJson('/api/advice/detail?id=' + encodeURIComponent(String(requestedId)), 8000);
+    const response = await fetchJson('/api/advice/detail?id=' + encodeURIComponent(String(requestedId)), 8000);
     if (currentExplainAdviceId !== requestedId) return;
-    if (!detail || !detail.ok || !detail.advice) throw new Error('Historical advice record not found.');
+    const detail = response && response.json;
+    if (!response || !response.ok || !detail || !detail.ok || !detail.advice) throw new Error('Historical advice record not found.');
     row.meta = isObj(detail.advice.meta) ? detail.advice.meta : {};
     row.explanations = Array.isArray(detail.advice.explanations) ? detail.advice.explanations : [];
     const hasContext = isObj(row.meta.decisionContext) && Object.keys(row.meta.decisionContext).length > 0;
