@@ -3,7 +3,11 @@ import tempfile
 import unittest
 from unittest import mock
 
-from ui import server, timeline
+try:
+    from ui import server, timeline
+except ImportError:  # unittest discover -s ui
+    import server
+    import timeline
 
 
 class AdviceExplainTests(unittest.TestCase):
