@@ -319,7 +319,10 @@ v1.0.4 Windows desktop startup and native interaction failures were reproduced i
 Correct pystray callback arity, dispatch native WebView2 window operations to the owning WinForms UI thread, queue requests until the form is ready, correct FormClosing cancellation semantics, and clear Zone.Identifier only from the app's known bundled .NET runtime assemblies. Add Windows packaging coverage that simulates a marked DLL and forces Python.NET to load.
 
 Status:
-Implementation and CI validation pending. Physical tray, overlay, edit-mode and Quit behavior must still be exercised on a real Windows desktop before marking the fix [DONE].
+PR #15 merged as `be063980a44c3e0be65fadabf9558afb8d137879`; v1.0.5 published. Automated CI passed, including the Windows packaged WebView2 backend and simulated Mark-of-the-Web test. Physical tray, overlay, edit-mode and Quit behavior still require confirmation on a real Windows desktop before marking the fix [DONE].
+
+[CHANGELOG]
+PR #15 merged and v1.0.5 published on 2027-01-01. Main CI run 53058976152 and PR CI run 53058774287 passed; Windows release run 53058976127 published the installer and SHA256SUMS.txt. The Windows package test exercised the complete pystray menu, loaded the actual WebView2 backend, and simulated blocked runtime DLLs. Physical installed-app acceptance remains pending.
 
 [BACKLOG]
 Additional dashboard customization.
@@ -357,7 +360,7 @@ Use this table as the current status source. Update it whenever a PR changes one
 | Opacity, presets and hide-when-idle | PR #11 | Persisted-preference and idle-visibility DOM harness tests | Real WebView2 persistence and live-game/idle behavior pending |
 | Installed-app updater | PR #6; automatic scheduling and game-safe deferral in this change | Version/checksum tests, process-detection tests and Windows packaging coverage | Real update notification, in-place handoff/relaunch and preservation of existing user data pending; debugging bundle can capture evidence |
 | Opt-in Windows verification diagnostics | New desktop diagnostic run and tray result capture | ZIP privacy/exclusion, persistence and event-recording tests | Must be exercised on the installed Windows/WebView2 build; exported bundle and recorded results provide evidence |
-| Tray callback validation and WebView2 UI-thread dispatch | Windows desktop recovery fix | Callback-arity, UI-dispatch and simulated Mark-of-the-Web package tests | Physical overlay show/hide, tray Quit and layout actions still require real Windows verification |
+| Tray callback validation and WebView2 UI-thread dispatch | PR #15 merged; v1.0.5 published | Callback-arity, UI-dispatch, FormClosing, hidden-window shutdown and simulated Mark-of-the-Web package tests passed in CI | Physical overlay show/hide, tray Quit and layout actions still require real Windows verification |
 | Portable/source updater | Existing dashboard updater; clarified by PR #10 | Repository tests | Manual download/apply/rollback cycle not recorded as verified |
 | Installer wizard branding | PR #9 | v1.0.3 Windows release build succeeded | Visual inspection of installed wizard not recorded here |
 | v1.0.3 release | PR #12 | CI and Windows release workflow succeeded | User-side install/upgrade confirmation not recorded here |
