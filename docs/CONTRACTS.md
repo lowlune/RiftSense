@@ -187,6 +187,7 @@ Endpoint:
 
 ```text
 GET /api/action
+GET /api/action?exclude=<action-id>&afterMs=<unix-epoch-ms>
 ```
 
 Implemented in:
@@ -236,6 +237,7 @@ The server:
 5. Orders remaining candidates by priority (highest first).
 6. Uses action age as a secondary ordering criterion (freshest first), then kind name.
 7. Returns one selected action.
+8. Applies optional dismissal filters before selecting: repeatable `exclude` values skip only matching action IDs; `afterMs` skips candidates observed at or before that Unix-epoch millisecond timestamp. These filters do not mutate source records or persist dismissals on the server.
 
 The selection is deterministic for the same candidate set and timestamp.
 
@@ -255,6 +257,7 @@ The response follows this structure (illustrative example; all values are made u
 {
   "ok": true,
   "action": {
+    "id": "alert|session-id|1234567890000",
     "kind": "alert",
     "text": "Example tactical recommendation",
     "priority": 2,
@@ -291,6 +294,8 @@ This is an illustrative populated response.
 - detectorPriorityScore is recalculated by the server from basePriority, category and observedGameTime.
 - source is death, alert, coach, or timeline (for objective actions).
 - observedAt, expiresAt and now are Unix epoch seconds.
+- id is a stable per-session action identity derived from kind, session ID and observedAt milliseconds; it is used only to skip an item in the current client session.
+- exclude may be repeated (up to 20 IDs); afterMs is an optional Unix-epoch millisecond lower bound, exclusive.
 - text is limited to 2000 characters.
 
 The action can also be null.
