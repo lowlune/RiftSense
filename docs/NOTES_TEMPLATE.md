@@ -325,10 +325,12 @@ The live overlay's normal advice renderer imposed a 400-character hard cap, and 
 [FIX]
 Round 2 overlay readability correction: remove normal-mode hard truncation, retain strict-privacy name/tag scrubbing and its 120-character cap, add a persistent independent advice-font-size preference (14–30px, default 19px), allow long advice to scroll inside a bounded card, and visually separate objective timers from advice.
 
-Status: implementation and automated validation pending; real Windows/WebView2 and in-game layout verification still required.
+Status: overlay code and regression tests are on the Round 2 branch; automated validation is pending. Real Windows/WebView2 and in-game layout verification still required.
 
-[BACKLOG]
-Add explicit Dismiss and Next controls for the active advice. Dismiss should clear the current advice without treating it as a successful recommendation; Next should skip only the current item and reveal the next eligible action. Preserve /api/action as the single server-side selector and keep normal overlay click-through behavior.
+[FIX]
+Add explicit Dismiss and Next controls for the active dashboard advice. Dismiss suppresses the current and older advice until a newer recommendation arrives; Next skips only the selected item and requests the next eligible action. The shared /api/action selector remains authoritative; normal overlay click-through behavior is unchanged.
+
+Status: implementation and regression tests are on the Round 2 branch; automated validation pending.
 
 [BUG]
 The user confirmed that Neeko's Pop Blossom (R) was used, but LeagueHelper still recommended casting it 10–15 seconds later. The documented Live Client Data API's active-player ability payload exposes ability rank/name/id, not cooldown remaining or a cast event. Do not infer R is ready or used from ability rank or CS/level. The coach must not issue an unconditional cast-now recommendation when readiness is unknown.
