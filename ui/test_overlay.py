@@ -162,6 +162,10 @@ class IndexControlsTest(unittest.TestCase):
                        'afterMs=', 'exclude='):
             self.assertIn(marker, self.html)
 
+    def test_advice_history_shows_full_text_in_a_scrollable_item(self):
+        self.assertIn('max-height: 96px; overflow-y: auto', self.html)
+        self.assertNotIn('highlight(h.text.slice(0, 240))', self.html)
+
     def test_dashboard_does_not_cut_advice_at_400_characters(self):
         self.assertIn(".trim().slice(0, 2000)", self.html)
         self.assertNotIn(".trim().slice(0, 400)", self.html)
