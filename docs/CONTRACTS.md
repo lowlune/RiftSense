@@ -188,6 +188,7 @@ Endpoint:
 ```text
 GET /api/action
 GET /api/action?exclude=<action-id>&afterMs=<unix-epoch-ms>
+GET /api/advice/detail?id=<advice-id>
 ```
 
 Implemented in:
@@ -876,6 +877,8 @@ JSON body:
 - The server uses only the saved decision-time snapshot and compact decision summary attached to that advice row. It must not read current game state or external data.
 - If the record has no decisionContext (legacy advice), return HTTP 409 with error historical_context_unavailable; do not ask Gemini to invent a reason.
 - If an alternative was not captured in the original decision summary, Gemini must label its comparison retrospective rather than claim it was the original rejection reason.
+- GET /api/advice/detail?id=<advice-id> returns the full historical recommendation, its decision metadata and saved explanations. It is read-only and local-only.
+- GET /api/timeline also returns a compact history array across games; decision snapshots are loaded on demand through the detail endpoint to keep polling responses small.
 - Successful explanations are saved in advice_explanations and returned with explanationId, answer and model.
 - The raw prompt and API key are not stored.
 
