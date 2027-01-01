@@ -1,6 +1,6 @@
 # LeagueHelper Development Notes
 
-Last updated: 2026-12-31
+Last updated: 2027-01-01
 
 Purpose:
 A permanent development notebook for product ideas, bugs, architecture decisions, research, tasks and completed work.
@@ -131,6 +131,23 @@ Improve jungle tracking and predictions using observed information.
 [BACKLOG]
 Improve decisions around invades, counter-ganks, objectives, rotations and farming.
 
+[HEAVY TASK]
+Build evidence-backed enemy-jungle invade opportunity intelligence.
+
+Desired behavior:
+Identify when stealing an enemy camp is a worthwhile option, weighing camp availability, enemy-jungler threat, nearby lane support, timing, escape route and opportunity cost. Recommend the invade only when the evidence supports it; otherwise abstain or present it as a conditional opportunity.
+
+Current prerequisite gap (verified against the documented Live Client Data API on 2027-01-01): the player list exposes assigned role, alive/dead state, level, CS and items, but not live champion coordinates; the documented event sample includes champion/objective events but no jungle-camp-clear events. Enemy-jungler CS/level deltas do not identify which camp was cleared or whether a particular camp is available. Do not claim a camp is confirmed up or a jungler is on a particular side from these fields.
+
+Research allowed data sources and feasible evidence models before claiming camp availability. Preserve ADR-006/007: read-only permitted interfaces only; no minimap pixels, memory, or gameplay automation. Any inferred camp state must be labelled as a prediction with confidence and must never be presented as observed fact.
+
+Phase 1 implementation on the Round 2 branch exposes observed UP/DEAD and respawn timers in team rows and adds prompt rules for conditional invade windows. A PowerShell fixture test covers the life-state formatter. This is not full camp detection: camp availability and live positions remain unavailable in the current permitted feed; automated validation is pending.
+
+References:
+- https://support-developer.riotgames.com/hc/en-us/articles/22698698001939-League-of-Legends (Live Client Data API)
+- https://static.developer.riotgames.com/docs/lol/liveclientdata_events.json (documented event sample)
+
+
 [BACKLOG]
 Improve dynamic item advice when enemy threats justify meaningful adjustments.
 
@@ -260,6 +277,20 @@ Work:
 - Improve expiration behavior.
 - Validate urgent recommendations can replace outdated advice.
 
+[HEAVY TASK]
+Historical decision explainability for Dashboard → Coaching History.
+
+Desired behavior:
+Let the user open a historical recommendation, ask why it was chosen over an alternative, and receive an explanation grounded only in the evidence available when that recommendation was generated. Preserve a compact decision record (observed state, evidence/inference labels, candidate alternatives, confidence and unknowns) with the advice. Explanations must not use current game state or invent missing evidence. User-initiated Gemini requests only; persist successful explanations for revisit.
+
+Prerequisites:
+- Trace the full inference-to-timeline write path and existing SQLite schema.
+- Define the minimum decision snapshot that is actually available at generation time.
+- Design a backward-compatible migration and preserve all existing history.
+- Test legacy advice records with missing decision evidence; the UI must say when the historical reason cannot be reconstructed.
+
+Status: Round 2 implementation added: privacy-minimized decision-time snapshots, concise model-authored decision summaries, SQLite schema v3 explanation storage, cross-game Coaching History, on-demand advice detail loading and a user-initiated Gemini endpoint. Timeline migration, legacy abstention and API tests are included. All four CI jobs passed in final Round 2 run 53070414095, including Python tests, PowerShell parsing/fixture, Windows package smoke test and portable preview. Draft PR #16 remains unmerged; no existing history is intentionally rewritten.
+
 ### Other Priority 2 tasks
 
 [BACKLOG]
@@ -289,6 +320,51 @@ Refinement of existing champion logic (new champion-specific reasoning remains P
 Improve knowledge freshness and patch maintenance.
 
 ---
+
+[BUG]
+The live overlay's normal advice renderer imposed a 400-character hard cap, and the compact-strip preset hid overflow with an ellipsis. The default coaching text was 34px, making ordinary advice difficult to fit in the card.
+
+[FIX]
+Round 2 overlay readability correction: remove normal-mode hard truncation, retain strict-privacy name/tag scrubbing and its 120-character cap, add a persistent independent advice-font-size preference (14–30px, default 19px), allow long advice to scroll inside a bounded card, and visually separate objective timers from advice.
+
+Status: overlay code and regression tests are on the Round 2 branch. All four CI jobs passed in final Round 2 run 53070414095. Real Windows/WebView2 and in-game layout verification still required.
+
+[FIX]
+Add explicit Dismiss and Next controls for the active dashboard advice. Dismiss suppresses the current and older advice until a newer recommendation arrives; Next skips only the selected item and requests the next eligible action. The shared /api/action selector remains authoritative; normal overlay click-through behavior is unchanged.
+
+Status: implementation and regression tests are on the Round 2 branch; action-selection and UI tests passed in CI run 53070076683. Physical dashboard/overlay usability still requires user acceptance.
+
+[BUG]
+After the UI restyle was merged into Round 2 (`f15ea53`), a review found these defects:
+- The overlay ALT line had no age, session, worker-status or death check, so old advice could look current.
+- Long advice or a death report pushed the clock card off the top of the default 500x310 overlay.
+- Objectives were merged into the clock card, although ARCHITECTURE.md documents three cards. In Round 2 the three cards also shared one storage key, so they were never really independent.
+- Edit mode hid the coaching card outside a game, and its toolbar covered the lowest card.
+- The Corner preset showed a 19px advice setting at 16.15px.
+- The dashboard could show "Coach idle - not in a game" beside a live clock when the coach file still said OUT OF GAME. A pasted handoff called this a "02:48" regression; that origin is unverified, but the symptom was reproduced with mock data.
+- Setup omitted the schema_error reason and described client_unreachable as "client reachable".
+
+[FIX]
+UI completion pass on the Round 2 branch:
+- ALT and the local DO NOW fallback share one check: 90-second age, session, file status and worker status. ALT shows only with the coach action selected by /api/action, or through the existing fallback before a successful response. It is hidden during death reports.
+- Clock, coaching and objective cards are separate and saved separately. Corner puts clock and objectives on one row; long text scrolls inside its own card.
+- The advice-size slider is the real pixel size in every preset. Manual card scaling and an explicit URL scale still apply on top.
+- Edit mode outside a game shows a labelled SAMPLE card. Hide-when-idle still applies when not editing.
+- The dashboard says "Game is live, but the coach has not reported yet. Check AutoCoach." only for that contradiction, and includes any reported worker error.
+- Pre-game Live is a compact status panel linking to Tactics and Build Plan. Setup shows the database reason, with local paths and key-like text removed.
+- /tactics uses the dashboard palette; layout, IDs, API calls and the NOT PATCH VALIDATED label are unchanged.
+
+Status: implemented locally and not committed. Local validation on 2027-01-01: 318 UI tests (6 skipped), 43 desktop tests and 3 matchup compiler tests passed; pack checks, overlay and index harnesses, PowerShell 5.1 parsing and git diff --check passed. Layouts were also rendered in headless Edge with mock data. CI has not run on these changes, and physical WebView2/in-game checks are pending.
+
+Known limitation: the overlay is click-through during a game, so text that overflows a card cannot be scrolled there. Enlarge the overlay or reduce the advice size.
+
+[BUG]
+The user confirmed that Neeko's Pop Blossom (R) was used, but LeagueHelper still recommended casting it 10–15 seconds later. The documented Live Client Data API's active-player ability payload exposes ability rank/name/id, not cooldown remaining or a cast event. Do not infer R is ready or used from ability rank or CS/level. The coach must not issue an unconditional cast-now recommendation when readiness is unknown.
+
+[FIX]
+Add an explicit prompt guardrail: distinguish learned ability from cooldown readiness; only recommend an immediate cast when readiness is directly observed from an allowed source. Otherwise phrase the play conditionally or recommend a different action. Do not add an external ability-event feed or enemy cooldown tracking under the current architecture.
+
+Status: prompt guardrail implemented on the Round 2 branch; it prevents unsupported immediate ultimate-cast instructions but does not track cooldowns. PowerShell parsing passed in CI run 53070414095; an in-game retest is still required.
 
 ## PRIORITY 3 - SUPPORTING AND OPTIONAL FEATURES
 
@@ -374,7 +450,10 @@ Run and record one end-to-end verification on the installed v1.0.4 build. From t
 - Confirm tray icon appears (including Windows overflow) and tray actions work.
 - Confirm the native overlay does not create an unwanted taskbar button.
 - Use Ctrl+Shift+F10 to show/hide; use Ctrl+Shift+F11 to enter/exit edit mode.
-- Move the whole overlay using MOVE OVERLAY; resize it; move and scale each card independently.
+- Move the whole overlay using MOVE OVERLAY; resize it; move and scale the clock, coaching and objective cards independently; restart and confirm each keeps its own position.
+- Outside a game, enter edit mode and confirm the SAMPLE advice card appears, then disappears after Done.
+- In a live game, confirm long advice and a death report keep the clock visible, and that ALT disappears during the death report and when advice expires.
+- Stop AutoCoach during a live game and confirm the dashboard reports that the coach has not reported.
 - Select Done; confirm normal click-through over League and no input is intercepted.
 - Change opacity and layout preset; restart and confirm preferences persist.
 - Test hide-when-idle outside a game and visibility during a live game.

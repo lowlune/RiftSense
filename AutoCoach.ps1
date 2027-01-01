@@ -1361,7 +1361,7 @@ function Handle-TickFailure {
 }
 
 function Start-TickWorker {
-    $tickPrompt = 'Live tick. The live game data and your build intent are included below - answer directly from them. Do not output private chain-of-thought. Output only the ===COACH=== readout exactly per your format.'
+    $tickPrompt = 'Live tick. The live game data and your build intent are included below. Output exactly two blocks in this order: ===DECISION=== followed by one compact JSON object shaped like {"selected":"...","alternatives":[{"option":"...","status":"rejected","reason":"...","evidence":["..."]}],"evidence":["..."],"risks":["..."],"unknowns":["..."],"confidence":"medium"}; then ===COACH=== followed by the normal readout exactly per your format. Include up to 2 real alternatives, not invented options. Keep the decision JSON concise (under 1500 characters). This is a brief evidence summary, NOT private chain-of-thought. Never invent missing state.'
     $prep = New-CoachPrompt -BasePrompt $tickPrompt -Champ $script:sessionChamp -Role $script:myPosition
     if (-not $prep.Ok) {
         Handle-TickFailure -Reason ("live snapshot unusable: {0}" -f $prep.Error)
@@ -1380,7 +1380,7 @@ function Start-TickWorker {
         return
     }
     $script:tickRequestId = $rid
-    $script:tickSnapshot = [pscustomobject]@{ Session = $script:sessionId; Seq = $script:seq; GameTime = $script:lastGameTime; CapturedAtSec = Get-ElapsedSeconds }
+    $script:tickSnapshot = [pscustomobject]@{ Session = $script:sessionId; Seq = $script:seq; GameTime = $script:lastGameTime; CapturedAtSec = Get-ElapsedSeconds; DecisionContext = $prep.DecisionContext }
     Write-Host "[$script:ts] Tick started..." -ForegroundColor Cyan
     $p = $null
     try { $p = Start-CoachRun -ArgLine $prep.ArgLine -OutFile $script:tickOut -ErrFile $script:tickErr } catch { $p = $null }
@@ -1413,7 +1413,11 @@ function Update-Workers {
             $out = Read-FileText $script:tickOut
             $body = ''
             $valid = $false
+            $decisionRecord = $null
             if ($code -eq 0) {
+                if ($out -match '(?s)===DECISION===\s*(.*?)\s*===COACH===') {
+                    try { $decisionRecord = Normalize-DecisionRecord ($matches[1].Trim() | ConvertFrom-Json) } catch { $decisionRecord = $null }
+                }
                 if ($out -match '(?s)===COACH===\s*(.*)$') {
                     $body = "$($matches[1])".Trim()
                     if ($body) { $valid = $true }
@@ -1427,7 +1431,10 @@ function Update-Workers {
                 $rid = $script:tickRequestId
                 Complete-Inference -RequestId $rid -Status 'ok'
                 $script:tickRequestId = ''
-                $null = Send-TimelineEvent -Kind 'advice' -AdviceKind 'coach' -Text $body -RequestId $rid -GameTime ([double]$snap.GameTime) -Data @{ seq = [int]$snap.Seq; sourceAgeSec = [math]::Round($snapAge, 3); role = $script:myPosition }
+                $adviceMeta = @{ seq = [int]$snap.Seq; sourceAgeSec = [math]::Round($snapAge, 3); role = $script:myPosition }
+                if ($snap.DecisionContext) { $adviceMeta.decisionContext = $snap.DecisionContext }
+                if ($decisionRecord) { $adviceMeta.decision = $decisionRecord }
+                $null = Send-TimelineEvent -Kind 'advice' -AdviceKind 'coach' -Text $body -RequestId $rid -GameTime ([double]$snap.GameTime) -Data $adviceMeta
                 Publish-Record -JsonPath $script:coachMeta -TextPath $script:coachFile -Kind 'coach' -Status 'ok' -Text $body -ErrorText '' -ObservedGameTime $snap.GameTime -Seq $snap.Seq -SourceAgeSec $snapAge -Extra @{ requestId = $rid; role = $script:myPosition }
                 $script:coachSessionId = $script:sessionId
                 Write-Host $body
@@ -1561,9 +1568,193 @@ function Test-LiveDataAvailable {
     return $true
 }
 
+function Limit-DecisionValue {
+    param($Value, [int]$Max = 180)
+    if ($null -eq $Value) { return '' }
+    $text = "$Value".Trim()
+    if ($text.Length -gt $Max) { $text = $text.Substring(0, $Max) }
+    return $text
+}
+
+function Normalize-DecisionRecord {
+    param($Value)
+    if (-not $Value) { return $null }
+    $selected = Limit-DecisionValue $Value.selected 220
+    if (-not $selected) { return $null }
+    $alternatives = @()
+    foreach ($alt in (@($Value.alternatives) | Select-Object -First 3)) {
+        $option = Limit-DecisionValue $alt.option 120
+        if (-not $option) { continue }
+        $altEvidence = @()
+        foreach ($item in (@($alt.evidence) | Select-Object -First 3)) {
+            $line = Limit-DecisionValue $item 140
+            if ($line) { $altEvidence += $line }
+        }
+        $alternatives += [pscustomobject]@{
+            option = $option
+            status = Limit-DecisionValue $alt.status 24
+            reason = Limit-DecisionValue $alt.reason 180
+            evidence = @($altEvidence)
+        }
+    }
+    $evidence = @()
+    foreach ($item in (@($Value.evidence) | Select-Object -First 6)) {
+        $line = Limit-DecisionValue $item 160
+        if ($line) { $evidence += $line }
+    }
+    $risks = @()
+    foreach ($item in (@($Value.risks) | Select-Object -First 4)) {
+        $line = Limit-DecisionValue $item 160
+        if ($line) { $risks += $line }
+    }
+    $unknowns = @()
+    foreach ($item in (@($Value.unknowns) | Select-Object -First 6)) {
+        $line = Limit-DecisionValue $item 160
+        if ($line) { $unknowns += $line }
+    }
+    $confidence = (Limit-DecisionValue $Value.confidence 16).ToLowerInvariant()
+    if ($confidence -notin @('high', 'medium', 'low')) { $confidence = 'unknown' }
+    return [pscustomobject]@{
+        schemaVersion = 1
+        selected = $selected
+        alternatives = @($alternatives)
+        evidence = @($evidence)
+        risks = @($risks)
+        unknowns = @($unknowns)
+        confidence = $confidence
+    }
+}
+
+function Get-DecisionSnapshot {
+    param([string]$SourceFile)
+    if (-not $SourceFile -or -not (Test-Path -LiteralPath $SourceFile)) { return $null }
+    try {
+        $rawText = Get-Content -LiteralPath $SourceFile -Raw -Encoding UTF8 -ErrorAction Stop
+        $raw = $rawText | ConvertFrom-Json
+    } catch { return $null }
+    if (-not $raw -or -not $raw.gameData -or -not $raw.allPlayers) { return $null }
+
+    $players = @()
+    foreach ($p in @($raw.allPlayers)) {
+        if (-not $p) { continue }
+        $level = $null
+        if ($null -ne $p.level) { try { $level = [int]$p.level } catch { } }
+        $items = @()
+        foreach ($it in (@($p.items) | Select-Object -First 6)) {
+            $itemId = 0
+            if ($null -ne $it.itemID) { try { $itemId = [int]$it.itemID } catch { } }
+            if ($itemId -gt 0) { $items += $itemId }
+        }
+        $life = 'unknown'
+        if ($p.PSObject.Properties.Name -contains 'isDead') {
+            if ($p.isDead -eq $true) { $life = 'dead' } else { $life = 'up' }
+        }
+        $respawn = $null
+        if ($p.PSObject.Properties.Name -contains 'respawnTimer') {
+            try { $respawn = [math]::Round([double]$p.respawnTimer, 1) } catch { }
+        }
+        $players += [pscustomobject]@{
+            team = "$($p.team)"
+            role = "$($p.position)"
+            champion = "$($p.championName)"
+            level = $level
+            kills = (Get-PStat $p 'kills')
+            deaths = (Get-PStat $p 'deaths')
+            assists = (Get-PStat $p 'assists')
+            cs = (Get-PStat $p 'creepScore')
+            life = $life
+            respawnSec = $respawn
+            items = @($items)
+        }
+    }
+
+    $active = $raw.activePlayer
+    $me = $null
+    foreach ($p in @($raw.allPlayers)) {
+        if (Test-SamePlayer $p $active) { $me = $p; break }
+    }
+    $activeItems = @()
+    foreach ($it in (@($me.items) | Select-Object -First 6)) {
+        $itemId = 0
+        if ($null -ne $it.itemID) { try { $itemId = [int]$it.itemID } catch { } }
+        if ($itemId -gt 0) { $activeItems += $itemId }
+    }
+    $abilityRanks = [ordered]@{}
+    foreach ($slot in @('Q', 'W', 'E', 'R')) {
+        $rank = $null
+        if ($active -and $active.abilities) {
+            if ($active.abilities.PSObject.Properties.Name -contains $slot) {
+                try { $rank = [int]$active.abilities.$slot.abilityLevel } catch { }
+            } else {
+                foreach ($ability in @($active.abilities)) {
+                    if ("$($ability.id)" -eq $slot) {
+                        try { $rank = [int]$ability.abilityLevel } catch { }
+                    }
+                }
+            }
+        }
+        $abilityRanks[$slot] = $rank
+    }
+    $gold = $null
+    if ($active -and ($null -ne $active.currentGold)) {
+        try { $gold = [int][math]::Round([double]$active.currentGold) } catch { }
+    }
+    $hp = $null
+    $maxHp = $null
+    if ($active -and $active.championStats) {
+        try { $hp = [int][math]::Round([double]$active.championStats.currentHealth) } catch { }
+        try { $maxHp = [int][math]::Round([double]$active.championStats.maxHealth) } catch { }
+    }
+
+    $events = @()
+    $eventList = @($raw.events.Events)
+    $startAt = [math]::Max(0, $eventList.Count - 6)
+    for ($i = $startAt; $i -lt $eventList.Count; $i++) {
+        $event = $eventList[$i]
+        $eventName = "$($event.EventName)"
+        if ($eventName -notin @('ChampionKill', 'DragonKill', 'BaronKill', 'HeraldKill', 'HordeKill', 'TurretKilled', 'InhibKilled')) { continue }
+        $entry = [ordered]@{ time = [math]::Round([double]$event.EventTime, 1); type = $eventName }
+        if ($eventName -eq 'ChampionKill') {
+            foreach ($p in @($raw.allPlayers)) {
+                $label = Get-PlayerLabel $p
+                if ($label -and ($label -ieq "$($event.KillerName)")) { $entry['killerChampion'] = "$($p.championName)" }
+                if ($label -and ($label -ieq "$($event.VictimName)")) { $entry['victimChampion'] = "$($p.championName)" }
+            }
+        } elseif ($eventName -eq 'DragonKill') {
+            $entry['dragonType'] = "$($event.DragonType)"
+        }
+        $events += [pscustomobject]$entry
+    }
+
+    $objectives = $null
+    try { $objectives = Get-DragonObjectiveState -Data $raw } catch { }
+    $activeLevel = $null
+    if ($me -and ($null -ne $me.level)) { try { $activeLevel = [int]$me.level } catch { } }
+    return [pscustomobject]@{
+        schemaVersion = 1
+        gameTime = [math]::Round([double]$raw.gameData.gameTime, 1)
+        mode = "$($raw.gameData.gameMode)"
+        activePlayer = [pscustomobject]@{
+            champion = "$($me.championName)"
+            role = "$($me.position)"
+            level = $activeLevel
+            spendableGold = $gold
+            health = $hp
+            maxHealth = $maxHp
+            abilityRanks = $abilityRanks
+            items = @($activeItems)
+        }
+        players = @($players)
+        recentEvents = @($events)
+        objectiveState = $objectives
+        limitations = @('no_live_champion_coordinates', 'no_jungle_camp_availability', 'no_ability_cooldowns')
+    }
+}
+
 function New-CoachPrompt {
     param([string]$BasePrompt, [string]$Champ, [string]$Role = '')
     $data = Get-LiveText -SourceFile $script:liveTmp
+    $decisionContext = Get-DecisionSnapshot -SourceFile $script:liveTmp
     if (-not (Test-LiveDataAvailable -Text $data)) {
         $why = 'empty formatter output'
         if ($data -and ("$data".Trim() -match '^Not in a live game')) { $why = 'not in a live game' }
@@ -1646,7 +1837,11 @@ function New-CoachPrompt {
         if (Test-Path -LiteralPath $midFile) { $midBlock = ([Environment]::NewLine + '=== ADVANCED MID LANE INTELLIGENCE (role-wide) ===' + [Environment]::NewLine + (Get-Content -LiteralPath $midFile -Raw -Encoding UTF8)) }
     }
     $tempoBlock = Get-JungleTempoBlock
-    $full = $BasePrompt + $decisionBlock + $playbookBlock + $modeBlock + $macroBlock + $packBlock + $jungleBlock + $midBlock + $tempoBlock + "`r`n`r`n=== GAME DATA (live) ===`r`n" + $data + "`r`n=== BUILD INTENT (current champion only) ===`r`n" + $intent + "`r`n=== PREVIOUS READOUT ===`r`n" + $prev
+    $invadeBlock = [Environment]::NewLine + '=== ENEMY JUNGLE INVADE DECISION RULES ===' + [Environment]::NewLine + 'Use explicit UP/DEAD(respawn seconds) states in the team rows as observed global numbers information. A confirmed enemy-jungler death can create an invade window; compare the respawn timer with plausible travel, clear and exit time, and account for other enemies who are alive. Do not infer nearby lane priority, live champion location, vision, or a specific enemy camp from assigned role or CS changes. This feed does not report camp-clear events or camp availability. Never claim a named camp is confirmed up. Only suggest checking/taking a camp conditionally if the player is already nearby, the camp is visibly alive, and the exit is safe; otherwise choose a different play or state that evidence is insufficient.'
+    # The documented Live Client Data API reports learned ability metadata, not cooldown remaining or cast events.
+    # Never turn an unknown player-ultimate cooldown into an unconditional cast-now recommendation.
+    $abilityReadinessBlock = [Environment]::NewLine + '=== PLAYER ABILITY READINESS LIMITATION ===' + [Environment]::NewLine + 'The current collector does not provide your abilities'' cooldown remaining or cast events. Ability rank/name only proves that an ability is learned; it does NOT prove that it is ready. Do not recommend casting your ultimate (R) immediately unless explicit current readiness is present in the supplied live data. Since this pipeline currently supplies no such readiness field, avoid immediate R-cast instructions; choose a useful alternative action or describe a future condition without claiming the ultimate is ready. This is about your own ability only and does not authorize enemy cooldown tracking.'
+    $full = $BasePrompt + $decisionBlock + $playbookBlock + $modeBlock + $macroBlock + $packBlock + $jungleBlock + $midBlock + $tempoBlock + $invadeBlock + $abilityReadinessBlock + "`r`n`r`n=== GAME DATA (live) ===`r`n" + $data + "`r`n=== BUILD INTENT (current champion only) ===`r`n" + $intent + "`r`n=== PREVIOUS READOUT ===`r`n" + $prev
     $geminiKeyFile = Join-Path $script:dataDir 'gemini_api_key.dpapi'
     if (Test-Path -LiteralPath $geminiKeyFile) {
         $workerExe = $env:LEAGUEHELPER_GEMINI_WORKER_EXE
@@ -1678,7 +1873,7 @@ function New-CoachPrompt {
     if ($argLine.Length -gt $MaxCommandLineChars) {
         return [pscustomobject]@{ Ok = $false; Error = ("prompt too large: {0} chars (limit {1})" -f $argLine.Length, $MaxCommandLineChars); Prompt = ''; ArgLine = '' }
     }
-    return [pscustomobject]@{ Ok = $true; Error = ''; Prompt = $full; ArgLine = $argLine }
+    return [pscustomobject]@{ Ok = $true; Error = ''; Prompt = $full; ArgLine = $argLine; DecisionContext = $decisionContext }
 }
 
 function Start-CoachRun {

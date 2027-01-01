@@ -3,189 +3,577 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LoL Coach</title>
+<title>LeagueHelper</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2/src/regular/style.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2/src/fill/style.css">
 <style>
   :root {
-    --bg: #05090F;
-    --panel: #0C1420;
-    --panel2: #101A2C;
-    --line: rgba(200,170,110,.22);
-    --gold: #C8AA6E;
-    --gold-dim: #A78B55;
-    --text: #EAE4D4;
-    --dim: #8B96A6;
-    --faint: #75808F;
-    --blue: #4D9DE0;
-    --red: #E05D6F;
-    --green: #4FCB7C;
-    --amber: #E8B44A;
+    /* Surfaces */
+    --bg:       #080A0F;
+    --card:     #0F131C;
+    --card2:    #161C28;
+    --card3:    #1A2236;
+    --line:     rgba(255,255,255,0.06);
+    --line-m:   rgba(255,255,255,0.10);
+
+    /* Accent palette — no yellow/gold as primary */
+    --teal:     #14B8A6;
+    --teal-bg:  rgba(20,184,166,0.08);
+    --teal-bd:  rgba(20,184,166,0.28);
+    --indigo:   #6366F1;
+    --indigo-bg:rgba(99,102,241,0.08);
+    --emerald:  #10B981;
+    --emerald-bg:rgba(16,185,129,0.08);
+    --rose:     #F43F5E;
+    --rose-bg:  rgba(244,63,94,0.08);
+    --rose-bd:  rgba(244,63,94,0.30);
+    --sky:      #38BDF8;
+    --sky-bg:   rgba(56,189,248,0.08);
+    --sky-bd:   rgba(56,189,248,0.28);
+    --amber:    #F59E0B;
+
+    /* Text */
+    --text:     #F1F5F9;
+    --text2:    #CBD5E1;
+    --dim:      #94A3B8;
+    --faint:    #64748B;
+
+    /* Legacy gold — items/CS values only, never UI chrome */
+    --gold:     #D4AF70;
+
+    /* Semantic aliases (JS references these classes) */
+    --red:      var(--rose);
+    --green:    var(--emerald);
+    --blue:     var(--sky);
+
+    /* Radii */
+    --r-sm:  6px;
+    --r-md:  10px;
+    --r-lg:  12px;
   }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
   body {
-    background: radial-gradient(1200px 700px at 50% -10%, #0D1930 0%, var(--bg) 60%);
+    background: var(--bg);
     color: var(--text);
     font: 13.5px/1.45 "Segoe UI", "Inter", system-ui, sans-serif;
     padding: 8px 12px 9px;
     overflow: hidden;
   }
-  .shell { height: 100%; max-width: 1600px; margin: 0 auto; display: flex; flex-direction: column; gap: 7px; min-height: 0; }
+
+  /* Tabular numbers on all numeric outputs */
+  .mono, #clock, .val, .kda, .kda span, .gnext, .hcost .amount,
+  .obj .val, .lvl, .trrow > span:last-child, .tlentry b,
+  #costTotal, #costSub {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .shell {
+    height: 100%;
+    max-width: 1600px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-height: 0;
+  }
   [hidden] { display: none !important; }
-  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-  button:focus-visible, a:focus-visible, textarea:focus-visible, select:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-  .iconbtn { min-width: 30px; min-height: 30px; background: transparent; border: 1px solid rgba(255,255,255,.1); color: var(--dim); border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; padding: 0 6px; }
-  .iconbtn:hover { color: var(--gold); border-color: var(--line); }
-  .iconbtn[aria-pressed="true"] { color: var(--gold); border-color: var(--line); }
-  .iconbtn .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); display: none; margin-left: 3px; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px;
+    padding: 0; margin: -1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+
+  /* Focus rings — teal, not gold */
+  button:focus-visible, a:focus-visible, textarea:focus-visible,
+  select:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: 2px;
+  }
+
+  .iconbtn {
+    min-width: 30px; min-height: 30px;
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--dim);
+    border-radius: var(--r-sm);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 14px; padding: 0 6px;
+    transition: color .12s, border-color .12s;
+  }
+  .iconbtn:hover { color: var(--teal); border-color: var(--teal-bd); }
+  .iconbtn[aria-pressed="true"] { color: var(--teal); border-color: var(--teal-bd); }
+  .iconbtn .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--rose); display: none; margin-left: 3px;
+  }
   .iconbtn.has-issue .dot { display: inline-block; }
   i[class^="ph"], i[class*=" ph"] { line-height: 1; display: inline-block; }
-  ::-webkit-scrollbar { width: 7px; height: 7px; }
-  ::-webkit-scrollbar-thumb { background: rgba(200,170,110,.22); border-radius: 4px; }
+
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-thumb { background: rgba(20,184,166,.20); border-radius: 4px; }
   ::-webkit-scrollbar-track { background: transparent; }
 
-  .topbar { flex: 0 0 auto; display: flex; align-items: center; flex-wrap: wrap; row-gap: 4px; gap: 12px; padding: 1px 6px 6px; border-bottom: 1px solid rgba(255,255,255,.07); }
+  /* ─── TOP BAR ─────────────────────────────────────────────── */
+  .topbar {
+    flex: 0 0 auto;
+    display: flex; align-items: center; flex-wrap: wrap;
+    row-gap: 4px; gap: 10px;
+    padding: 1px 4px 6px;
+    border-bottom: 1px solid var(--line);
+  }
   .topbar > * { min-width: 0; }
-  #clock { font: 700 20px/1 "Cascadia Mono", Consolas, monospace; color: #fff; text-shadow: 0 0 14px rgba(77,157,224,.35); }
+
+  /* Brand mark */
+  .brand-mark {
+    flex: 0 0 auto;
+    width: 22px; height: 22px;
+    display: block;
+  }
+
+  #clock {
+    font: 700 20px/1 "Cascadia Mono", Consolas, monospace;
+    color: #fff;
+    letter-spacing: .01em;
+    text-shadow: 0 0 12px rgba(20,184,166,.25);
+    font-variant-numeric: tabular-nums;
+  }
   #clock.stale { color: var(--amber); text-shadow: none; }
-  .livepill { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; letter-spacing: .12em; color: var(--dim); text-transform: uppercase; }
-  .livepill .st-live { color: var(--green); animation: pulse 2s infinite; }
-  .livepill .st-wait { color: var(--amber); }
-  .livepill .st-dead { color: var(--red); }
+
+  .livepill {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: .11em; color: var(--dim); text-transform: uppercase;
+  }
+  .livepill .st-live  { color: var(--emerald); animation: pulse 2s infinite; }
+  .livepill .st-wait  { color: var(--amber); }
+  .livepill .st-dead  { color: var(--rose); }
+
   .obj { display: flex; align-items: center; gap: 5px; }
   .obj i { font-size: 14px; color: var(--dim); }
   .obj .lab { font-size: 10px; font-weight: 700; letter-spacing: .14em; color: var(--dim); }
-  .obj .val { font: 600 12.5px/1 "Cascadia Mono", Consolas, monospace; }
-  .obj.up .val, .obj.up i { color: var(--green); }
+  .obj .val {
+    font: 600 12.5px/1 "Cascadia Mono", Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  .obj.up .val, .obj.up i   { color: var(--emerald); }
   .obj.soon .val, .obj.soon i { color: var(--amber); animation: pulse 1.4s infinite; }
   .obj.gold i { color: var(--gold); }
+
   .tspacer { flex: 1 1 auto; }
-  #summoner { font-size: 12.5px; color: var(--text); max-width: 26vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .modetabs { display: inline-flex; gap: 2px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); border-radius: 9px; padding: 2px; }
-  .mode-tab { min-height: 26px; background: transparent; border: none; color: var(--dim); font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; padding: 0 10px; border-radius: 7px; cursor: pointer; }
+  #summoner {
+    font-size: 12.5px; color: var(--text2);
+    max-width: 26vw; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap;
+  }
+
+  /* Tabs */
+  .modetabs {
+    display: inline-flex; gap: 2px;
+    background: rgba(255,255,255,.03);
+    border: 1px solid var(--line);
+    border-radius: 9px; padding: 3px;
+  }
+  .mode-tab {
+    min-height: 26px;
+    background: transparent; border: none;
+    color: var(--faint);
+    font-size: 10.5px; font-weight: 700;
+    letter-spacing: .11em; text-transform: uppercase;
+    padding: 0 11px; border-radius: 7px; cursor: pointer;
+    transition: color .12s, background .12s;
+  }
   .mode-tab:hover { color: var(--text); }
-  .mode-tab[aria-selected="true"] { background: rgba(200,170,110,.16); color: var(--gold); }
-  .detailspanel { flex: 0 0 auto; display: flex; align-items: center; flex-wrap: wrap; row-gap: 5px; gap: 8px 12px; padding: 6px 8px; border: 1px solid rgba(255,255,255,.07); border-radius: 10px; background: rgba(8,16,28,.6); font-size: 11px; }
+  .mode-tab[aria-selected="true"] {
+    background: var(--teal-bg);
+    color: var(--teal);
+    border: 1px solid var(--teal-bd);
+  }
+
+  /* Details panel */
+  .detailspanel {
+    flex: 0 0 auto;
+    display: flex; align-items: center; flex-wrap: wrap;
+    row-gap: 5px; gap: 8px 12px;
+    padding: 6px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: rgba(8,10,15,.7);
+    font-size: 11px;
+  }
   .hcost { display: flex; align-items: baseline; gap: 6px; }
-  .hcost .amount { font: 700 13px/1 "Cascadia Mono", Consolas, monospace; color: var(--gold); }
+  .hcost .amount {
+    font: 700 13px/1 "Cascadia Mono", Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    color: var(--gold);
+  }
   .hcost .sub { font-size: 10.5px; color: var(--dim); }
+
   .audiostate { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); }
-  .audiostate.on { color: var(--green); }
+  .audiostate.on      { color: var(--emerald); }
   .audiostate.blocked { color: var(--amber); }
-  .audiostate.tap { color: var(--dim); }
-  .audiostate.off { color: var(--faint); }
+  .audiostate.tap     { color: var(--dim); }
+  .audiostate.off     { color: var(--faint); }
+  .audiostate.voice-on  { color: var(--sky); }
+  .audiostate.voice-off, .audiostate.nosup { color: var(--faint); }
+
   .diag { display: none; font-size: 10.5px; color: var(--amber); white-space: nowrap; }
   .diag.show { display: inline; }
-  .mutebtn { background: transparent; border: 1px solid rgba(255,255,255,.1); color: var(--dim); border-radius: 7px; min-width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 13px; padding: 0 5px; }
-  .mutebtn:hover { color: var(--gold); border-color: var(--line); }
-  .mutebtn[aria-pressed="true"] { color: var(--gold); border-color: var(--line); }
+
+  .mutebtn {
+    background: transparent; border: 1px solid var(--line); color: var(--dim);
+    border-radius: var(--r-sm); min-width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 13px; padding: 0 5px;
+    transition: color .12s, border-color .12s;
+  }
+  .mutebtn:hover { color: var(--teal); border-color: var(--teal-bd); }
+  .mutebtn[aria-pressed="true"] { color: var(--teal); border-color: var(--teal-bd); }
   .mutebtn.off { color: var(--faint); }
   .mutebtn:disabled { cursor: default; opacity: .55; }
-  .ovlbtn { display: inline-flex; align-items: center; height: 28px; padding: 0 8px; border: 1px solid rgba(255,255,255,.1); border-radius: 7px; color: var(--dim); font-size: 10px; font-weight: 700; letter-spacing: .12em; text-decoration: none; }
-  .ovlbtn:hover { color: var(--gold); border-color: var(--line); }
-  .audiostate.voice-on { color: var(--blue); }
-  .audiostate.voice-off, .audiostate.nosup { color: var(--faint); }
+
+  .ovlbtn {
+    display: inline-flex; align-items: center;
+    height: 28px; padding: 0 9px;
+    border: 1px solid var(--line); border-radius: var(--r-sm);
+    color: var(--dim); font-size: 10px; font-weight: 700;
+    letter-spacing: .11em; text-decoration: none;
+    transition: color .12s, border-color .12s;
+  }
+  .ovlbtn:hover { color: var(--teal); border-color: var(--teal-bd); }
+
+  /* Health badges */
   .health { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-  .hbadge { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); border: 1px solid rgba(255,255,255,.08); border-radius: 7px; padding: 2px 6px; white-space: nowrap; }
+  .hbadge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 10.5px; font-weight: 700; letter-spacing: .1em;
+    text-transform: uppercase; color: var(--dim);
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm); padding: 2px 7px; white-space: nowrap;
+  }
   .hbadge i { font-size: 11px; }
-  .hbadge.st-live { color: var(--green); border-color: rgba(79,203,124,.32); }
-  .hbadge.st-wait { color: var(--amber); border-color: rgba(232,180,74,.3); }
-  .hbadge.st-dead { color: var(--red); border-color: rgba(224,93,111,.35); }
-  .hbadge.st-info { color: var(--blue); border-color: rgba(77,157,224,.3); }
-  .hbadge.st-mute { color: var(--faint); }
+  .hbadge.st-live  { color: var(--emerald); border-color: rgba(16,185,129,.32); }
+  .hbadge.st-wait  { color: var(--amber);   border-color: rgba(245,158,11,.30); }
+  .hbadge.st-dead  { color: var(--rose);    border-color: var(--rose-bd); }
+  .hbadge.st-info  { color: var(--sky);     border-color: var(--sky-bd); }
+  .hbadge.st-mute  { color: var(--faint); }
+
   .pill-age { color: var(--dim); font-weight: 400; letter-spacing: .04em; text-transform: none; }
   .pill-age.warn { color: var(--amber); }
-  .pill-age.err { color: var(--red); }
-  .ptitle .age.ok, #planStat.ok, #costAge.ok { color: var(--green); }
+  .pill-age.err  { color: var(--rose); }
+
+  .ptitle .age.ok,  #planStat.ok,  #costAge.ok  { color: var(--emerald); }
   .ptitle .age.warn, #planStat.warn, #costAge.warn { color: var(--amber); }
-  .ptitle .age.err, #planStat.err, #costAge.err { color: var(--red); }
+  .ptitle .age.err,  #planStat.err,  #costAge.err  { color: var(--rose); }
+
   .planstat { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; color: var(--dim); white-space: nowrap; }
-  .planstat.ok { color: var(--green); }
+  .planstat.ok   { color: var(--emerald); }
   .planstat.warn { color: var(--amber); }
-  .planstat.err { color: var(--red); }
+  .planstat.err  { color: var(--rose); }
+
   .shell.stale #clock { opacity: .6; }
   .shell.stale .obj .val, .shell.stale .obj i { color: var(--dim) !important; opacity: .45; animation: none; }
   .shell.stale .teams, .shell.stale .hcost .amount { opacity: .55; }
   .shell.stale .eventsline { opacity: .55; }
+
   @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .45 } }
 
-  .buildstrip { flex: 0 0 auto; display: flex; align-items: center; flex-wrap: wrap; row-gap: 4px; gap: 10px; padding: 0 6px; }
-  .buildstrip .blabel { display: flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 700; letter-spacing: .2em; color: var(--gold-dim); }
-  .buildstrip .blabel i { font-size: 12px; }
-  .berr { font-size: 11px; color: var(--red); }
-  .bitems { display: flex; align-items: center; gap: 4px; overflow-x: auto; overflow-y: hidden; min-width: 0; flex: 1 1 auto; }
-  .bitem { position: relative; flex: 0 0 auto; }
-  .bitem img { width: 23px; height: 23px; border-radius: 5px; border: 1px solid rgba(255,255,255,.10); background: #0a1220; display: block; }
-  .bitem.owned img { opacity: .45; }
-  .bitem.next img { border-color: var(--gold); box-shadow: 0 0 8px rgba(200,170,110,.4); }
-  .bitem.cur img { border-color: rgba(255,255,255,.18); }
-  .bitem.todo img { opacity: .45; }
-  .bcomplete { font-size: 10.5px; color: var(--green); letter-spacing: .08em; }
-  .bitem .chk { position: absolute; right: -3px; bottom: -3px; background: var(--green); color: #06210f; border-radius: 50%; width: 12px; height: 12px; font-size: 8px; display: flex; align-items: center; justify-content: center; }
-  .barrow { color: var(--faint); font-size: 11px; }
-  .bpurchase { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--dim); white-space: nowrap; }
-  .bpurchase .gnext { font: 700 10.5px/1 "Cascadia Mono", Consolas, monospace; color: var(--gold); }
-  .bpurchase .bbuy { font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--green); }
-  .bpurchase.canbuy .gnext { color: var(--green); }
+  /* ─── HERO STRIP (action + recall side by side) ───────────── */
+  .hero-strip {
+    flex: 0 0 auto;
+    display: flex; gap: 10px; align-items: stretch;
+    min-width: 0;
+  }
+  .hero-strip .actionslot { flex: 1 1 auto; min-width: 0; }
+  .hero-strip .purchasepanel {
+    flex: 0 0 auto;
+    width: min(280px, 38%);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--card);
+    padding: 9px 12px 8px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
 
-  .actionslot { flex: 0 0 auto; display: flex; flex-direction: column; gap: 4px; padding: 9px 12px; border: 1px solid rgba(200,170,110,.42); border-left: 4px solid var(--gold); border-radius: 10px; background: linear-gradient(90deg, rgba(200,170,110,.17), rgba(200,170,110,.03)); }
-  .actionslot[data-kind="death"] { border-color: rgba(224,93,111,.5); border-left-color: var(--red); background: linear-gradient(90deg, rgba(224,93,111,.18), rgba(224,93,111,.02)); }
-  .actionslot[data-kind="objective"] { border-color: rgba(77,157,224,.45); border-left-color: var(--blue); background: linear-gradient(90deg, rgba(77,157,224,.15), rgba(77,157,224,.02)); }
-  .aslot-head { display: flex; align-items: baseline; gap: 8px; font-size: 10.5px; font-weight: 700; letter-spacing: .16em; color: var(--gold); text-transform: uppercase; }
-  .actionslot[data-kind="death"] .aslot-head { color: #FF9A9A; }
-  .actionslot[data-kind="objective"] .aslot-head { color: var(--blue); }
-  .aslot-head .asrc { color: var(--dim); letter-spacing: .04em; text-transform: none; font-weight: 400; font-size: 10.5px; }
-  .aslot-head .aage { margin-left: auto; color: var(--dim); letter-spacing: .02em; text-transform: none; font-weight: 400; font-size: 11px; }
+  /* ─── ACTION SLOT ─────────────────────────────────────────── */
+  .actionslot {
+    flex: 0 0 auto;
+    display: flex; flex-direction: column; gap: 5px;
+    padding: 10px 14px;
+    /* 3px teal left accent bar — clean, not loud */
+    border: 1px solid var(--teal-bd);
+    border-left: 3px solid var(--teal);
+    border-radius: var(--r-md);
+    background: radial-gradient(ellipse 60% 100% at 0% 50%, var(--teal-bg) 0%, transparent 100%);
+  }
+  .actionslot[data-kind="death"] {
+    border-color: var(--rose-bd);
+    border-left-color: var(--rose);
+    background: radial-gradient(ellipse 60% 100% at 0% 50%, var(--rose-bg) 0%, transparent 100%);
+  }
+  .actionslot[data-kind="objective"] {
+    border-color: var(--sky-bd);
+    border-left-color: var(--sky);
+    background: radial-gradient(ellipse 60% 100% at 0% 50%, var(--sky-bg) 0%, transparent 100%);
+  }
+
+  .aslot-head {
+    display: flex; align-items: baseline; gap: 8px;
+    font-size: 10px; font-weight: 700; letter-spacing: .16em;
+    color: var(--teal); text-transform: uppercase;
+  }
+  .actionslot[data-kind="death"]     .aslot-head { color: #FF9A9A; }
+  .actionslot[data-kind="objective"] .aslot-head { color: var(--sky); }
+  .aslot-head .asrc  { color: var(--dim); letter-spacing: .04em; text-transform: none; font-weight: 400; font-size: 10.5px; }
+  .aslot-head .aage  { margin-left: auto; color: var(--dim); letter-spacing: .02em; text-transform: none; font-weight: 400; font-size: 11px; }
   .aslot-head .aage.warn { color: var(--amber); }
-  .aslot-head .aage.err { color: var(--red); }
-  .aslot-text { font-size: 21px; line-height: 1.3; font-weight: 600; color: var(--text); }
+  .aslot-head .aage.err { color: var(--rose); }
+
+  .aslot-text { max-height: 34vh; overflow-y: auto; overflow-wrap: anywhere; white-space: normal; scrollbar-width: thin; font-size: 19px; line-height: 1.35; font-weight: 600; color: var(--text); }
   .aslot-empty { color: var(--dim); font-style: italic; font-size: 13px; }
+  .aslot-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 4px; }
+  .aslot-actions button { border: 1px solid var(--line-m); border-radius: var(--r-sm); padding: 4px 10px; background: rgba(255,255,255,.03); color: var(--dim); font: 700 10px/1.2 "Segoe UI", system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; cursor: pointer; transition: color .12s, border-color .12s, background .12s; }
+  .aslot-actions button:hover { color: var(--teal); border-color: var(--teal-bd); background: var(--teal-bg); }
+  .aslot-actions button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 
-  .drawer { flex: 0 0 auto; padding: 0 6px; }
-  .disclosure { min-height: 26px; display: inline-flex; align-items: center; gap: 5px; background: transparent; border: 1px solid rgba(255,255,255,.1); color: var(--dim); border-radius: 7px; padding: 3px 9px; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
-  .disclosure:hover { color: var(--gold); border-color: var(--line); }
-  .disclosure[aria-expanded="true"] { color: var(--gold); border-color: var(--line); }
-  .drawerbody { margin-top: 5px; border: 1px solid rgba(255,255,255,.07); border-radius: 9px; background: rgba(8,16,28,.65); padding: 7px 10px; }
-  .histlist { list-style: none; display: flex; flex-direction: column; gap: 3px; max-height: 150px; overflow-y: auto; }
-  .histlist li { font-size: 12px; color: var(--text); }
-  .histlist .htime { color: var(--dim); font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; margin-right: 7px; }
-  .histlist .hkind { display: inline-block; min-width: 74px; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-dim); }
-  .histlist .hkind.death { color: #FF9A9A; }
-  .histlist .hkind.objective { color: var(--blue); }
-  .caption { margin-top: 5px; padding-top: 5px; border-top: 1px dashed rgba(255,255,255,.08); font-size: 11.5px; color: var(--dim); }
-  .caption b { color: var(--text); font-weight: 600; }
+  /* ─── BUILD STRIP ─────────────────────────────────────────── */
+  .buildstrip {
+    flex: 0 0 auto;
+    display: flex; align-items: center; flex-wrap: wrap;
+    row-gap: 4px; gap: 10px; padding: 0 4px;
+  }
+  .buildstrip .blabel {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 10.5px; font-weight: 700;
+    letter-spacing: .18em; color: var(--dim);
+  }
+  .buildstrip .blabel i { font-size: 12px; }
+  .berr  { font-size: 11px; color: var(--rose); }
+  .bitems {
+    display: flex; align-items: center; gap: 4px;
+    overflow-x: auto; overflow-y: hidden;
+    min-width: 0; flex: 1 1 auto;
+  }
+  .bitem { position: relative; flex: 0 0 auto; }
+  .bitem img {
+    width: 23px; height: 23px;
+    border-radius: var(--r-sm);
+    border: 1px solid var(--line);
+    background: var(--card); display: block;
+  }
+  .bitem.owned img { opacity: .45; }
+  .bitem.next  img { border-color: var(--teal); box-shadow: 0 0 8px rgba(20,184,166,.35); }
+  .bitem.cur   img { border-color: var(--line-m); }
+  .bitem.todo  img { opacity: .45; }
+  .bcomplete { font-size: 10.5px; color: var(--emerald); letter-spacing: .08em; }
+  .bitem .chk {
+    position: absolute; right: -3px; bottom: -3px;
+    background: var(--emerald); color: #061410;
+    border-radius: 50%; width: 12px; height: 12px;
+    font-size: 8px; display: flex; align-items: center; justify-content: center;
+  }
+  .barrow { color: var(--faint); font-size: 11px; }
 
+  /* ─── PURCHASE PANEL (inside hero-strip) ─────────────────── */
   .purchasepanel { flex: 0 0 auto; display: flex; flex-direction: column; gap: 3px; padding: 6px 6px 0; }
-  .pphead { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; color: var(--gold-dim); text-transform: uppercase; }
+  .pphead { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; color: var(--dim); text-transform: uppercase; }
   .ppline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+  .bpurchase { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--dim); white-space: nowrap; }
+  .bpurchase .gnext {
+    font: 700 10.5px/1 "Cascadia Mono", Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    color: var(--gold);
+  }
+  .bpurchase .bbuy { font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--emerald); }
+  .bpurchase.canbuy .gnext { color: var(--emerald); }
   .purchasepanel .bpurchase { font-size: 17px; color: var(--text); white-space: normal; }
-  .purchasepanel .bpurchase .gnext { font: 700 17px/1.25 "Cascadia Mono", Consolas, monospace; color: var(--gold); }
+  .purchasepanel .bpurchase .gnext {
+    font: 700 17px/1.25 "Cascadia Mono", Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    color: var(--gold);
+  }
   .purchasepanel .bpurchase .bbuy { font-size: 12px; }
   .purchasepanel .berr { font-size: 11.5px; }
   .ppdetails { margin-top: 2px; font-size: 12px; color: var(--dim); display: flex; flex-direction: column; gap: 3px; }
   .ppdetails .pprow { display: flex; gap: 7px; align-items: flex-start; }
-  .ppdetails .pprow::before { content: "\00b7"; color: var(--gold-dim); }
-  .objprep { flex: 0 0 auto; padding: 0 6px; font-size: 12.5px; color: var(--amber); }
+  .ppdetails .pprow::before { content: "\00b7"; color: var(--dim); }
+
+  .objprep { flex: 0 0 auto; padding: 0 4px; font-size: 12.5px; color: var(--amber); }
   .objprep[hidden] { display: none; }
 
-  #deathWrap { flex: 0 0 auto; border-bottom: 1px dashed rgba(224,93,111,.35); margin-bottom: 4px; padding-bottom: 6px; }
-  .deathhead .pinbtn { margin-left: 0; min-width: 26px; min-height: 26px; background: transparent; border: 1px solid rgba(255,255,255,.12); color: var(--dim); border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; padding: 0; }
-  .deathhead .pinbtn[aria-pressed="true"] { color: var(--gold); border-color: var(--line); }
-  .deathhead .pinned { color: var(--gold); font-size: 10px; letter-spacing: .04em; text-transform: none; font-weight: 600; }
-  .deathhead { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .18em; color: #FF9A9A; text-transform: uppercase; }
+  /* ─── DRAWER / HISTORY ────────────────────────────────────── */
+  .drawer { flex: 0 0 auto; padding: 0 4px; }
+  .disclosure {
+    min-height: 26px;
+    display: inline-flex; align-items: center; gap: 5px;
+    background: transparent; border: 1px solid var(--line);
+    color: var(--dim); border-radius: var(--r-sm);
+    padding: 3px 9px; font-size: 10.5px; font-weight: 700;
+    letter-spacing: .08em; text-transform: uppercase; cursor: pointer;
+    transition: color .12s, border-color .12s;
+  }
+  .disclosure:hover { color: var(--teal); border-color: var(--teal-bd); }
+  .disclosure[aria-expanded="true"] { color: var(--teal); border-color: var(--teal-bd); }
+  .drawerbody {
+    margin-top: 5px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: rgba(8,10,15,.65);
+    padding: 7px 10px;
+  }
+  .histlist { list-style: none; display: flex; flex-direction: column; gap: 3px; max-height: 150px; overflow-y: auto; }
+  .histlist li { max-height: 96px; overflow-y: auto; overflow-wrap: anywhere; font-size: 12px; color: var(--text); scrollbar-width: thin; }
+  .histlist .htime { color: var(--dim); font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; margin-right: 7px; }
+  .histlist .hkind { display: inline-block; min-width: 74px; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+  .histlist .hkind.death     { color: var(--rose); }
+  .histlist .hkind.objective { color: var(--sky); }
+  .why-advice { margin-left: 8px; padding: 2px 7px; border: 1px solid var(--teal-bd); border-radius: var(--r-sm); background: transparent; color: var(--teal); font: 700 10px/1.3 "Segoe UI", system-ui, sans-serif; cursor: pointer; }
+  .why-advice:hover { border-color: var(--teal); background: var(--teal-bg); }
+  .advice-explain { flex: 0 0 auto; margin: 0 4px; padding: 10px 12px; border: 1px solid var(--teal-bd); border-radius: var(--r-md); background: var(--card); display: flex; flex-direction: column; gap: 7px; }
+  .advice-explain[hidden] { display: none; }
+  .advice-explain label { color: var(--dim); font-size: 11px; }
+  .aex-head { display: flex; align-items: flex-start; gap: 12px; }
+  .aex-head > div { min-width: 0; flex: 1 1 auto; }
+  .aex-recommendation { max-height: 76px; overflow-y: auto; overflow-wrap: anywhere; color: var(--text); font-size: 13px; line-height: 1.4; }
+  .aex-note { color: var(--dim); font-size: 11px; line-height: 1.4; }
+  .aex-saved { display: flex; flex-direction: column; gap: 7px; max-height: 220px; overflow-y: auto; }
+  .aex-saved article { padding: 7px 9px; border-radius: var(--r-sm); background: var(--card2); font-size: 12px; line-height: 1.45; }
+  .aex-saved .aex-question { color: var(--teal); font-weight: 600; }
+  .aex-saved p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+  .aex-form { display: flex; gap: 7px; align-items: center; }
+  .aex-form input { flex: 1 1 auto; min-width: 0; background: var(--card2); color: var(--text); border: 1px solid var(--line-m); border-radius: var(--r-sm); padding: 6px 10px; font-size: 12px; }
+  .aex-form button { flex: 0 0 auto; }
+  .aex-status { color: var(--dim); font-size: 11px; min-height: 15px; }
+  .caption { margin-top: 5px; padding-top: 5px; border-top: 1px dashed var(--line); font-size: 11.5px; color: var(--dim); }
+  .caption b { color: var(--text); font-weight: 600; }
+
+  /* ─── MAIN SLAB (coach + teams) ──────────────────────────── */
+  .slab {
+    flex: 1 1 auto; min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) 1px minmax(0, 0.88fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    background: var(--card);
+    border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden;
+  }
+  .vdiv { background: linear-gradient(180deg, transparent, var(--line), transparent); }
+
+  .pane { min-height: 0; display: flex; flex-direction: column; padding: 10px 16px 8px; }
+  .ptitle {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 7px;
+    font-size: 10px; font-weight: 700; letter-spacing: .20em;
+    color: var(--teal); text-transform: uppercase;
+  }
+  .ptitle i { font-size: 14px; }
+  .ptitle .age { margin-left: auto; color: var(--dim); letter-spacing: .04em; text-transform: none; font-weight: 400; font-size: 10px; }
+  .ptitle.blue, .pane.blue .ptitle { color: var(--sky); }
+  .ptitle.red,  .pane.red  .ptitle { color: var(--rose); }
+
+  /* ─── COACH READOUT ───────────────────────────────────────── */
+  #coach {
+    flex: 1 1 auto; min-height: 0; overflow-y: auto;
+    padding-top: 7px;
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 6px 20px; align-content: start;
+  }
+  .chead {
+    grid-column: 1 / -1; color: var(--text2);
+    font-size: 12.5px; padding-bottom: 5px;
+    border-bottom: 1px dashed var(--line); margin-bottom: 2px;
+  }
+  .crow { display: flex; gap: 8px; align-items: flex-start; }
+  .ctag {
+    flex: 0 0 auto;
+    display: flex; align-items: center; gap: 4px;
+    font: 700 10px/1 "Cascadia Mono", Consolas, monospace;
+    letter-spacing: .08em; padding: 4px 7px;
+    border-radius: var(--r-sm);
+    background: rgba(255,255,255,.05);
+    white-space: nowrap;
+  }
+  .ctag i { font-size: 11px; }
+  .ctext { font-size: 13px; line-height: 1.5; color: var(--text); }
+
+  .crow.threat .ctag { color: #FF8A8A; background: var(--rose-bg); }
+  .crow.build  .ctag { color: var(--gold); background: rgba(212,175,112,.10); }
+  .crow.map    .ctag { color: var(--sky);  background: var(--sky-bg); }
+  .crow.avoid  .ctag { color: #FF9E7A; background: rgba(255,158,122,.10); }
+  .crow.ward   .ctag { color: #C09CFF; background: rgba(192,156,255,.10); }
+
+  /* DO NOW row inside coach readout */
+  .donow {
+    grid-column: 1 / -1;
+    display: flex; gap: 8px; align-items: center;
+    margin-top: 4px;
+    border: 1px solid var(--teal-bd);
+    border-left: 3px solid var(--teal);
+    border-radius: var(--r-md);
+    padding: 8px 11px;
+    background: radial-gradient(ellipse 50% 100% at 0% 50%, var(--teal-bg) 0%, transparent 100%);
+  }
+  .donow .ctag { background: var(--teal); color: #061410; font-weight: 700; }
+  .donow .ctext { font-weight: 600; font-size: 13.5px; }
+
+  .coach-wait { grid-column: 1 / -1; color: var(--dim); font-style: italic; padding: 4px 0; }
+
+  .coachmore { grid-column: 1 / -1; }
+  .coachmore > summary {
+    cursor: pointer; list-style: none;
+    display: inline-flex; align-items: center; gap: 6px;
+    min-height: 26px; color: var(--dim);
+    font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+    border: 1px solid var(--line); border-radius: var(--r-sm);
+    padding: 3px 9px;
+    transition: color .12s, border-color .12s;
+  }
+  .coachmore > summary::-webkit-details-marker { display: none; }
+  .coachmore > summary:hover { color: var(--teal); border-color: var(--teal-bd); }
+  .coachmore[open] > summary { color: var(--teal); border-color: var(--teal-bd); margin-bottom: 5px; }
+  .coachmore .cgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; }
+
+  /* ─── DEATH REPORT ────────────────────────────────────────── */
+  #deathWrap {
+    flex: 0 0 auto;
+    border-bottom: 1px dashed var(--rose-bd);
+    margin-bottom: 4px; padding-bottom: 6px;
+  }
+  .deathhead .pinbtn {
+    margin-left: 0; min-width: 26px; min-height: 26px;
+    background: transparent; border: 1px solid var(--line-m);
+    color: var(--dim); border-radius: var(--r-sm);
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    font-size: 12px; padding: 0;
+    transition: color .12s, border-color .12s;
+  }
+  .deathhead .pinbtn[aria-pressed="true"] { color: var(--teal); border-color: var(--teal-bd); }
+  .deathhead .pinned { color: var(--teal); font-size: 10px; letter-spacing: .04em; text-transform: none; font-weight: 600; }
+  .deathhead {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 700; letter-spacing: .16em;
+    color: #FF9A9A; text-transform: uppercase;
+  }
   .deathhead i { font-size: 13px; }
   .deathhead .age { margin-left: auto; color: var(--dim); letter-spacing: .04em; text-transform: none; font-weight: 400; font-size: 10px; }
+
   #death { padding-top: 6px; display: flex; flex-direction: column; gap: 5px; }
-  .crow.why .ctag { color: #FF8A8A; background: rgba(224,93,111,.14); }
-  .crow.now .ctag { color: var(--amber); background: rgba(232,180,74,.12); }
-  .crow.next .ctag { color: var(--blue); background: rgba(77,157,224,.12); }
+  .crow.why  .ctag { color: #FF8A8A; background: var(--rose-bg); }
+  .crow.now  .ctag { color: var(--amber); background: rgba(245,158,11,.10); }
+  .crow.next .ctag { color: var(--sky);   background: var(--sky-bg); }
   .chead.death { color: #FFB3B3; }
-  .dloading { display: flex; align-items: center; gap: 8px; color: var(--dim); font-style: italic; padding: 4px 0; font-size: 13px; }
+
+  .dloading {
+    display: flex; align-items: center; gap: 8px;
+    color: var(--dim); font-style: italic; padding: 4px 0; font-size: 13px;
+  }
   .dloading i { animation: spin 1s linear infinite; font-size: 14px; color: #FF9A9A; }
   @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
   .dsec { display: flex; flex-direction: column; gap: 3px; margin-top: 1px; }
-  .dsec .dsec-tag { display: flex; align-items: center; gap: 5px; font: 700 10.5px/1 "Cascadia Mono", Consolas, monospace; letter-spacing: .1em; }
+  .dsec .dsec-tag {
+    display: flex; align-items: center; gap: 5px;
+    font: 700 10.5px/1 "Cascadia Mono", Consolas, monospace; letter-spacing: .1em;
+  }
   .dsec.obs .dsec-tag { color: #7FD1A8; }
   .dsec.hyp .dsec-tag { color: var(--amber); }
   .dlist { list-style: none; display: flex; flex-direction: column; gap: 2px; margin: 0; }
@@ -193,192 +581,327 @@
   .dlist li::before { content: "\00b7"; position: absolute; left: 1px; color: var(--dim); }
   .dinsuf { display: flex; align-items: center; gap: 6px; color: var(--amber); font-size: 12.5px; font-style: italic; padding: 1px 0; }
   .dinsuf i { font-size: 13px; }
-
-  .slab {
-    flex: 1 1 auto; min-height: 0;
-    display: grid; grid-template-columns: minmax(0, 1.12fr) 1px minmax(0, 0.88fr); grid-template-rows: minmax(0, 1fr) auto;
-    background: linear-gradient(180deg, #0C1626, #0A1220);
-    border: 1px solid rgba(200,170,110,.16); border-radius: 14px; overflow: hidden;
+  .dsec details > summary {
+    cursor: pointer; list-style: none;
+    display: inline-flex; align-items: center; gap: 5px;
+    min-height: 26px; font: 700 10.5px/1 "Cascadia Mono", Consolas, monospace;
+    letter-spacing: .1em; color: var(--amber);
   }
-  .vdiv { background: linear-gradient(180deg, transparent, rgba(200,170,110,.26), transparent); }
-  .pane { min-height: 0; display: flex; flex-direction: column; padding: 10px 16px 8px; }
-  .ptitle { flex: 0 0 auto; display: flex; align-items: center; gap: 7px; font-size: 10.5px; font-weight: 700; letter-spacing: .22em; color: var(--gold); text-transform: uppercase; }
-  .ptitle i { font-size: 14px; }
-  .ptitle .age { margin-left: auto; color: var(--dim); letter-spacing: .04em; text-transform: none; font-weight: 400; font-size: 10px; }
-  .ptitle.blue, .pane.blue .ptitle { color: var(--blue); }
-  .ptitle.red, .pane.red .ptitle { color: var(--red); }
-
-  #coach { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-top: 7px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; align-content: start; }
-  .chead { grid-column: 1 / -1; color: #B9C2D0; font-size: 12.5px; padding-bottom: 5px; border-bottom: 1px dashed rgba(255,255,255,.08); margin-bottom: 2px; }
-  .crow { display: flex; gap: 8px; align-items: flex-start; }
-  .ctag { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; font: 700 10.5px/1 "Cascadia Mono", Consolas, monospace; letter-spacing: .08em; padding: 4px 7px; border-radius: 6px; background: rgba(255,255,255,.05); white-space: nowrap; }
-  .ctag i { font-size: 11px; }
-  .ctext { font-size: 13px; line-height: 1.5; color: var(--text); }
-  .crow.threat .ctag { color: #FF8A8A; background: rgba(224,93,111,.14); }
-  .crow.build .ctag { color: var(--amber); background: rgba(232,180,74,.12); }
-  .crow.map .ctag { color: var(--blue); background: rgba(77,157,224,.12); }
-  .crow.avoid .ctag { color: #FF9E7A; background: rgba(255,158,122,.12); }
-  .crow.ward .ctag { color: #C09CFF; background: rgba(192,156,255,.12); }
-  .donow { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; margin-top: 3px; background: linear-gradient(90deg, rgba(200,170,110,.16), rgba(200,170,110,.03)); border: 1px solid rgba(200,170,110,.3); border-radius: 9px; padding: 8px 10px; }
-  .donow .ctag { color: #131313; background: var(--gold); }
-  .donow .ctext { font-weight: 600; font-size: 13.5px; }
-  .coach-wait { grid-column: 1 / -1; color: var(--dim); font-style: italic; padding: 4px 0; }
-  .coachmore { grid-column: 1 / -1; }
-  .coachmore > summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 6px; min-height: 26px; color: var(--dim); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; border: 1px solid rgba(255,255,255,.09); border-radius: 7px; padding: 3px 9px; }
-  .coachmore > summary::-webkit-details-marker { display: none; }
-  .coachmore > summary:hover { color: var(--gold); border-color: var(--line); }
-  .coachmore[open] > summary { color: var(--gold); border-color: var(--line); margin-bottom: 5px; }
-  .coachmore .cgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; }
-  .dsec details > summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 5px; min-height: 26px; font: 700 10.5px/1 "Cascadia Mono", Consolas, monospace; letter-spacing: .1em; color: var(--amber); }
   .dsec details > summary::-webkit-details-marker { display: none; }
   .dsec details[open] > summary { margin-bottom: 3px; }
 
+  /* ─── TEAMS ───────────────────────────────────────────────── */
   .teams { display: grid; grid-template-columns: 1fr 1fr; height: 100%; }
-  .idlemsg { display: none; align-items: center; justify-content: center; height: 100%; color: var(--dim); font-size: 13.5px; text-align: center; }
-  .idlemsg b { color: var(--gold); margin: 0 4px; }
+  .idlemsg {
+    display: none; align-items: center; justify-content: center;
+    height: 100%; color: var(--dim); font-size: 13.5px; text-align: center;
+    padding: 20px;
+    line-height: 1.6;
+  }
+  .idlemsg b { color: var(--teal); margin: 0 3px; }
+
+  /* Pre-game: a compact status card instead of an empty full-height board. */
+  .pregame { display: none; flex-direction: column; gap: 10px; padding: 0 20px 16px; }
+  #liveView.is-pregame .pregame { display: flex; }
+  #liveView.is-pregame .slab { flex: 0 0 auto; }
+  #liveView.is-pregame .teams { display: none; }
+  #liveView.is-pregame .idlemsg { height: auto; justify-content: flex-start; text-align: left; padding: 14px 20px 10px; }
+  .pregame .pgrows { display: flex; flex-direction: column; gap: 4px; }
+  .pregame .pglinks { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pregame .pglinks .ovlbtn { background: transparent; font-family: inherit; cursor: pointer; }
+
   .tcol { min-height: 0; display: flex; flex-direction: column; padding: 10px 14px 8px; }
-  .tcol.enemy { border-left: 1px solid rgba(255,255,255,.06); }
+  .tcol.enemy { border-left: 1px solid var(--line); }
   .tlist { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-top: 6px; }
 
-  .prow { position: relative; overflow: hidden; display: grid; grid-template-columns: 26px minmax(0,1fr) auto; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 8px; margin-bottom: 3px; }
-  .prow.me { background: rgba(200,170,110,.09); box-shadow: inset 0 0 0 1px rgba(200,170,110,.45); }
-  .advbar { position: absolute; top: 0; bottom: 0; opacity: .16; pointer-events: none; }
-  .advbar.ahead { left: 0; background: linear-gradient(90deg, rgba(79,203,124,.95), rgba(79,203,124,0)); }
-  .advbar.behind { right: 0; background: linear-gradient(270deg, rgba(224,93,111,.95), rgba(224,93,111,0)); }
-  .delta.plus { color: var(--green); }
-  .delta.minus { color: var(--red); }
+  /* Player row */
+  .prow {
+    position: relative; overflow: hidden;
+    display: grid; grid-template-columns: 26px minmax(0,1fr) auto;
+    gap: 8px; align-items: center;
+    padding: 4px 6px; border-radius: 8px; margin-bottom: 3px;
+    transition: background .12s;
+  }
+  .prow.me {
+    background: rgba(20,184,166,.07);
+    box-shadow: inset 0 0 0 1px rgba(20,184,166,.32);
+  }
+  .advbar { position: absolute; top: 0; bottom: 0; opacity: .14; pointer-events: none; }
+  .advbar.ahead  { left:  0; background: linear-gradient(90deg,  rgba(16,185,129,.9), rgba(16,185,129,0)); }
+  .advbar.behind { right: 0; background: linear-gradient(270deg, rgba(244,63,94,.9),  rgba(244,63,94,0)); }
+  .delta.plus  { color: var(--emerald); }
+  .delta.minus { color: var(--rose); }
+
   .hl-champ { color: #7FD1FF; text-shadow: 0 0 8px rgba(127,209,255,.35); font-weight: 600; }
-  .hl-obj { color: #F0C060; text-shadow: 0 0 8px rgba(240,192,96,.35); font-weight: 600; }
-  .hl-item { color: #C9A0FF; text-shadow: 0 0 8px rgba(201,160,255,.35); font-weight: 600; }
-  .prow img.champ { width: 26px; height: 26px; border-radius: 6px; display: block; background: #0a1220; }
+  .hl-obj   { color: #F0C060; text-shadow: 0 0 8px rgba(240,192,96,.35);  font-weight: 600; }
+  .hl-item  { color: #C9A0FF; text-shadow: 0 0 8px rgba(201,160,255,.35); font-weight: 600; }
+
+  .prow img.champ { width: 26px; height: 26px; border-radius: var(--r-sm); display: block; background: var(--card); }
   .pline { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
   .pname { font-weight: 600; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .lvl { font: 700 10.5px/1 "Cascadia Mono", Consolas, monospace; color: var(--gold); background: rgba(200,170,110,.1); border-radius: 4px; padding: 2px 4px; }
+  .lvl {
+    font: 700 10.5px/1 "Cascadia Mono", Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    color: var(--teal);
+    background: var(--teal-bg); border-radius: 4px; padding: 2px 4px;
+  }
   .pos { font-size: 10px; letter-spacing: .13em; color: var(--dim); text-transform: uppercase; }
-  .you { background: var(--gold); color: #131313; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; letter-spacing: .08em; }
+  .you { background: var(--teal); color: #061410; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; letter-spacing: .08em; }
   .items { display: flex; gap: 2px; margin-top: 3px; flex-wrap: nowrap; overflow: hidden; }
-  .items img { width: 18px; height: 18px; border-radius: 3px; border: 1px solid rgba(255,255,255,.08); background: #0a1220; }
+  .items img { width: 18px; height: 18px; border-radius: 3px; border: 1px solid var(--line); background: var(--card); }
   .spells { display: flex; gap: 2px; margin-left: 2px; }
   .spells img { width: 17px; height: 17px; border-radius: 3px; opacity: .92; }
   .mextra { font-size: 10.5px; color: var(--dim); margin-top: 2px; white-space: nowrap; overflow: hidden; }
-  .kda { text-align: right; font: 600 12.5px/1.2 "Cascadia Mono", Consolas, monospace; white-space: nowrap; }
-  .kda .k { color: var(--green); } .kda .d { color: var(--red); } .kda .a { color: var(--blue); }
+  .kda {
+    text-align: right;
+    font: 600 12.5px/1.2 "Cascadia Mono", Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .kda .k { color: var(--emerald); }
+  .kda .d { color: var(--rose); }
+  .kda .a { color: var(--sky); }
   .kda .kda-k, .kda .kda-d, .kda .kda-a { color: var(--dim); font-size: 9.5px; font-weight: 400; }
   .kda .cs { display: block; font-size: 10.5px; color: var(--dim); font-weight: 400; margin-top: 2px; }
   .kda .gold { color: var(--gold); }
 
-  .eventsline { grid-column: 1 / -1; display: flex; gap: 14px; white-space: nowrap; overflow: hidden; font-size: 11px; color: var(--dim); padding: 5px 16px 6px; border-top: 1px solid rgba(255,255,255,.06); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
-  .tlstrip { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 0 6px; font-size: 10.5px; color: var(--dim); min-height: 15px; }
-  .tlstrip .tllabel { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; font-size: 10px; font-weight: 700; letter-spacing: .16em; color: var(--gold-dim); cursor: pointer; user-select: none; white-space: nowrap; background: transparent; border: 1px solid rgba(255,255,255,.09); border-radius: 7px; padding: 2px 8px; }
-  .tlstrip .tllabel:hover { color: var(--gold); border-color: var(--line); }
-  .tlstrip .tllabel[aria-expanded="true"] { color: var(--gold); border-color: var(--line); }
+  /* ─── EVENTS LINE ─────────────────────────────────────────── */
+  .eventsline {
+    grid-column: 1 / -1;
+    display: flex; gap: 14px; white-space: nowrap; overflow: hidden;
+    font-size: 11px; color: var(--dim);
+    padding: 5px 16px 6px;
+    border-top: 1px solid var(--line);
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+  }
+  .ev b {
+    color: var(--gold);
+    font-family: "Cascadia Mono", Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600; margin-right: 5px;
+  }
+
+  /* ─── TIMELINE STRIP ──────────────────────────────────────── */
+  .tlstrip { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 0 4px; font-size: 10.5px; color: var(--dim); min-height: 15px; }
+  .tlstrip .tllabel {
+    display: inline-flex; align-items: center; gap: 5px;
+    min-height: 26px; font-size: 10px; font-weight: 700; letter-spacing: .16em;
+    color: var(--dim); cursor: pointer; user-select: none; white-space: nowrap;
+    background: transparent; border: 1px solid var(--line); border-radius: var(--r-sm);
+    padding: 2px 8px; transition: color .12s, border-color .12s;
+  }
+  .tlstrip .tllabel:hover { color: var(--teal); border-color: var(--teal-bd); }
+  .tlstrip .tllabel[aria-expanded="true"] { color: var(--teal); border-color: var(--teal-bd); }
   .tlstrip .tlbudget b { color: var(--gold); font-family: "Cascadia Mono", Consolas, monospace; font-weight: 600; }
   .tlstrip .tlbudget i { font-style: normal; color: var(--dim); }
   .tlstrip .tllist { display: none; }
   .tlstrip.open { flex-wrap: wrap; }
-  .tlstrip.open .tllist { display: block; flex-basis: 100%; max-height: 62px; overflow-y: auto; white-space: normal; padding: 2px 0 4px; border-top: 1px dashed rgba(255,255,255,.08); margin-top: 2px; }
+  .tlstrip.open .tllist {
+    display: block; flex-basis: 100%;
+    max-height: 62px; overflow-y: auto;
+    white-space: normal; padding: 2px 0 4px;
+    border-top: 1px dashed var(--line); margin-top: 2px;
+  }
   .tlentry { display: inline-block; margin-right: 12px; }
-  .tlentry b { color: var(--gold); font-family: "Cascadia Mono", Consolas, monospace; font-weight: 600; margin-right: 4px; }
-  .tlentry.advice { color: var(--text); }
-  .tlentry.death b { color: var(--red); }
-  .tlentry.objective b { color: var(--blue); }
-  .ev b { color: var(--gold); font-family: "Cascadia Mono", Consolas, monospace; font-weight: 600; margin-right: 5px; }
+  .tlentry b { color: var(--gold); font-family: "Cascadia Mono", Consolas, monospace; font-variant-numeric: tabular-nums; font-weight: 600; margin-right: 4px; }
+  .tlentry.advice    { color: var(--text); }
+  .tlentry.death     b { color: var(--rose); }
+  .tlentry.objective b { color: var(--sky); }
 
-  .review { flex: 0 1 auto; min-height: 0; border: 1px solid rgba(200,170,110,.28); border-radius: 12px; background: linear-gradient(180deg, #0E1826, #0A1220); padding: 8px 12px 9px; display: flex; flex-direction: column; gap: 4px; }
-  .review-head { display: flex; align-items: center; gap: 7px; font-size: 11px; font-weight: 700; letter-spacing: .2em; color: var(--gold); text-transform: uppercase; }
+  /* ─── REVIEW ──────────────────────────────────────────────── */
+  .review {
+    flex: 0 1 auto; min-height: 0;
+    border: 1px solid var(--line-m);
+    border-radius: var(--r-lg);
+    background: var(--card);
+    padding: 8px 12px 9px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .review-head {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: .18em; color: var(--teal); text-transform: uppercase;
+  }
   .review-head > i { font-size: 13px; }
-  .review-head .rgame { color: var(--text); letter-spacing: .02em; text-transform: none; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .review-close { margin-left: auto; flex: 0 0 auto; background: transparent; border: 1px solid rgba(255,255,255,.1); color: var(--dim); border-radius: 6px; min-width: 26px; min-height: 26px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 12px; padding: 0; }
-  .review-close:hover { color: var(--gold); border-color: var(--line); }
+  .review-head .rgame {
+    color: var(--text); letter-spacing: .02em; text-transform: none;
+    font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .review-close {
+    margin-left: auto; flex: 0 0 auto;
+    background: transparent; border: 1px solid var(--line); color: var(--dim);
+    border-radius: var(--r-sm); min-width: 26px; min-height: 26px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 12px; padding: 0;
+    transition: color .12s, border-color .12s;
+  }
+  .review-close:hover { color: var(--teal); border-color: var(--teal-bd); }
   .review-body { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 4px 22px; min-height: 0; }
-  .review-sec { font: 700 10.5px/1 "Cascadia Mono", Consolas, monospace; letter-spacing: .14em; color: var(--gold-dim); margin-bottom: 3px; }
+  .review-sec { font: 700 10.5px/1 "Cascadia Mono", Consolas, monospace; letter-spacing: .14em; color: var(--dim); margin-bottom: 3px; }
   .review-obs { list-style: none; display: flex; flex-direction: column; gap: 1px; }
   .review-obs li { position: relative; padding-left: 11px; font-size: 12.5px; line-height: 1.4; color: var(--text); }
   .review-obs li::before { content: "\00b7"; position: absolute; left: 1px; color: var(--dim); }
   .review-na { margin-top: 3px; font-size: 11.5px; color: var(--dim); }
   .review-prios { display: flex; flex-direction: column; gap: 5px; }
   .review-prio { display: flex; gap: 7px; align-items: flex-start; }
-  .review-prio .rnum { flex: 0 0 auto; width: 17px; height: 17px; border-radius: 50%; background: rgba(200,170,110,.16); border: 1px solid rgba(200,170,110,.4); color: var(--gold); font: 700 10px/15px "Cascadia Mono", Consolas, monospace; text-align: center; }
-  .review-prio .rtitle { font-weight: 600; font-size: 12.5px; }
-  .review-prio .rfocus { font-size: 11.5px; color: var(--text); }
-  .review-prio .revid { font-size: 11px; color: var(--dim); }
-  .trendstrip { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 0 6px; font-size: 11px; color: var(--dim); min-height: 15px; }
-  .trendstrip .trlabel { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; font-size: 10px; font-weight: 700; letter-spacing: .16em; color: var(--gold-dim); cursor: pointer; user-select: none; white-space: nowrap; background: transparent; border: 1px solid rgba(255,255,255,.09); border-radius: 7px; padding: 2px 8px; }
-  .trendstrip .trlabel:hover { color: var(--gold); border-color: var(--line); }
-  .trendstrip .trlabel[aria-expanded="true"] { color: var(--gold); border-color: var(--line); }
+  .review-prio .rnum {
+    flex: 0 0 auto; width: 17px; height: 17px; border-radius: 50%;
+    background: var(--teal-bg); border: 1px solid var(--teal-bd);
+    color: var(--teal); font: 700 10px/15px "Cascadia Mono", Consolas, monospace; text-align: center;
+  }
+  .review-prio .rtitle  { font-weight: 600; font-size: 12.5px; }
+  .review-prio .rfocus  { font-size: 11.5px; color: var(--text); }
+  .review-prio .revid   { font-size: 11px; color: var(--dim); }
+
+  /* ─── TRENDS STRIP ────────────────────────────────────────── */
+  .trendstrip { flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 0 4px; font-size: 11px; color: var(--dim); min-height: 15px; }
+  .trendstrip .trlabel {
+    display: inline-flex; align-items: center; gap: 5px;
+    min-height: 26px; font-size: 10px; font-weight: 700; letter-spacing: .16em;
+    color: var(--dim); cursor: pointer; user-select: none; white-space: nowrap;
+    background: transparent; border: 1px solid var(--line); border-radius: var(--r-sm);
+    padding: 2px 8px; transition: color .12s, border-color .12s;
+  }
+  .trendstrip .trlabel:hover { color: var(--teal); border-color: var(--teal-bd); }
+  .trendstrip .trlabel[aria-expanded="true"] { color: var(--teal); border-color: var(--teal-bd); }
   .trendstrip .trsum b { color: var(--gold); font-family: "Cascadia Mono", Consolas, monospace; font-weight: 600; }
   .trendstrip .trbody { display: none; }
   .trendstrip.open { flex-wrap: wrap; }
-  .trendstrip.open .trbody { display: block; flex-basis: 100%; max-height: 130px; overflow-y: auto; padding: 3px 0 5px; border-top: 1px dashed rgba(255,255,255,.08); margin-top: 2px; }
+  .trendstrip.open .trbody {
+    display: block; flex-basis: 100%;
+    max-height: 130px; overflow-y: auto;
+    padding: 3px 0 5px; border-top: 1px dashed var(--line); margin-top: 2px;
+  }
   .trgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 4px 18px; }
   .trsec { min-width: 0; }
-  .trsec .trhead { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; color: var(--gold-dim); text-transform: uppercase; margin-bottom: 2px; }
+  .trsec .trhead { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; color: var(--dim); text-transform: uppercase; margin-bottom: 2px; }
   .trrow { display: flex; justify-content: space-between; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .trrow > span:last-child { color: var(--text); font-family: "Cascadia Mono", Consolas, monospace; }
+  .trrow > span:last-child { color: var(--text); font-family: "Cascadia Mono", Consolas, monospace; font-variant-numeric: tabular-nums; }
   .trbar { height: 5px; border-radius: 3px; background: rgba(255,255,255,.06); overflow: hidden; margin: 1px 0 2px; }
-  .trbar i { display: block; height: 100%; background: rgba(224,93,111,.55); }
-  .trnote { color: var(--faint); font-size: 11px; }
+  .trbar i { display: block; height: 100%; background: rgba(244,63,94,.50); }
+  .trnote  { color: var(--faint); font-size: 11px; }
   .trempty { color: var(--dim); font-style: italic; }
 
+  /* ─── VIEWS ───────────────────────────────────────────────── */
   .view { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 7px; }
   .view[hidden] { display: none; }
   #reviewView, #setupView { overflow-y: auto; overflow-x: hidden; padding-right: 2px; }
   #reviewView .tlstrip .tllist, #reviewView .trendstrip .trbody { max-height: none; overflow: visible; }
   #reviewView .tlstrip.open .tllist { max-height: none; overflow: visible; }
-  .setupcard { border: 1px solid rgba(200,170,110,.2); border-radius: 12px; background: linear-gradient(180deg, #0E1826, #0A1220); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
-  .setupcard h2 { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; letter-spacing: .18em; color: var(--gold); text-transform: uppercase; }
+
+  /* ─── SETUP ───────────────────────────────────────────────── */
+  .setupcard {
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--card);
+    padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .setupcard h2 {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 12px; font-weight: 700; letter-spacing: .16em;
+    color: var(--teal); text-transform: uppercase;
+  }
   .setupcard p, .setupcard .note { font-size: 12px; color: var(--dim); line-height: 1.5; }
   .setupgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 18px; align-items: start; }
+
   .audioctl { display: flex; flex-direction: column; gap: 7px; }
   .audioctl label { display: grid; grid-template-columns: 90px minmax(0,1fr) 52px; gap: 8px; align-items: center; font-size: 12px; color: var(--dim); }
-  .audioctl input[type="range"] { width: 100%; accent-color: var(--gold); min-height: 24px; }
-  .audioctl select { background: #08101c; color: var(--text); border: 1px solid rgba(255,255,255,.14); border-radius: 7px; min-height: 26px; padding: 2px 6px; font-size: 12px; max-width: 100%; }
+  .audioctl input[type="range"] { width: 100%; accent-color: var(--teal); min-height: 24px; }
+  .audioctl select {
+    background: #08101c; color: var(--text);
+    border: 1px solid var(--line-m);
+    border-radius: var(--r-sm); min-height: 26px; padding: 2px 6px;
+    font-size: 12px; max-width: 100%;
+  }
   .audioctl .val { font-family: "Cascadia Mono", Consolas, monospace; font-size: 11.5px; color: var(--text); text-align: right; }
   .audioctl .btnrow, .setupcard .btnrow { display: flex; flex-wrap: wrap; gap: 6px; }
+
   .statusline { font-size: 12px; color: var(--dim); }
-  .statusline.ok { color: var(--green); }
+  .statusline.ok   { color: var(--emerald); }
   .statusline.warn { color: var(--amber); }
-  .statusline.err { color: var(--red); }
+  .statusline.err  { color: var(--rose); }
   .planload { font-size: 12px; color: var(--dim); }
   .planload.warn { color: var(--amber); }
-  .planload.err { color: var(--red); }
+  .planload.err  { color: var(--rose); }
+
   .healthbig { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--dim); }
   .healthbig .hrow { display: flex; gap: 6px; align-items: baseline; }
   .healthbig .hrow b { color: var(--text); font-weight: 600; min-width: 74px; }
 
-  .updatebanner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border: 1px solid rgba(200,170,110,.35); background: linear-gradient(180deg, #131F30, #0C1624); border-radius: 10px; padding: 7px 11px; font-size: 12.5px; color: var(--text); }
+  /* ─── UPDATE BANNER ───────────────────────────────────────── */
+  .updatebanner {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    border: 1px solid var(--teal-bd);
+    background: linear-gradient(180deg, rgba(20,184,166,.06), rgba(20,184,166,.02));
+    border-radius: var(--r-md);
+    padding: 7px 11px; font-size: 12.5px; color: var(--text);
+  }
   .updatebanner .ubtxt { flex: 1 1 auto; min-width: 190px; line-height: 1.4; }
-  .updatebanner .ubver { color: var(--gold); font-family: "Cascadia Mono", Consolas, monospace; font-weight: 700; }
+  .updatebanner .ubver { color: var(--teal); font-family: "Cascadia Mono", Consolas, monospace; font-weight: 700; }
   .updatebanner .mbtn { min-height: 26px; }
-  .setupcard select.updatesel { background: #08101c; color: var(--text); border: 1px solid rgba(255,255,255,.14); border-radius: 7px; min-height: 26px; padding: 2px 6px; font-size: 12px; }
+  .setupcard select.updatesel {
+    background: #08101c; color: var(--text);
+    border: 1px solid var(--line-m);
+    border-radius: var(--r-sm); min-height: 26px; padding: 2px 6px; font-size: 12px;
+  }
   .setupcard .checkrow { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dim); }
-  .setupcard .checkrow input { accent-color: var(--gold); }
+  .setupcard .checkrow input { accent-color: var(--teal); }
   .updatecard .healthbig .hrow b { min-width: 84px; }
 
-  .modal { position: fixed; inset: 0; background: rgba(2,6,12,.74); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  /* ─── MODAL ───────────────────────────────────────────────── */
+  .modal { position: fixed; inset: 0; background: rgba(2,5,10,.78); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
   .modal.show { display: flex; }
-  .modalbox { width: min(780px, 96vw); max-height: 88vh; display: flex; flex-direction: column; gap: 8px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; box-shadow: 0 18px 50px rgba(0,0,0,.55); }
-  .modalhead { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; letter-spacing: .18em; color: var(--gold); text-transform: uppercase; }
+  .modalbox {
+    width: min(780px, 96vw); max-height: 88vh;
+    display: flex; flex-direction: column; gap: 8px;
+    background: var(--card); border: 1px solid var(--line-m);
+    border-radius: var(--r-lg); padding: 14px 16px;
+    box-shadow: 0 20px 56px rgba(0,0,0,.60);
+  }
+  .modalhead {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: .16em; color: var(--teal); text-transform: uppercase;
+  }
   .modalhead .x { margin-left: auto; background: transparent; border: none; color: var(--dim); font-size: 19px; line-height: 1; cursor: pointer; }
   .modalhead .x:hover { color: var(--text); }
   .modalnote { font-size: 11px; color: var(--dim); }
-  .modalnote code { color: var(--gold); }
-  #planText { min-height: 180px; flex: 1 1 auto; resize: vertical; background: #08101c; color: var(--text); border: 1px solid rgba(255,255,255,.12); border-radius: 9px; padding: 9px 10px; font: 13px/1.5 "Cascadia Mono", Consolas, monospace; }
-  #planText:focus { outline: none; border-color: var(--gold-dim); }
-  .modalerr { min-height: 15px; font-size: 11px; color: var(--red); white-space: pre-wrap; }
-  .modalstatus { font-size: 11px; color: var(--green); margin-right: auto; }
+  .modalnote code { color: var(--teal); }
+  #planText {
+    min-height: 180px; flex: 1 1 auto; resize: vertical;
+    background: #060a12; color: var(--text);
+    border: 1px solid var(--line-m);
+    border-radius: var(--r-md);
+    padding: 9px 10px;
+    font: 13px/1.5 "Cascadia Mono", Consolas, monospace;
+  }
+  #planText:focus { outline: none; border-color: var(--teal-bd); }
+  .modalerr  { min-height: 15px; font-size: 11px; color: var(--rose); white-space: pre-wrap; }
+  .modalstatus { font-size: 11px; color: var(--emerald); margin-right: auto; }
   .modalrow { display: flex; align-items: center; gap: 8px; }
-  .mbtn { background: transparent; border: 1px solid rgba(255,255,255,.14); color: var(--text); border-radius: 8px; padding: 6px 12px; font-size: 12px; cursor: pointer; }
-  .mbtn:hover { border-color: var(--gold-dim); }
-  .mbtn.primary { background: var(--gold); border-color: var(--gold); color: #131313; font-weight: 700; }
+
+  /* Shared buttons */
+  .mbtn {
+    background: transparent; border: 1px solid var(--line-m); color: var(--text);
+    border-radius: var(--r-sm); padding: 6px 13px; font-size: 12px; cursor: pointer;
+    transition: border-color .12s, color .12s;
+  }
+  .mbtn:hover { border-color: var(--teal-bd); color: var(--teal); }
+  .mbtn.primary {
+    background: var(--teal); border-color: var(--teal);
+    color: #061410; font-weight: 700;
+  }
+  .mbtn.primary:hover { background: #0fb8a7; border-color: #0fb8a7; color: #061410; }
   .mbtn:disabled { opacity: .45; cursor: default; }
 
+  /* ─── RESPONSIVE ──────────────────────────────────────────── */
   @media (max-height: 880px) {
     body { padding: 6px 10px 7px; }
     .shell { gap: 5px; }
     #clock { font-size: 18px; }
     .bitem img { width: 20px; height: 20px; }
-    .drow .ctext { font-size: 12.5px; }
     .pane { padding: 8px 12px 6px; }
     .ctext { font-size: 12.5px; }
     .prow { padding: 3px 5px; margin-bottom: 2px; }
@@ -388,6 +911,9 @@
     .eventsline { font-size: 11px; padding: 4px 14px 5px; }
     .review-obs li, .review-prio .rfocus { font-size: 12px; }
     #planText { min-height: 140px; }
+    .hero-strip { flex-direction: column; }
+    .hero-strip .purchasepanel { width: 100%; }
+    .aslot-text { font-size: 19px; }
   }
 
   @media (max-width: 1150px) {
@@ -403,6 +929,8 @@
     .view { min-height: 0; }
     #liveView { min-height: 70vh; }
     .eventsline { white-space: normal; flex-wrap: wrap; overflow: visible; mask-image: none; -webkit-mask-image: none; }
+    .hero-strip { flex-direction: column; }
+    .hero-strip .purchasepanel { width: 100%; }
   }
 
   @media (max-width: 720px) {
@@ -410,10 +938,10 @@
     body { overflow-y: auto; }
     .shell { height: auto; min-height: 100vh; }
     .slab { min-height: 70vh; }
-    .topbar { gap: 10px; }
+    .topbar { gap: 8px; }
     #summoner { max-width: 45vw; }
     .teams { grid-template-columns: 1fr; }
-    .tcol.enemy { border-left: none; border-top: 1px solid rgba(255,255,255,.06); }
+    .tcol.enemy { border-left: none; border-top: 1px solid var(--line); }
     .eventsline { white-space: normal; flex-wrap: wrap; overflow: visible; mask-image: none; -webkit-mask-image: none; }
     .aslot-text { font-size: 19px; }
     .purchasepanel .bpurchase { font-size: 16px; }
@@ -427,113 +955,269 @@
 </head>
 <body>
 <div class="shell">
+
+  <!-- ── Update banner ─────────────────────────────────────── -->
   <div class="updatebanner" id="updateBanner" role="status" hidden>
-    <span class="ubtxt"><i class="ph-fill ph-arrow-circle-up"></i> <span class="ubver" id="updateBannerVer">Update</span><span id="updateBannerText"> is available.</span></span>
+    <span class="ubtxt">
+      <i class="ph-fill ph-arrow-circle-up"></i>
+      <span class="ubver" id="updateBannerVer">Update</span><span id="updateBannerText"> is available.</span>
+    </span>
     <button class="mbtn" id="updateBannerLater" title="remind me later">Later</button>
     <button class="mbtn primary" id="updateBannerInstall" title="download and install the update">Install</button>
   </div>
-  <div class="topbar">
-    <div id="clock">--:--</div>
-    <div class="livepill"><i class="ph-fill ph-broadcast st-wait" id="statIcon"></i><span id="statusText">connecting</span><span class="pill-age" id="gameAge"></span></div>
-    <div class="obj" id="objDragon"><i class="ph-fill ph-fire"></i><span class="lab">DRG</span><span class="val" id="dragonVal">--:--</span></div>
-    <div class="obj" id="objBaron"><i class="ph-fill ph-skull"></i><span class="lab">BRN</span><span class="val" id="baronVal">--:--</span></div>
-    <div class="obj gold" id="objPhase"><i class="ph-fill ph-clock"></i><span class="val" id="phaseVal">—</span></div>
+
+  <!-- ── Top bar ───────────────────────────────────────────── -->
+  <header class="topbar">
+    <!-- Compact brand mark (inline SVG, no CDN) -->
+    <svg class="brand-mark" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+      <polygon points="12,2 21,7.5 21,16.5 12,22 3,16.5 3,7.5" fill="none" stroke="#14B8A6" stroke-width="1.5" stroke-linejoin="round"/>
+      <polygon points="12,6.5 17.5,9.5 17.5,14.5 12,17.5 6.5,14.5 6.5,9.5" fill="#14B8A6" fill-opacity="0.18"/>
+    </svg>
+
+    <!-- Live clock -->
+    <div id="clock" aria-live="off" aria-label="game time">--:--</div>
+
+    <!-- Connection status pill -->
+    <div class="livepill" role="status" aria-live="polite">
+      <i class="ph-fill ph-broadcast st-wait" id="statIcon" aria-hidden="true"></i>
+      <span id="statusText">connecting</span>
+      <span class="pill-age" id="gameAge"></span>
+    </div>
+
+    <!-- Objective timers -->
+    <div class="obj" id="objDragon" title="">
+      <i class="ph-fill ph-fire" aria-hidden="true"></i>
+      <span class="lab">DRG</span>
+      <span class="val" id="dragonVal" aria-label="dragon timer">--:--</span>
+    </div>
+    <div class="obj" id="objBaron" title="">
+      <i class="ph-fill ph-skull" aria-hidden="true"></i>
+      <span class="lab">BRN</span>
+      <span class="val" id="baronVal" aria-label="baron timer">--:--</span>
+    </div>
+    <div class="obj gold" id="objPhase">
+      <i class="ph-fill ph-clock" aria-hidden="true"></i>
+      <span class="val" id="phaseVal" aria-label="game phase">—</span>
+    </div>
+
     <div class="tspacer"></div>
-    <div id="summoner">—</div>
+
+    <div id="summoner" aria-label="summoner name">—</div>
+
+    <!-- Tab navigation -->
     <nav class="modetabs" role="tablist" aria-label="Dashboard mode">
       <button class="mode-tab" id="modeLive" role="tab" aria-selected="true" aria-controls="liveView">Live</button>
       <button class="mode-tab" id="modeReview" role="tab" aria-selected="false" aria-controls="reviewView" tabindex="-1">Review</button>
       <button class="mode-tab" id="modeSetup" role="tab" aria-selected="false" aria-controls="setupView" tabindex="-1">Setup</button>
     </nav>
-    <button class="mutebtn" id="muteBtn" aria-pressed="true" aria-label="sound effects" title="toggle sound"><i class="ph-fill ph-speaker-high" id="muteIcon"></i></button>
-    <span class="audiostate off" id="audioState">audio off</span>
-    <button class="mutebtn" id="voiceBtn" aria-pressed="false" aria-label="spoken coaching" title="toggle spoken coaching"><i class="ph-fill ph-speaker-slash" id="voiceIcon"></i></button>
-    <span class="audiostate voice-off" id="voiceState">voice off</span>
+
+    <!-- Audio controls -->
+    <button class="mutebtn" id="muteBtn" aria-pressed="true" aria-label="sound effects" title="toggle sound">
+      <i class="ph-fill ph-speaker-high" id="muteIcon" aria-hidden="true"></i>
+    </button>
+    <span class="audiostate off" id="audioState" aria-live="polite">audio off</span>
+    <button class="mutebtn" id="voiceBtn" aria-pressed="false" aria-label="spoken coaching" title="toggle spoken coaching">
+      <i class="ph-fill ph-speaker-slash" id="voiceIcon" aria-hidden="true"></i>
+    </button>
+    <span class="audiostate voice-off" id="voiceState" aria-live="polite">voice off</span>
+
+    <!-- Tactics link -->
     <a class="ovlbtn" id="tacticsBtn" href="/tactics" title="open tactical briefing and coach modes">TACTICS</a>
-    <button class="iconbtn" id="detailsToggle" aria-expanded="false" aria-controls="detailsPanel" aria-label="status details" title="status details"><i class="ph-fill ph-sliders-horizontal"></i><span class="dot"></span></button>
-  </div>
+
+    <!-- Details toggle -->
+    <button class="iconbtn" id="detailsToggle" aria-expanded="false" aria-controls="detailsPanel" aria-label="status details" title="status details">
+      <i class="ph-fill ph-sliders-horizontal" aria-hidden="true"></i>
+      <span class="dot" aria-hidden="true"></span>
+    </button>
+  </header>
+
+  <!-- ── Details panel ─────────────────────────────────────── -->
   <div class="detailspanel" id="detailsPanel" hidden>
     <div class="health" id="health" title="">
-      <span class="hbadge st-mute" id="hbConn"><i class="ph-fill ph-broadcast"></i><span id="hbConnText">connecting</span></span>
-      <span class="hbadge st-mute" id="hbAge"><i class="ph-fill ph-timer"></i><span id="hbAgeText">age —</span></span>
-      <span class="hbadge st-mute" id="hbPatch"><i class="ph-fill ph-tag"></i><span id="hbPatchText">patch —</span></span>
-      <span class="hbadge st-mute" id="hbIdentity" style="display:none"><i class="ph-fill ph-user-circle"></i><span id="hbIdentityText">identity —</span></span>
+      <span class="hbadge st-mute" id="hbConn">
+        <i class="ph-fill ph-broadcast" aria-hidden="true"></i>
+        <span id="hbConnText">connecting</span>
+      </span>
+      <span class="hbadge st-mute" id="hbAge">
+        <i class="ph-fill ph-timer" aria-hidden="true"></i>
+        <span id="hbAgeText">age —</span>
+      </span>
+      <span class="hbadge st-mute" id="hbPatch">
+        <i class="ph-fill ph-tag" aria-hidden="true"></i>
+        <span id="hbPatchText">patch —</span>
+      </span>
+      <span class="hbadge st-mute" id="hbIdentity" style="display:none">
+        <i class="ph-fill ph-user-circle" aria-hidden="true"></i>
+        <span id="hbIdentityText">identity —</span>
+      </span>
     </div>
-    <div class="hcost"><span class="amount" id="costTotal">$—</span><span class="sub" id="costSub">—</span><span class="sub" id="costAge"></span></div>
+    <div class="hcost">
+      <span class="amount" id="costTotal">$—</span>
+      <span class="sub" id="costSub">—</span>
+      <span class="sub" id="costAge"></span>
+    </div>
     <span class="diag" id="diag"></span>
     <a class="ovlbtn" id="overlayBtn" href="/overlay" target="_blank" rel="noopener" title="read-only OBS / second-monitor overlay">OVERLAY</a>
   </div>
 
-  <main id="liveView" class="view" role="tabpanel" aria-labelledby="modeLive">
+  <!-- ════════════════════════════════════════════════════════ -->
+  <!-- LIVE VIEW                                               -->
+  <!-- ════════════════════════════════════════════════════════ -->
+  <main id="liveView" class="view is-pregame" role="tabpanel" aria-labelledby="modeLive">
+    <!-- Screen-reader announcements -->
     <div id="liveAnnounce" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
-    <section class="actionslot" id="actionSlot" data-kind="coach" aria-label="Primary action" hidden>
-      <div class="aslot-head"><i class="ph-fill ph-lightning"></i><span id="actionKind">Do this now</span><span class="asrc" id="actionSource"></span><span class="aage" id="actionAge"></span><span class="aage" id="actionExpiry"></span></div>
-      <div class="aslot-text" id="actionText"></div>
-    </section>
+    <!-- ── Hero strip: primary action + recall / purchase ──── -->
+    <div class="hero-strip">
+      <!-- Primary action (DO NOW / Death / Objective) -->
+      <section class="actionslot" id="actionSlot" data-kind="coach" aria-label="Primary action" hidden>
+        <div class="aslot-head">
+          <i class="ph-fill ph-lightning" aria-hidden="true"></i>
+          <span id="actionKind">Do this now</span>
+          <span class="asrc" id="actionSource"></span>
+          <span class="aage" id="actionAge"></span>
+          <span class="aage" id="actionExpiry"></span>
+        </div>
+        <div class="aslot-text" id="actionText"></div>
+        <div class="aslot-actions">
+          <button id="actionDismiss" type="button" title="Dismiss this advice until a new recommendation arrives">Dismiss</button>
+          <button id="actionNext" type="button" title="Skip this advice and show the next eligible action">Next</button>
+        </div>
+      </section>
 
-    <div class="drawer">
-      <button class="disclosure" id="actionDrawerToggle" aria-expanded="false" aria-controls="actionDrawerBody"><i class="ph-fill ph-clock-counter-clockwise"></i>advice history <span id="actionCount"></span></button>
-      <div class="drawerbody" id="actionDrawerBody" hidden>
-        <ol class="histlist" id="actionHistory"><li>no advice recorded yet</li></ol>
-        <div class="caption" id="ttsCaption">spoken captions appear here</div>
-      </div>
+      <!-- Recall / purchase guidance -->
+      <section class="purchasepanel" id="purchasePanel" hidden aria-label="Next recall purchase">
+        <div class="pphead"><i class="ph-fill ph-coins" aria-hidden="true"></i>Next recall</div>
+        <div class="ppline"><span class="bpurchase" id="buildPurchase"></span></div>
+        <button class="disclosure" id="purchaseToggle" aria-expanded="false" aria-controls="purchaseDetails">reasons &amp; alternatives</button>
+        <div class="ppdetails" id="purchaseDetails" hidden></div>
+      </section>
     </div>
 
-    <section class="purchasepanel" id="purchasePanel" hidden>
-      <div class="pphead"><i class="ph-fill ph-coins"></i>Next recall</div>
-      <div class="ppline"><span class="bpurchase" id="buildPurchase"></span></div>
-      <button class="disclosure" id="purchaseToggle" aria-expanded="false" aria-controls="purchaseDetails">reasons &amp; alternatives</button>
-      <div class="ppdetails" id="purchaseDetails" hidden></div>
-    </section>
-
+    <!-- ── Objective prep warning ─────────────────────────── -->
     <div class="objprep" id="objectivePrep" hidden></div>
 
-    <div class="buildstrip" id="buildStrip" style="display:none">
-      <span class="blabel"><i class="ph-fill ph-hammer"></i>BUILD</span>
+    <!-- ── Build strip: owned → next → future ──────────────── -->
+    <div class="buildstrip" id="buildStrip" style="display:none" aria-label="Build plan progress">
+      <span class="blabel"><i class="ph-fill ph-hammer" aria-hidden="true"></i>BUILD</span>
       <span class="planstat" id="planStat"></span>
       <span class="hbadge st-mute" id="packBadge" style="display:none"></span>
       <div class="bitems" id="buildItems"></div>
       <span class="berr" id="buildErr"></span>
     </div>
 
+    <!-- ── Advice history drawer ─────────────────────────── -->
+    <div class="drawer">
+      <button class="disclosure" id="actionDrawerToggle" aria-expanded="false" aria-controls="actionDrawerBody">
+        <i class="ph-fill ph-clock-counter-clockwise" aria-hidden="true"></i>Coaching History
+        <span id="actionCount"></span>
+      </button>
+      <div class="drawerbody" id="actionDrawerBody" hidden>
+        <ol class="histlist" id="actionHistory"><li>no advice recorded yet</li></ol>
+        <div class="caption" id="ttsCaption">spoken captions appear here</div>
+      </div>
+    </div>
+
+    <section class="advice-explain" id="adviceExplainPanel" hidden aria-label="Historical advice explanation">
+      <div class="aex-head">
+        <div>
+          <div class="review-sec">WHY THIS ADVICE?</div>
+          <div class="aex-recommendation" id="adviceExplainRecommendation"></div>
+        </div>
+        <button class="review-close" id="adviceExplainClose" type="button" aria-label="Close explanation">×</button>
+      </div>
+      <div class="aex-note" id="adviceExplainContextNote"></div>
+      <div class="aex-saved" id="adviceExplainSaved"></div>
+      <label for="adviceExplainQuestion">Ask a question or compare an alternative</label>
+      <div class="aex-form">
+        <input id="adviceExplainQuestion" type="text" maxlength="500" placeholder="Why Herald instead of second Mountain Drake?">
+        <button class="mbtn primary" id="adviceExplainSubmit" type="button">Ask Gemini</button>
+      </div>
+      <div class="aex-status" id="adviceExplainStatus" role="status" aria-live="polite"></div>
+    </section>
+
+    <!-- ── Main slab: coach readout + 5v5 teams ─────────────── -->
     <div class="slab">
+      <!-- Coach pane (left) -->
       <div class="pane">
-        <div class="ptitle"><i class="ph-fill ph-brain"></i>Coach readout <span class="age" id="coachAge"></span></div>
+        <div class="ptitle">
+          <i class="ph-fill ph-brain" aria-hidden="true"></i>
+          Coach readout
+          <span class="age" id="coachAge"></span>
+        </div>
+
+        <!-- Death report (shown when active) -->
         <div id="deathWrap" style="display:none">
-          <div class="deathhead"><i class="ph-fill ph-skull"></i>Death report
-            <svg id="deathRing" width="15" height="15" viewBox="0 0 15 15" aria-hidden="true" style="margin-left:2px"><circle cx="7.5" cy="7.5" r="6" fill="none" stroke="rgba(224,93,111,.25)" stroke-width="2"/><circle id="deathArc" cx="7.5" cy="7.5" r="6" fill="none" stroke="#E05D6F" stroke-width="2" stroke-dasharray="37.7" stroke-dashoffset="0" stroke-linecap="round" transform="rotate(-90 7.5 7.5)"/></svg>
-            <button class="pinbtn" id="deathPin" aria-pressed="false" aria-label="keep this death report visible" title="pin this report so it does not disappear"><i class="ph-fill ph-push-pin"></i></button>
+          <div class="deathhead">
+            <i class="ph-fill ph-skull" aria-hidden="true"></i>Death report
+            <svg id="deathRing" width="15" height="15" viewBox="0 0 15 15" aria-hidden="true" style="margin-left:2px">
+              <circle cx="7.5" cy="7.5" r="6" fill="none" stroke="rgba(244,63,94,.22)" stroke-width="2"/>
+              <circle id="deathArc" cx="7.5" cy="7.5" r="6" fill="none" stroke="#F43F5E" stroke-width="2" stroke-dasharray="37.7" stroke-dashoffset="0" stroke-linecap="round" transform="rotate(-90 7.5 7.5)"/>
+            </svg>
+            <button class="pinbtn" id="deathPin" aria-pressed="false" aria-label="keep this death report visible" title="pin this report so it does not disappear">
+              <i class="ph-fill ph-push-pin" aria-hidden="true"></i>
+            </button>
             <span class="pinned" id="deathPinnedLabel" hidden>pinned</span>
-            <span class="age" id="deathAge"></span></div>
+            <span class="age" id="deathAge"></span>
+          </div>
           <div id="death"></div>
         </div>
+
+        <!-- Coach readout grid -->
         <div id="coach"><div class="coach-wait">Waiting for the first coach tick…</div></div>
       </div>
-      <div class="vdiv"></div>
+
+      <!-- Vertical divider -->
+      <div class="vdiv" aria-hidden="true"></div>
+
+      <!-- Teams pane (right) -->
       <div class="pane" style="padding:0">
-        <div class="idlemsg" id="idleMsg">Not in a game yet — queue up and this board comes alive.</div>
+        <!-- Idle state -->
+        <div class="idlemsg" id="idleMsg">
+          Not in a game yet — queue up and this board comes alive.
+        </div>
+        <div class="pregame" id="pregamePanel" aria-label="Pre-game status">
+          <div class="pgrows healthbig" id="pregameStatus"></div>
+          <div class="pglinks">
+            <a class="ovlbtn" href="/tactics">OPEN TACTICS</a>
+            <button class="ovlbtn" id="pregamePlanBtn" type="button">EDIT BUILD PLAN</button>
+          </div>
+        </div>
+        <!-- 5v5 matchup grid -->
         <div class="teams">
           <div class="tcol">
-            <div class="ptitle blue" id="teamTitle1"><i class="ph-fill ph-shield"></i>Your team</div>
+            <div class="ptitle blue" id="teamTitle1">
+              <i class="ph-fill ph-shield" aria-hidden="true"></i>Your team
+            </div>
             <div class="tlist" id="team1"></div>
           </div>
           <div class="tcol enemy">
-            <div class="ptitle red" id="teamTitle2"><i class="ph-fill ph-sword"></i>Enemy team</div>
+            <div class="ptitle red" id="teamTitle2">
+              <i class="ph-fill ph-sword" aria-hidden="true"></i>Enemy team
+            </div>
             <div class="tlist" id="team2"></div>
           </div>
         </div>
       </div>
-      <div class="eventsline" id="events"></div>
+
+      <!-- Events ticker (bottom spanning row) -->
+      <div class="eventsline" id="events" aria-live="polite" aria-atomic="false"></div>
     </div>
   </main>
 
+  <!-- ════════════════════════════════════════════════════════ -->
+  <!-- REVIEW VIEW                                             -->
+  <!-- ════════════════════════════════════════════════════════ -->
   <main id="reviewView" class="view" role="tabpanel" aria-labelledby="modeReview" hidden>
+
+    <!-- Post-game review card -->
     <div class="review" id="reviewPanel" style="display:none">
       <div class="review-head">
-        <i class="ph-fill ph-flag-checkered"></i>POST-GAME REVIEW
+        <i class="ph-fill ph-flag-checkered" aria-hidden="true"></i>POST-GAME REVIEW
         <span class="rgame" id="reviewGame"></span>
-        <button class="review-close" id="reviewClose" aria-label="dismiss this review" title="dismiss this review"><i class="ph-fill ph-x"></i></button>
+        <button class="review-close" id="reviewClose" aria-label="dismiss this review" title="dismiss this review">
+          <i class="ph-fill ph-x" aria-hidden="true"></i>
+        </button>
       </div>
       <div class="review-body">
         <div>
@@ -548,34 +1232,46 @@
       </div>
     </div>
 
+    <!-- Timeline strip -->
     <div class="tlstrip" id="tlStrip" style="display:none">
-      <button class="tllabel" id="tlToggle" aria-expanded="false" aria-controls="tlList" title="toggle timeline"><i class="ph-fill ph-clock-counter-clockwise"></i>TIMELINE</button>
+      <button class="tllabel" id="tlToggle" aria-expanded="false" aria-controls="tlList" title="toggle timeline">
+        <i class="ph-fill ph-clock-counter-clockwise" aria-hidden="true"></i>TIMELINE
+      </button>
       <span class="tlbudget" id="tlBudget"></span>
       <div class="tllist" id="tlList"></div>
     </div>
 
+    <!-- Trends strip -->
     <div class="trendstrip" id="trendStrip" style="display:none">
-      <button class="trlabel" id="trToggle" aria-expanded="false" aria-controls="trBody" title="toggle trends"><i class="ph-fill ph-chart-line-up"></i>TRENDS</button>
+      <button class="trlabel" id="trToggle" aria-expanded="false" aria-controls="trBody" title="toggle trends">
+        <i class="ph-fill ph-chart-line-up" aria-hidden="true"></i>TRENDS
+      </button>
       <span class="trsum" id="trSummary"></span>
       <div class="trbody" id="trBody"></div>
     </div>
   </main>
 
+  <!-- ════════════════════════════════════════════════════════ -->
+  <!-- SETUP VIEW                                              -->
+  <!-- ════════════════════════════════════════════════════════ -->
   <main id="setupView" class="view" role="tabpanel" aria-labelledby="modeSetup" hidden>
     <div class="setupgrid">
+
+      <!-- Build plan card -->
       <section class="setupcard" aria-labelledby="setupPlanTitle">
-        <h2 id="setupPlanTitle"><i class="ph-fill ph-hammer"></i>Build plan</h2>
+        <h2 id="setupPlanTitle"><i class="ph-fill ph-hammer" aria-hidden="true"></i>Build plan</h2>
         <p>One <code>PLAN[Champion]: Item -&gt; Item</code> line per champion. Saving backs up to <code>build_intent.txt.bak</code> and writes atomically.</p>
         <div class="planload" id="planLoadNote" role="status" aria-live="polite">plan not loaded yet</div>
         <div class="btnrow"><button class="mbtn" id="planEditBtn" title="edit build plan">Edit build plan</button></div>
         <div class="statusline" id="planGate"></div>
       </section>
 
+      <!-- Gemini connection card -->
       <section class="setupcard" aria-labelledby="setupGeminiTitle">
-        <h2 id="setupGeminiTitle"><i class="ph-fill ph-sparkle"></i>Gemini coaching connection</h2>
+        <h2 id="setupGeminiTitle"><i class="ph-fill ph-sparkle" aria-hidden="true"></i>Gemini coaching connection</h2>
         <p>Connect Gemini directly. Your key is tested before it is saved and stored locally encrypted for this Windows account.</p>
         <label for="geminiApiKey">Gemini API key</label>
-        <input id="geminiApiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Google AI Studio API key" style="width:100%;margin:8px 0 12px">
+        <input id="geminiApiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your Google AI Studio API key" style="width:100%;margin:8px 0 12px;background:#060a12;color:var(--text);border:1px solid var(--line-m);border-radius:var(--r-sm);padding:6px 10px;font-size:12px;">
         <div class="btnrow">
           <button class="mbtn primary" id="geminiConnectBtn">Save key &amp; test</button>
           <button class="mbtn" id="geminiTestBtn" hidden>Test saved key</button>
@@ -584,17 +1280,27 @@
         <p class="note">AutoCoach uses Gemini when a key is connected. The key is never displayed again or sent to LeagueHelper servers.</p>
       </section>
 
+      <!-- Health card -->
       <section class="setupcard" aria-labelledby="setupHealthTitle">
-        <h2 id="setupHealthTitle"><i class="ph-fill ph-heartbeat"></i>Health &amp; sources</h2>
+        <h2 id="setupHealthTitle"><i class="ph-fill ph-heartbeat" aria-hidden="true"></i>Health &amp; sources</h2>
         <div class="healthbig" id="setupHealth"></div>
       </section>
 
+      <!-- Audio & voice card -->
       <section class="setupcard" aria-labelledby="setupAudioTitle">
-        <h2 id="setupAudioTitle"><i class="ph-fill ph-speaker-high"></i>Audio &amp; voice</h2>
+        <h2 id="setupAudioTitle"><i class="ph-fill ph-speaker-high" aria-hidden="true"></i>Audio &amp; voice</h2>
         <div class="audioctl">
-          <label for="ttsVolume">Volume <input type="range" id="ttsVolume" min="0" max="100" step="5" value="90" aria-describedby="ttsVolumeVal"><span class="val" id="ttsVolumeVal">90%</span></label>
-          <label for="ttsRate">Rate <input type="range" id="ttsRate" min="50" max="200" step="5" value="105" aria-describedby="ttsRateVal"><span class="val" id="ttsRateVal">1.05x</span></label>
-          <label for="ttsVoice">Voice <select id="ttsVoice" aria-label="speech voice"><option value="">browser default</option></select></label>
+          <label for="ttsVolume">Volume
+            <input type="range" id="ttsVolume" min="0" max="100" step="5" value="90" aria-describedby="ttsVolumeVal">
+            <span class="val" id="ttsVolumeVal">90%</span>
+          </label>
+          <label for="ttsRate">Rate
+            <input type="range" id="ttsRate" min="50" max="200" step="5" value="105" aria-describedby="ttsRateVal">
+            <span class="val" id="ttsRateVal">1.05x</span>
+          </label>
+          <label for="ttsVoice">Voice
+            <select id="ttsVoice" aria-label="speech voice"><option value="">browser default</option></select>
+          </label>
           <div class="btnrow">
             <button class="mbtn" id="ttsStop" title="stop all speech">Stop all</button>
             <button class="mbtn" id="ttsReplay" title="replay the last spoken line">Replay last</button>
@@ -605,8 +1311,9 @@
         </div>
       </section>
 
+      <!-- Patch / pack / overlay card -->
       <section class="setupcard" aria-labelledby="setupPatchTitle">
-        <h2 id="setupPatchTitle"><i class="ph-fill ph-tag"></i>Patch, pack &amp; overlay</h2>
+        <h2 id="setupPatchTitle"><i class="ph-fill ph-tag" aria-hidden="true"></i>Patch, pack &amp; overlay</h2>
         <div class="healthbig">
           <div class="hrow"><b>patch</b><span id="setupPatch" class="statusline">—</span></div>
           <div class="hrow"><b>pack</b><span id="setupPack" class="statusline">none</span></div>
@@ -615,12 +1322,20 @@
         <p class="note">Browser preview is read-only. Desktop overlay shortcuts: Ctrl+Shift+F10 show/hide, Ctrl+Shift+F11 edit/lock. In edit mode, move the whole overlay, move/scale cards, set opacity and choose a layout. Coaching prompts go to your selected model provider; the cost estimate covers OpenCode sessions only, not direct Gemini usage.</p>
       </section>
 
+      <!-- Updates card -->
       <section class="setupcard updatecard" aria-labelledby="setupUpdatesTitle">
-        <h2 id="setupUpdatesTitle"><i class="ph-fill ph-arrow-clockwise"></i>Updates</h2>
+        <h2 id="setupUpdatesTitle"><i class="ph-fill ph-arrow-clockwise" aria-hidden="true"></i>Updates</h2>
         <div class="healthbig">
           <div class="hrow"><b>current</b><span id="updateCurrent" class="statusline">checking…</span></div>
-          <div class="hrow"><b>channel</b><select id="updateChannel" class="updatesel" aria-label="update channel"><option value="stable">stable</option><option value="beta">beta</option></select></div>
-          <div class="hrow"><b>auto-check</b><label class="checkrow"><input type="checkbox" id="updateAutoCheck" checked> check when idle</label></div>
+          <div class="hrow"><b>channel</b>
+            <select id="updateChannel" class="updatesel" aria-label="update channel">
+              <option value="stable">stable</option>
+              <option value="beta">beta</option>
+            </select>
+          </div>
+          <div class="hrow"><b>auto-check</b>
+            <label class="checkrow"><input type="checkbox" id="updateAutoCheck" checked> check when idle</label>
+          </div>
         </div>
         <div class="btnrow">
           <button class="mbtn" id="updateCheckBtn" title="check GitHub releases now">Check now</button>
@@ -633,19 +1348,33 @@
         <button class="disclosure" id="updateNotesToggle" aria-expanded="false" aria-controls="updateNotes" hidden>release notes</button>
         <div class="ppdetails" id="updateNotes" hidden></div>
       </section>
+
     </div>
   </main>
-</div>
 
+</div><!-- /.shell -->
+
+<!-- ── Build plan modal ───────────────────────────────────── -->
 <div class="modal" id="planModal" aria-hidden="true">
   <div class="modalbox" role="dialog" aria-modal="true" aria-labelledby="planModalTitle" aria-describedby="planNote">
-    <div class="modalhead"><i class="ph-fill ph-hammer"></i><span id="planModalTitle">Edit build plan</span><button class="x" id="planClose" title="close" aria-label="close">×</button></div>
-    <div class="modalnote" id="planNote">One <code>PLAN[Champion]: Item -&gt; Item</code> line per champion; notes are free text. Saving backs up the current file to <code>build_intent.txt.bak</code> and writes atomically. Max 64 KB.</div>
+    <div class="modalhead">
+      <i class="ph-fill ph-hammer" aria-hidden="true"></i>
+      <span id="planModalTitle">Edit build plan</span>
+      <button class="x" id="planClose" title="close" aria-label="close">×</button>
+    </div>
+    <div class="modalnote" id="planNote">
+      One <code>PLAN[Champion]: Item -&gt; Item</code> line per champion; notes are free text.
+      Saving backs up the current file to <code>build_intent.txt.bak</code> and writes atomically. Max 64 KB.
+    </div>
     <div class="modalnote" id="planNames"></div>
     <label class="sr-only" for="planText">Build plan text</label>
     <textarea id="planText" spellcheck="false" aria-describedby="planNote planNames planLoadNote" placeholder="PLAN[Nunu &amp; Willump]: Haunting Guise -> Liandry's Torment"></textarea>
     <div class="modalerr" id="planErr" role="status" aria-live="polite"></div>
-    <div class="modalrow"><span class="modalstatus" id="planStatus" role="status" aria-live="polite"></span><button class="mbtn" id="planReload">Reload</button><button class="mbtn primary" id="planSave">Save</button></div>
+    <div class="modalrow">
+      <span class="modalstatus" id="planStatus" role="status" aria-live="polite"></span>
+      <button class="mbtn" id="planReload">Reload</button>
+      <button class="mbtn primary" id="planSave">Save</button>
+    </div>
   </div>
 </div>
 
@@ -706,6 +1435,8 @@ let healthAvailable = null;
 let healthAt = 0;
 let serverReachable = null;
 let gameStatus = 'connecting';
+let gameReason = '';
+let coachWorker = null;
 let lastHealthDraw = 0;
 let currentMode = 'live';
 let activeAction = null;
@@ -714,6 +1445,8 @@ let fallbackActions = [];
 let serverAction = null;
 let actionAvailable = null;
 let actionHistory = [];
+let dismissedActionIds = [];
+let dismissedBeforeMs = null;
 let deathPinned = false;
 let pendingDeath = null;
 let planRevision = null;
@@ -1155,6 +1888,60 @@ function isStale(){
   return age == null || age > FRESH_WINDOW_MS / 1000;
 }
 
+function noGameDetail(reason){
+  if (reason === 'client_unreachable') return 'Live Client API not reachable (client_unreachable) \u2014 normal while no match is running';
+  if (reason === 'no_active_game') return 'Live Client API reachable, no active game';
+  return 'no active game reported' + (reason ? ' (' + reason + ')' : '');
+}
+
+/* Diagnostics are shown as reported, minus local paths and anything key-shaped. */
+function safeDiag(value){
+  return String(value == null ? '' : value)
+    .replace(/(?:file:\/*)?[A-Za-z]:[\\/][^'"\n,;]*/g, '[path]')
+    .replace(/\/(?:home|Users)\/[^\s'",;]+/g, '[path]')
+    .replace(/\b(?:AIza|sk-|ghp_|gho_)[\w-]{8,}|\b[A-Za-z0-9_-]{32,}\b/g, '[redacted]')
+    .replace(/\s+/g, ' ').trim().slice(0, 200);
+}
+
+/* Message for a coach file that says OUT OF GAME. Only a fresh live game makes
+   that a contradiction; a reported worker error is always shown with it. */
+function coachIdleMessage(liveNow, worker){
+  if (!liveNow) return 'Coach idle \u2014 not in a game.';
+  const error = worker && worker.error ? safeDiag(worker.error) : '';
+  return 'Game is live, but the coach has not reported yet. Check AutoCoach.' + (error ? ' Reported error: ' + error : '');
+}
+function gameLiveNow(){
+  return !!(state.inGame && num(state.time) != null && !isStale());
+}
+function coachContradictsGame(j){
+  return !!(isObj(j) && typeof j.text === 'string' && j.text.trim() === 'OUT OF GAME' && gameLiveNow());
+}
+
+function pregameCoachText(){
+  const info = panelInfo.get('coach');
+  const st = coachWorker && coachWorker.status ? coachWorker.status : '';
+  const error = coachWorker && coachWorker.error ? safeDiag(coachWorker.error) : '';
+  if (error) return { text: (st || 'error') + ' \u2014 ' + error, ok: false };
+  if (!info) return { text: 'checking\u2026', ok: true };
+  if (info.st === 'missing') return { text: 'no output yet \u2014 check that AutoCoach is running', ok: false };
+  if (info.st !== 'ok') return { text: info.st + (info.detail ? ' \u2014 ' + safeDiag(info.detail) : ''), ok: false };
+  if (!st || st === 'no_game' || st === 'unknown') return { text: 'idle \u2014 waiting for a game', ok: true };
+  return { text: st, ok: st === 'ok' || st === 'starting' };
+}
+function renderPregame(){
+  const el = document.getElementById('pregameStatus');
+  if (!el || state.inGame) return;
+  const conn = connectionInfo();
+  const coach = pregameCoachText();
+  const plan = panelInfo.get('plan');
+  const planOk = !plan || plan.st === 'ok' || plan.st === 'missing' || plan.st === 'no_game';
+  const row = (label, text, ok) => '<div class="hrow"><b>' + label + '</b><span class="statusline' + (ok ? '' : ' warn') + '">' + esc(text) + '</span></div>';
+  const html = row('live client', conn.detail || conn.text, conn.cls !== 'st-dead' && conn.cls !== 'st-wait')
+    + row('coach', coach.text, coach.ok)
+    + row('build plan', plan ? plan.st + (plan.detail ? ' \u2014 ' + safeDiag(plan.detail) : '') : 'checking\u2026', planOk);
+  if (el.innerHTML !== html) el.innerHTML = html;
+}
+
 function connectionInfo(){
   if (serverReachable === false) return { cls: 'st-dead', text: 'offline', detail: 'UI server unreachable' };
   if (serverReachable === null) return { cls: 'st-mute', text: 'connecting', detail: 'waiting for first response' };
@@ -1164,7 +1951,7 @@ function connectionInfo(){
     if (isStale()) return { cls: 'st-wait', text: 'stale', detail: 'last live snapshot ' + (age != null ? relAge(age) : 'unknown') + ' ago' };
     return { cls: 'st-live', text: 'live', detail: 'fresh snapshot' };
   }
-  if (gameStatus === 'no_game') return { cls: 'st-mute', text: 'no game', detail: 'client reachable, no active game' };
+  if (gameStatus === 'no_game') return { cls: 'st-mute', text: 'no game', detail: noGameDetail(gameReason) };
   return { cls: 'st-info', text: 'server live', detail: 'dashboard server reachable' };
 }
 
@@ -1227,7 +2014,7 @@ function renderHealthTooltip(){
     const db = isObj(healthData.db) ? healthData.db : null;
     const lcu = isObj(healthData.lcu) ? healthData.lcu : null;
     lines.push('server: up ' + relAge(healthData.uptimeSec) + (healthData.ok ? '' : ' \u00b7 degraded: ' + ((healthData.problems || []).join('/') || '?')));
-    lines.push('db: ' + (db ? (db.ok ? 'ok' : (db.status || 'error') + (db.error ? ' \u2014 ' + db.error : '')) : 'unknown'));
+    lines.push('db: ' + (db ? (db.ok ? 'ok' : (db.status || 'error') + (db.error ? ' \u2014 ' + safeDiag(db.error) : '')) : 'unknown'));
     if (lcu) lines.push('lcu: ' + (lcu.status || 'unknown') + (lcu.reachable === false ? ' (unreachable)' : ''));
     if (healthData.sessionId) lines.push('session: ' + healthData.sessionId);
   } else if (healthAvailable === false) {
@@ -1246,8 +2033,8 @@ function renderHealthTooltip(){
     if (healthData) {
       const db = isObj(healthData.db) ? healthData.db : null;
       const lcu = isObj(healthData.lcu) ? healthData.lcu : null;
-      rows.push('<div class="hrow"><b>server</b><span class="statusline ' + (healthData.ok ? 'ok' : 'warn') + '">up ' + esc(relAge(healthData.uptimeSec)) + (healthData.ok ? '' : ' \u00b7 degraded') + '</span></div>');
-      rows.push('<div class="hrow"><b>database</b><span class="statusline ' + (db && db.ok ? 'ok' : 'warn') + '">' + esc(db ? (db.ok ? 'ok' : (db.status || 'error')) : 'unknown') + '</span></div>');
+      rows.push('<div class="hrow"><b>server</b><span class="statusline ' + (healthData.ok ? 'ok' : 'warn') + '">up ' + esc(relAge(healthData.uptimeSec)) + esc(healthData.ok ? '' : ' \u00b7 degraded' + ((healthData.problems || []).length ? ': ' + healthData.problems.join(', ') : '')) + '</span></div>');
+      rows.push('<div class="hrow"><b title="OpenCode usage database, used only for cost tracking">cost database</b><span class="statusline ' + (db && db.ok ? 'ok' : 'warn') + '">' + esc(db ? (db.ok ? 'ok' : (db.status || 'error') + (db.error ? ' \u2014 ' + safeDiag(db.error) : '')) : 'unknown') + '</span></div>');
       if (lcu) rows.push('<div class="hrow"><b>live client</b><span class="statusline ' + (lcu.status === 'live' ? 'ok' : 'warn') + '">' + esc(lcu.status || 'unknown') + (lcu.reachable === false ? ' (unreachable)' : '') + '</span></div>');
       if (healthData.sessionId) rows.push('<div class="hrow"><b>session</b><span class="statusline">' + esc(String(healthData.sessionId)) + '</span></div>');
     } else if (healthAvailable === false) {
@@ -1325,6 +2112,7 @@ function updateHealthUI(force){
 
   paintPanelAges();
   renderHealthTooltip();
+  renderPregame();
 }
 
 function applyStaleUI(){
@@ -1383,15 +2171,18 @@ function makeAction(kind, text, opts){
     : (num(o.ageSec) != null ? nowMs - Math.max(0, num(o.ageSec)) * 1000 : nowMs);
   const expiresMs = timeMs(o.expiresAt) != null ? timeMs(o.expiresAt)
     : nowMs + (num(o.ttlMs) != null ? Math.max(1000, num(o.ttlMs)) : meta.ttlMs);
-  const clean = String(text == null ? '' : text).replace(/\s+/g, ' ').trim().slice(0, 400);
+  const clean = String(text == null ? '' : text).replace(/\s+/g, ' ').trim().slice(0, 2000);
   if (!clean) return null;
+  const sessionId = o.sessionId == null ? null : String(o.sessionId);
+  const id = typeof o.id === 'string' && o.id ? o.id : (k + '|' + (sessionId || '') + '|' + Math.floor(observedMs));
   return {
+    id: id,
     kind: k,
     priority: num(o.priority) != null ? num(o.priority) : meta.priority,
     text: clean,
     observedMs: observedMs,
     expiresMs: expiresMs,
-    sessionId: o.sessionId == null ? null : String(o.sessionId),
+    sessionId: sessionId,
     source: typeof o.source === 'string' && o.source ? o.source.slice(0, 40) : (k + ' advice'),
     seq: ++actionSeq
   };
@@ -1405,10 +2196,16 @@ function pruneActions(){
   return nowMs;
 }
 
+function isActionDismissed(action){
+  if (!action) return false;
+  if (action.id && dismissedActionIds.indexOf(action.id) >= 0) return true;
+  return dismissedBeforeMs != null && action.observedMs <= dismissedBeforeMs;
+}
+
 function selectAction(){
   const nowMs = pruneActions();
-  if (serverAction && serverAction.expiresMs > nowMs && !sessionMismatch(serverAction.sessionId)) return serverAction;
-  const live = fallbackActions.slice().sort((a, b) => (b.priority - a.priority) || (b.observedMs - a.observedMs) || (b.seq - a.seq));
+  if (serverAction && serverAction.expiresMs > nowMs && !sessionMismatch(serverAction.sessionId) && !isActionDismissed(serverAction)) return serverAction;
+  const live = fallbackActions.filter(a => !isActionDismissed(a)).slice().sort((a, b) => (b.priority - a.priority) || (b.observedMs - a.observedMs) || (b.seq - a.seq));
   return live[0] || null;
 }
 
@@ -1424,14 +2221,35 @@ function recordAdvice(entry, displaced){
 function renderActionHistory(){
   const list = document.getElementById('actionHistory');
   const count = document.getElementById('actionCount');
-  if (count) count.textContent = actionHistory.length ? '(' + actionHistory.length + ')' : '';
   if (!list) return;
+  const saved = lastTimeline && Array.isArray(lastTimeline.history) && lastTimeline.history.length
+    ? lastTimeline.history.slice(0, 30)
+    : (lastTimeline && Array.isArray(lastTimeline.advice) ? lastTimeline.advice.slice().reverse().slice(0, 30) : []);
+  const historySig = saved.length
+    ? 'timeline:' + saved.map(a => String(a.id)).join('|')
+    : 'local:' + actionHistory.map(h => h.sig).join('|');
+  if (count) count.textContent = saved.length ? '(' + saved.length + ')' : (actionHistory.length ? '(' + actionHistory.length + ')' : '');
+  if (list.dataset.historySig === historySig) return;
+  list.dataset.historySig = historySig;
+  if (saved.length) {
+    list.innerHTML = saved.map(a => {
+      const id = num(a.id);
+      const why = id != null ? ' <button class="why-advice" type="button" data-advice-id="' + Math.round(id) + '">Why?</button>' : '';
+      const started = num(a.started_at);
+      const day = started != null && started > 0 ? new Date(started).toLocaleDateString() : '';
+      const gameLabel = (a.champ ? esc(a.champ) + ' · ' : '') + (day ? day + ' · ' : '') + tlClock(a.t_game);
+      return '<li><span class="htime">' + gameLabel + '</span><span class="hkind">' + esc(a.kind || 'coach') + '</span>' +
+        highlight(String(a.text || '')) + why + '</li>';
+    }).join('');
+    return;
+  }
+  if (count) count.textContent = actionHistory.length ? '(' + actionHistory.length + ')' : '';
   if (!actionHistory.length) { list.innerHTML = '<li>no advice recorded yet</li>'; return; }
   list.innerHTML = actionHistory.map(h => {
     const t = new Date(h.at);
     const hh = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') + ':' + String(t.getSeconds()).padStart(2, '0');
     return '<li><span class="htime">' + hh + '</span><span class="hkind ' + esc(h.kind) + '">' + esc(h.kind) + '</span>' +
-      highlight(h.text.slice(0, 240)) + (h.displaced ? ' <span class="htime">(not shown)</span>' : '') + '</li>';
+      highlight(h.text) + (h.displaced ? ' <span class="htime">(not shown)</span>' : '') + '</li>';
   }).join('');
 }
 
@@ -1495,6 +2313,35 @@ function renderActionSlot(){
   updateActionMeta();
 }
 
+function actionQueryUrl(){
+  const params = [];
+  dismissedActionIds.slice(-20).forEach(id => params.push('exclude=' + encodeURIComponent(id)));
+  if (dismissedBeforeMs != null) params.push('afterMs=' + encodeURIComponent(String(Math.floor(dismissedBeforeMs))));
+  return '/api/action' + (params.length ? '?' + params.join('&') : '');
+}
+
+function skipActiveAction(){
+  if (!activeAction) return;
+  const id = activeAction.id;
+  if (id && dismissedActionIds.indexOf(id) < 0) dismissedActionIds.push(id);
+  if (dismissedActionIds.length > 20) dismissedActionIds = dismissedActionIds.slice(-20);
+  serverAction = null;
+  fallbackActions = fallbackActions.filter(a => !id || a.id !== id);
+  activeAction = null;
+  renderActionSlot();
+  pollAction();
+}
+
+function dismissActiveAction(){
+  if (!activeAction) return;
+  dismissedBeforeMs = Math.max(dismissedBeforeMs == null ? 0 : dismissedBeforeMs, activeAction.observedMs);
+  serverAction = null;
+  fallbackActions = fallbackActions.filter(a => a.observedMs > dismissedBeforeMs);
+  activeAction = null;
+  renderActionSlot();
+  pollAction();
+}
+
 function registerAction(kind, text, opts){
   if (!state.inGame && kind !== 'death') return null;
   const a = makeAction(kind, text, opts);
@@ -1524,7 +2371,8 @@ function ingestServerAction(j){
     ageSec: raw.ageSec,
     expiresAt: raw.expiresAt,
     sessionId: raw.sessionId,
-    source: typeof raw.source === 'string' && raw.source ? raw.source : 'action stream'
+    source: typeof raw.source === 'string' && raw.source ? raw.source : 'action stream',
+    id: typeof raw.id === 'string' ? raw.id : ''
   });
   serverAction = a;
   if (!serverAction) return;
@@ -1540,6 +2388,8 @@ function clearLiveSession(){
   fallbackActions = [];
   serverAction = null;
   activeAction = null;
+  dismissedActionIds = [];
+  dismissedBeforeMs = null;
   deathPinned = false;
   pendingDeath = null;
   ttsClearQueue('session changed');
@@ -1606,6 +2456,28 @@ async function postJson(url, body, timeoutMs){
     return { status: r.status, ok: r.ok, json: json, badJson: badJson };
   } finally { clearTimeout(to); }
 }
+
+const actionDismissBtn = document.getElementById('actionDismiss');
+if (actionDismissBtn) actionDismissBtn.addEventListener('click', dismissActiveAction);
+const actionNextBtn = document.getElementById('actionNext');
+if (actionNextBtn) actionNextBtn.addEventListener('click', skipActiveAction);
+const actionHistoryList = document.getElementById('actionHistory');
+if (actionHistoryList) actionHistoryList.addEventListener('click', event => {
+  const button = event.target && event.target.closest ? event.target.closest('[data-advice-id]') : null;
+  if (button) openAdviceExplain(Number(button.getAttribute('data-advice-id')));
+});
+const adviceExplainClose = document.getElementById('adviceExplainClose');
+if (adviceExplainClose) adviceExplainClose.addEventListener('click', () => {
+  const panel = document.getElementById('adviceExplainPanel');
+  if (panel) panel.hidden = true;
+  currentExplainAdviceId = null;
+});
+const adviceExplainSubmit = document.getElementById('adviceExplainSubmit');
+if (adviceExplainSubmit) adviceExplainSubmit.addEventListener('click', submitAdviceExplanation);
+const adviceExplainQuestion = document.getElementById('adviceExplainQuestion');
+if (adviceExplainQuestion) adviceExplainQuestion.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); submitAdviceExplanation(); }
+});
 
 const geminiKeyInput = document.getElementById('geminiApiKey');
 const geminiConnectBtn = document.getElementById('geminiConnectBtn');
@@ -2120,6 +2992,7 @@ function renderIdle(kind, msg){
   document.getElementById('death').innerHTML = '';
   document.getElementById('deathAge').textContent = '';
   deathAnchor = null;
+  document.getElementById('liveView').classList.add('is-pregame');
   document.getElementById('idleMsg').style.display = 'flex';
   document.getElementById('idleMsg').innerHTML = esc(msg);
   document.querySelector('.teams').style.display = 'none';
@@ -2145,6 +3018,7 @@ function render(s){
   state = s;
   state.inGame = true;
   state.stale = false;
+  document.getElementById('liveView').classList.remove('is-pregame');
   document.getElementById('idleMsg').style.display = 'none';
   document.querySelector('.teams').style.display = 'grid';
   const all = [...teams.mine, ...teams.foe];
@@ -2177,6 +3051,7 @@ function handleGame(j){
   if (!versionResolved && validVersion(j.assetVersion)) setCdnVersion(j.assetVersion);
   const status = typeof j.status === 'string' ? j.status : (j.inGame ? 'live' : 'no_game');
   gameStatus = status;
+  gameReason = typeof j.reason === 'string' ? j.reason : '';
   if (status === 'live' && j.inGame) {
     markPanel('game', 'ok', '');
     wasInGame = true;
@@ -2236,6 +3111,11 @@ async function pollGame(){
 function renderCoach(j){
   if (!isObj(j)) return;
   const el = document.getElementById('coach');
+  if (coachContradictsGame(j)) {
+    lastCoachText = 'OUT OF GAME';
+    el.innerHTML = '<div class="coach-wait">' + esc(coachIdleMessage(true, j.worker)) + '</div>';
+    return;
+  }
   const age = num(j.sourceAgeSec) != null ? num(j.sourceAgeSec) : num(j.age);
   const mismatch = j.mismatch === true || sessionMismatch(j.sessionId);
   if (mismatch) {
@@ -2250,7 +3130,7 @@ function renderCoach(j){
   if (changed) chime('tick');
   if (text) lastCoachText = text;
   if (!text) { el.innerHTML = '<div class="coach-wait">Waiting for the first coach tick…</div>'; return; }
-  if (text === 'OUT OF GAME') { el.innerHTML = '<div class="coach-wait">Coach idle — not in a game.</div>'; return; }
+  if (text === 'OUT OF GAME') { el.innerHTML = '<div class="coach-wait">' + esc(coachIdleMessage(false)) + '</div>'; return; }
   let html = '', threatHtml = '', threatCount = 0, hadAction = false;
   for (const raw of text.split(/\r?\n/)) {
     const l = tidy(raw).trim();
@@ -2431,10 +3311,12 @@ async function pollCoach(){
     const st = typeof j.status === 'string' ? j.status : 'ok';
     const age = num(j.sourceAgeSec) != null ? num(j.sourceAgeSec) : num(j.age);
     if (st === 'ok' || st === 'missing') setSourceAge('coach', st === 'ok' ? age : null);
+    coachWorker = isObj(j.worker) ? j.worker : null;
     renderCoach(j);
     if (st === 'error') { markPanel('coach', 'error', 'file read error'); setPanelAge('coachAge', 'read error', 'err'); }
     else if (st === 'unstable') { markPanel('coach', 'unstable', 'unstable file read'); setPanelAge('coachAge', 'unstable read', 'warn'); }
     else if (st === 'missing') { markPanel('coach', 'missing', 'no output yet'); setPanelAge('coachAge', 'no output yet', ''); }
+    else if (coachContradictsGame(j)) { markPanel('coach', 'not reporting', 'coach file still says OUT OF GAME during a live game'); setPanelAge('coachAge', 'not reporting', 'warn'); }
     else if (j.mismatch === true) { markPanel('coach', 'mismatch', 'advice session differs from live game'); setPanelAge('coachAge', 'wrong session', 'err'); }
     else { markPanel('coach', 'ok', ''); setPanelAge('coachAge', age != null ? relAge(age) + ' old' : 'source ok', age != null && age > 90 ? 'warn' : 'ok'); }
   } catch (e) { serverReachable = false; markPanel('coach', 'offline', 'UI server unreachable'); setPanelAge('coachAge', 'server offline', 'err'); }
@@ -2459,7 +3341,7 @@ async function pollDeath(){
 
 async function pollAction(){
   try {
-    const r = await fetchJson('/api/action', 8000);
+    const r = await fetchJson(actionQueryUrl(), 8000);
     if (r.status === 404) {
       if (actionAvailable !== false) { actionAvailable = false; panelOk('action'); }
       ingestServerAction(null);
@@ -2506,6 +3388,7 @@ async function pollPurchase(){
 let tlOpen = false;
 let tlAvailable = null;
 let lastTimeline = null;
+let currentExplainAdviceId = null;
 let reviewAvailable = null;
 let lastReview = null;
 let reviewDismissedGame = null;
@@ -2544,7 +3427,7 @@ function renderTimeline(){
   rows.sort((x, y) => (num(x.ts) || 0) - (num(y.ts) || 0));
   const tail = rows.slice(-14);
   list.innerHTML = tail.length
-    ? tail.map(r => `<span class="tlentry ${esc(r.cls)}"><b>${tlClock(r.t)}</b>${esc(r.text.slice(0, 160))}</span>`).join('')
+    ? tail.map(r => `<span class="tlentry ${esc(r.cls)}" title="${esc(r.text)}"><b>${tlClock(r.t)}</b>${esc(r.text.slice(0, 160))}</span>`).join('')
     : '<span class="tlentry">no timeline entries yet</span>';
   strip.style.display = 'flex';
   strip.classList.toggle('open', tlOpen);
@@ -2584,9 +3467,121 @@ async function pollTimeline(){
         }
       }
     }
+    const activeHistoryDetail = currentExplainAdviceId != null ? findTimelineAdvice(currentExplainAdviceId) : null;
     lastTimeline = j;
+    if (activeHistoryDetail) {
+      const refreshed = findTimelineAdvice(currentExplainAdviceId);
+      if (refreshed) {
+        refreshed.meta = activeHistoryDetail.meta;
+        refreshed.explanations = activeHistoryDetail.explanations;
+      }
+    }
     renderTimeline();
+    renderActionHistory();
   } catch (e) { /* keep the last timeline view */ }
+}
+
+function findTimelineAdvice(adviceId){
+  const history = lastTimeline && Array.isArray(lastTimeline.history) ? lastTimeline.history : [];
+  const current = lastTimeline && Array.isArray(lastTimeline.advice) ? lastTimeline.advice : [];
+  return history.find(a => Number(a && a.id) === Number(adviceId)) ||
+    current.find(a => Number(a && a.id) === Number(adviceId)) || null;
+}
+
+function renderSavedAdviceExplanations(row){
+  const target = document.getElementById('adviceExplainSaved');
+  if (!target) return;
+  const saved = row && Array.isArray(row.explanations) ? row.explanations : [];
+  target.innerHTML = saved.map(item =>
+    '<article><div class="aex-question">Q: ' + esc(String(item.question || '')) + '</div>' +
+    '<p>' + esc(String(item.answer || '')) + '</p></article>'
+  ).join('');
+}
+
+async function openAdviceExplain(adviceId){
+  const row = findTimelineAdvice(adviceId);
+  const panel = document.getElementById('adviceExplainPanel');
+  if (!row || !panel) return;
+  currentExplainAdviceId = Number(row.id);
+  const recommendation = document.getElementById('adviceExplainRecommendation');
+  const note = document.getElementById('adviceExplainContextNote');
+  const question = document.getElementById('adviceExplainQuestion');
+  const submit = document.getElementById('adviceExplainSubmit');
+  const status = document.getElementById('adviceExplainStatus');
+  if (recommendation) recommendation.textContent = String(row.text || '');
+  if (note) note.textContent = 'Loading the original decision-time record…';
+  if (question) question.value = '';
+  if (status) status.textContent = '';
+  if (submit) submit.disabled = true;
+  renderSavedAdviceExplanations(row);
+  panel.hidden = false;
+  const requestedId = currentExplainAdviceId;
+  try {
+    const response = await fetchJson('/api/advice/detail?id=' + encodeURIComponent(String(requestedId)), 8000);
+    if (currentExplainAdviceId !== requestedId) return;
+    const detail = response && response.json;
+    if (!response || !response.ok || !detail || !detail.ok || !detail.advice) throw new Error('Historical advice record not found.');
+    const latestRow = findTimelineAdvice(requestedId) || row;
+    latestRow.meta = isObj(detail.advice.meta) ? detail.advice.meta : {};
+    latestRow.explanations = Array.isArray(detail.advice.explanations) ? detail.advice.explanations : [];
+    const hasContext = isObj(latestRow.meta.decisionContext) && Object.keys(latestRow.meta.decisionContext).length > 0;
+    if (note) note.textContent = hasContext
+      ? (isObj(latestRow.meta.decision)
+        ? 'Decision-time snapshot and a concise original decision summary were saved. Explanation uses that historical record only.'
+        : 'Decision-time snapshot was saved. The original alternative analysis was not recorded; comparisons will be labelled retrospective.')
+      : 'This is older advice without a decision-time snapshot. Its original reasoning cannot be reliably reconstructed.';
+    if (status) status.textContent = hasContext ? '' : 'Historical evidence unavailable for this recommendation.';
+    if (submit) submit.disabled = !hasContext;
+    renderSavedAdviceExplanations(latestRow);
+  } catch (e) {
+    if (currentExplainAdviceId === requestedId && status) status.textContent = 'Could not load historical record: ' + String(e && e.message ? e.message : e);
+  }
+}
+
+async function submitAdviceExplanation(){
+  if (currentExplainAdviceId == null) return;
+  const adviceId = currentExplainAdviceId;
+  const question = document.getElementById('adviceExplainQuestion');
+  const submit = document.getElementById('adviceExplainSubmit');
+  const status = document.getElementById('adviceExplainStatus');
+  const value = question ? question.value.trim() : '';
+  if (!value) { if (status) status.textContent = 'Enter a question first.'; return; }
+  const selected = findTimelineAdvice(adviceId);
+  const meta = selected && isObj(selected.meta) ? selected.meta : {};
+  if (!isObj(meta.decisionContext) || !Object.keys(meta.decisionContext).length) {
+    if (status) status.textContent = 'Historical evidence unavailable for this recommendation.';
+    return;
+  }
+  if (submit) submit.disabled = true;
+  if (status) status.textContent = 'Asking Gemini using the saved decision-time evidence…';
+  try {
+    const result = await postJson('/api/advice/explain', { adviceId: adviceId, question: value }, 90000);
+    if (currentExplainAdviceId !== adviceId) return;
+    if (result.ok && result.json && result.json.ok) {
+      const row = findTimelineAdvice(adviceId);
+      if (row) {
+        if (!Array.isArray(row.explanations)) row.explanations = [];
+        row.explanations.unshift({
+          id: result.json.explanationId,
+          question: result.json.question,
+          answer: result.json.answer,
+          model: result.json.model,
+          created_at: Date.now()
+        });
+        row.explanations = row.explanations.slice(0, 3);
+        renderSavedAdviceExplanations(row);
+      }
+      if (status) status.textContent = 'Explanation saved to Coaching History.';
+      if (question) question.value = '';
+    } else {
+      const message = result.json && result.json.message ? result.json.message : 'Could not explain this recommendation.';
+      if (status) status.textContent = message;
+    }
+  } catch (e) {
+    if (currentExplainAdviceId === adviceId && status) status.textContent = 'Explanation request failed: ' + String(e && e.message ? e.message : e);
+  } finally {
+    if (currentExplainAdviceId === adviceId && submit) submit.disabled = false;
+  }
 }
 
 function reviewGameLabel(j){
@@ -3501,6 +4496,11 @@ if (trToggleEl) trToggleEl.addEventListener('click', () => {
 });
 const planEditBtn = document.getElementById('planEditBtn');
 if (planEditBtn) planEditBtn.addEventListener('click', openPlanEditor);
+const pregamePlanBtn = document.getElementById('pregamePlanBtn');
+if (pregamePlanBtn) pregamePlanBtn.addEventListener('click', () => {
+  setMode('setup');
+  if (planEditBtn && planEditBtn.style.display !== 'none') { planEditBtn.focus(); openPlanEditor(); }
+});
 const planCloseEl = document.getElementById('planClose');
 if (planCloseEl) planCloseEl.addEventListener('click', closePlanEditor);
 const planReloadEl = document.getElementById('planReload');

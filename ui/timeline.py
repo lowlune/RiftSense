@@ -18,7 +18,7 @@ DB_PATH = os.environ.get('LEAGUEHELPER_TIMELINE_DB') or os.path.join(DATA_DIR, '
 DEFAULT_BUDGET = int(os.environ.get('LEAGUEHELPER_INFERENCE_BUDGET', '40'))
 MAX_TEXT = 4000
 MAX_JSON = 8000
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 _lock = threading.Lock()
 
@@ -71,6 +71,9 @@ def _init(con):
         ' id INTEGER PRIMARY KEY AUTOINCREMENT, game_id INTEGER,'
         ' t_game REAL, at_ts INTEGER, kind TEXT, text TEXT,'
         ' session_id TEXT, meta_json TEXT);'
+        'CREATE TABLE IF NOT EXISTS advice_explanations ('
+        ' id INTEGER PRIMARY KEY AUTOINCREMENT, advice_id INTEGER NOT NULL,'
+        ' question TEXT NOT NULL, answer TEXT NOT NULL, model TEXT, created_at INTEGER NOT NULL);'
         'CREATE TABLE IF NOT EXISTS inference ('
         ' id INTEGER PRIMARY KEY AUTOINCREMENT, game_id INTEGER, request_id TEXT,'
         ' started_at INTEGER, finished_at INTEGER, status TEXT,'
@@ -84,6 +87,7 @@ def _init(con):
         'CREATE INDEX IF NOT EXISTS idx_games_session ON games(session_id, ended_at);'
         'CREATE INDEX IF NOT EXISTS idx_events_game ON events(game_id, at_ts);'
         'CREATE INDEX IF NOT EXISTS idx_advice_game ON advice(game_id, at_ts);'
+        'CREATE INDEX IF NOT EXISTS idx_advice_explanations_advice ON advice_explanations(advice_id, created_at);'
         'CREATE INDEX IF NOT EXISTS idx_inference_game ON inference(game_id, request_id);'
         'CREATE INDEX IF NOT EXISTS idx_intervals_game ON intervals(game_id, started_at);'
         'CREATE INDEX IF NOT EXISTS idx_quarantine_session ON quarantine(session_id, at_ts);'
@@ -381,6 +385,56 @@ def record_advice(kind, text, t_game=None, session_id=None, meta=None):
         return {'ok': True, 'kind': kind, 'gameId': game_id}
 
 
+def record_explanation(advice_id, question, answer, model=None):
+    advice_id = _clean_int(advice_id)
+    question = _clean(question, 500)
+    answer = _clean(answer, 4000)
+    model = _clean(model, 80)
+    if advice_id is None or advice_id <= 0:
+        raise ValueError('valid advice id required')
+    if not question or not question.strip():
+        raise ValueError('question required')
+    if not answer or not answer.strip():
+        raise ValueError('answer required')
+    with _writer() as con:
+        exists = con.execute('SELECT id FROM advice WHERE id=?', (advice_id,)).fetchone()
+        if not exists:
+            return {'ok': False, 'error': 'advice_not_found'}
+        cur = con.execute(
+            'INSERT INTO advice_explanations (advice_id, question, answer, model, created_at)'
+            ' VALUES (?,?,?,?,?)',
+            (advice_id, question.strip(), answer.strip(), model, _now_ms()))
+        return {'ok': True, 'id': int(cur.lastrowid), 'adviceId': advice_id}
+
+
+def advice_detail(advice_id):
+    advice_id = _clean_int(advice_id)
+    if advice_id is None or advice_id <= 0:
+        return None
+    con = _read_connect()
+    try:
+        row = con.execute(
+            'SELECT id, game_id, t_game, at_ts, kind, text, session_id, meta_json'
+            ' FROM advice WHERE id=?', (advice_id,)).fetchone()
+        if not row:
+            return None
+        result = dict(row)
+        try:
+            meta = json.loads(result.get('meta_json') or '{}')
+            if not isinstance(meta, dict):
+                meta = {}
+        except (TypeError, ValueError):
+            meta = {}
+        result.pop('meta_json', None)
+        result['meta'] = meta
+        result['explanations'] = [dict(item) for item in con.execute(
+            'SELECT id, question, answer, model, created_at FROM advice_explanations'
+            ' WHERE advice_id=? ORDER BY id', (advice_id,)).fetchall()]
+        return result
+    finally:
+        con.close()
+
+
 def record_inference(request_id, status='started', t_game=None, session_id=None,
                      started_at=None, finished_at=None, tokens_in=None, tokens_out=None,
                      cost=None, reason=None):
@@ -560,11 +614,30 @@ def recent(limit=50):
                 ' WHERE game_id=? ORDER BY id DESC LIMIT ?', (game_id, limit)).fetchall()]
         events.reverse()
         advice.reverse()
+        history = [dict(r) for r in con.execute(
+            'SELECT a.id, a.game_id, g.champ, g.started_at, a.t_game, a.at_ts,'
+            ' a.kind, a.text, a.session_id, a.meta_json'
+            ' FROM advice a LEFT JOIN games g ON g.id=a.game_id'
+            ' ORDER BY a.id DESC LIMIT ?', (limit,)).fetchall()]
+        for item in history:
+            try:
+                meta = json.loads(item.get('meta_json') or '{}')
+                if not isinstance(meta, dict):
+                    meta = {}
+            except (TypeError, ValueError):
+                meta = {}
+            item['hasDecisionContext'] = bool(meta.get('decisionContext'))
+            item['hasDecision'] = bool(meta.get('decision'))
+            item.pop('meta_json', None)
+            item['explanationCount'] = int(con.execute(
+                'SELECT COUNT(*) FROM advice_explanations WHERE advice_id=?',
+                (item['id'],)).fetchone()[0])
         return {
             'ok': True,
             'game': game,
             'events': events,
             'advice': advice,
+            'history': history,
             'inference': _budget(con, game_id),
             'coverage': coverage(game_id=game_id) if game_id else _empty_coverage(con),
             'quarantine': {'count': _quarantine_count(con)},
@@ -606,7 +679,17 @@ def game_summary(game_id):
         summary['events'] = [dict(r) for r in con.execute(
             'SELECT t_game, at_ts, kind, label FROM events WHERE game_id=? ORDER BY id', (game_id,))]
         summary['advice'] = [dict(r) for r in con.execute(
-            'SELECT t_game, at_ts, kind, text FROM advice WHERE game_id=? ORDER BY id', (game_id,))]
+            'SELECT id, t_game, at_ts, kind, text, session_id, meta_json FROM advice WHERE game_id=? ORDER BY id', (game_id,))]
+        for item in summary['advice']:
+            try:
+                meta = json.loads(item.get('meta_json') or '{}')
+                item['meta'] = meta if isinstance(meta, dict) else {}
+            except (TypeError, ValueError):
+                item['meta'] = {}
+            item.pop('meta_json', None)
+            item['explanations'] = [dict(saved) for saved in con.execute(
+                'SELECT id, question, answer, model, created_at FROM advice_explanations'
+                ' WHERE advice_id=? ORDER BY id DESC LIMIT 3', (item['id'],)).fetchall()]
         summary['inference'] = _budget(con, game_id)
         return summary
     finally:

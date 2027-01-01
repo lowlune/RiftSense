@@ -187,6 +187,8 @@ Endpoint:
 
 ```text
 GET /api/action
+GET /api/action?exclude=<action-id>&afterMs=<unix-epoch-ms>
+GET /api/advice/detail?id=<advice-id>
 ```
 
 Implemented in:
@@ -236,6 +238,7 @@ The server:
 5. Orders remaining candidates by priority (highest first).
 6. Uses action age as a secondary ordering criterion (freshest first), then kind name.
 7. Returns one selected action.
+8. Applies optional dismissal filters before selecting: repeatable `exclude` values skip only matching action IDs; `afterMs` skips candidates observed at or before that Unix-epoch millisecond timestamp. These filters do not mutate source records or persist dismissals on the server.
 
 The selection is deterministic for the same candidate set and timestamp.
 
@@ -255,6 +258,7 @@ The response follows this structure (illustrative example; all values are made u
 {
   "ok": true,
   "action": {
+    "id": "alert|session-id|1234567890000",
     "kind": "alert",
     "text": "Example tactical recommendation",
     "priority": 2,
@@ -291,6 +295,8 @@ This is an illustrative populated response.
 - detectorPriorityScore is recalculated by the server from basePriority, category and observedGameTime.
 - source is death, alert, coach, or timeline (for objective actions).
 - observedAt, expiresAt and now are Unix epoch seconds.
+- id is a stable per-session action identity derived from kind, session ID and observedAt milliseconds; it is used only to skip an item in the current client session.
+- exclude may be repeated (up to 20 IDs); afterMs is an optional Unix-epoch millisecond lower bound, exclusive.
 - text is limited to 2000 characters.
 
 The action can also be null.
@@ -681,6 +687,7 @@ Supported POST endpoints:
 - /api/update/apply
 - /api/gemini/key
 - /api/gemini/test
+- /api/advice/explain
 
 Do not silently rename endpoints or change request and response structures.
 
@@ -746,7 +753,7 @@ timeline.db
 Current schema version (PRAGMA user_version):
 
 ```text
-2
+3
 ```
 
 Current tables:
@@ -781,6 +788,15 @@ Current tables:
 - text
 - session_id
 - meta_json
+
+### advice_explanations
+
+- id
+- advice_id
+- question
+- answer
+- model
+- created_at
 
 ### inference
 
@@ -820,7 +836,7 @@ The database also uses indexes for session, game, event, advice, inference, inte
 
 The migration logic must preserve existing timeline data.
 
-Current migration behavior: missing tables and indexes are created, the inference.reason column is added to older databases, and user_version is set to 2. There is no protection against opening a database from a newer version.
+Current migration behavior: missing tables and indexes are created, the inference.reason column is added to older databases, the advice_explanations table is added for historical Gemini explanations, and user_version is set to 3. Existing games, events, advice, inference and coverage rows are preserved. There is no protection against opening a database from a newer version.
 
 Stored values:
 - event kind: game_start, game_end, death, item, objective, heartbeat, error, status, coverage_start, coverage_stop. Any other kind is stored as status. This currently includes the kill, objective_taken, structure_taken, level_up and gold_spike events that AutoCoach sends.
@@ -837,6 +853,36 @@ Any schema change requires:
 3. Tests with existing database structures.
 4. Tests with fresh databases.
 5. A schema version decision.
+
+### Historical advice explanation endpoint
+
+Request:
+
+```text
+POST /api/advice/explain
+```
+
+JSON body:
+
+```json
+{
+  "adviceId": 123,
+  "question": "Why Herald instead of second Mountain Drake?"
+}
+```
+
+- adviceId identifies an existing advice row in timeline.db.
+- question is required and limited to 500 characters.
+- The endpoint is user-initiated only; no explanation request runs automatically.
+- The server uses only the saved decision-time snapshot and compact decision summary attached to that advice row. It must not read current game state or external data.
+- If the record has no decisionContext (legacy advice), return HTTP 409 with error historical_context_unavailable; do not ask Gemini to invent a reason.
+- If an alternative was not captured in the original decision summary, Gemini must label its comparison retrospective rather than claim it was the original rejection reason.
+- GET /api/advice/detail?id=<advice-id> returns the full historical recommendation, its decision metadata and saved explanations. It is read-only and local-only.
+- GET /api/timeline also returns a compact history array across games; decision snapshots are loaded on demand through the detail endpoint to keep polling responses small.
+- Successful explanations are saved in advice_explanations and returned with explanationId, answer and model.
+- The raw prompt and API key are not stored.
+
+The decisionContext and decision fields are optional members of advice.meta_json. They contain a privacy-minimized snapshot and a concise evidence summary, not the full prompt or private chain-of-thought. Older advice rows remain valid with empty metadata.
 
 ## 9. Configuration and Storage Contract
 

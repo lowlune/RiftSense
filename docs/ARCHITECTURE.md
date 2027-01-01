@@ -234,8 +234,9 @@ It produces compact coaching-ready game information, including:
 - Ability ranks, keystone and combat stats for the player.
 - Dragon/Elder and Baron timers.
 - Recent game events.
+- Observed player alive/dead state and respawn timer when the Live Client snapshot provides them.
 
-This formatted information is included in coaching prompts.
+This formatted information is included in coaching prompts. The death state is a global numbers signal only; it does not reveal live champion coordinates, lane priority, vision or jungle-camp availability.
 
 ### Get-DraftData.ps1
 
@@ -385,7 +386,10 @@ AutoCoach assembles the coaching prompt from the following, in this order:
 - Champion pack.
 - Role-specific knowledge.
 - Observed jungle tracking.
+- Evidence-bounded enemy-jungle invade rules (including confirmed death windows, with camp state and live positions explicitly unknown).
+- Player-ultimate readiness guardrail: learned ability rank is not cooldown readiness; the current collector supplies no cooldown/cast state.
 - Current game snapshot.
+- Privacy-minimized decision-time snapshot and compact decision summary stored with each successful coach advice record.
 - Current build intent (the matching PLAN line plus the non-PLAN notes).
 - Previous coaching readout.
 
@@ -480,8 +484,9 @@ It selects the highest-priority eligible action while considering:
 - Age.
 - Expiration.
 - Session identity.
+- Optional client-supplied dismissal filters (`exclude` action IDs and `afterMs` timestamp).
 
-The response contains the selected action, status, current timestamp, TTL configuration and priority configuration.
+The response contains the selected action, its stable session-scoped identity, status, current timestamp, TTL configuration and priority configuration. The dashboard's Dismiss and Next controls send filters to this shared selector; they do not create an independent frontend arbitration system.
 
 The action interface is the shared delivery boundary for the dashboard and overlay.
 
@@ -503,15 +508,20 @@ Database:
 timeline.db
 ```
 
-The database uses SQLite schema version 2.
+The database uses SQLite schema version 3.
 
 It stores:
 - Games.
 - Events.
-- Advice.
+- Advice, including optional decisionContext and compact decision summary metadata.
+- User-requested historical advice explanations.
 - Inference records.
 - Coverage intervals.
 - Quarantined records.
+
+A successful coach readout stores a compact decision-time snapshot (champions, roles, levels, K/D/A, CS, items, player life state, recent objective/kill events, player resources and known objective state). It excludes summoner identities, full prompts and unrelated personal data. A concise model-authored decision summary records the selected action, alternatives, evidence, risks, unknowns and confidence; it is not private chain-of-thought.
+
+Dashboard → Coaching History lists advice across games using compact metadata from timeline polling; the full decision record is loaded on demand through GET /api/advice/detail. The user can then ask a question about one saved recommendation, explicitly invoking Gemini using only that advice row's historical decision record. Explanations are stored in the advice_explanations table. Legacy advice without a decision snapshot is shown as not reliably explainable; no retrospective reason is fabricated.
 
 AutoCoach does not open the database. It sends records to POST /api/events, so history is only recorded while the server is running.
 

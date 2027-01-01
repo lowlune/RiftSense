@@ -65,6 +65,22 @@ function Pos-Short {
     }
 }
 
+function Player-LifeState {
+    param($Player)
+    if (-not $Player -or -not ($Player.PSObject.Properties.Name -contains 'isDead')) { return 'UNKNOWN' }
+    if ($Player.isDead -eq $true) {
+        $remaining = $null
+        if ($Player.PSObject.Properties.Name -contains 'respawnTimer') {
+            try { $remaining = [double]$Player.respawnTimer } catch { $remaining = $null }
+        }
+        if (($null -ne $remaining) -and ($remaining -gt 0)) {
+            return ("DEAD({0}s)" -f [int][math]::Ceiling($remaining))
+        }
+        return 'DEAD'
+    }
+    return 'UP'
+}
+
 function Get-PlayerLabel {
     param($P)
     $full = "$($P.riotId)"
@@ -221,7 +237,8 @@ foreach ($tg in ($d.allPlayers | Group-Object team)) {
         $tot += $val
         $pre = 'O'
         if ($tg.Name -ne 'ORDER') { $pre = 'C' }
-        $lines += ("{0} {1} {2} L{3} {4}/{5}/{6} {7} {8}g | {9}" -f $pre, $p.championName, (Pos-Short "$($p.position)"), $p.level, (Get-PStat $p 'kills'), (Get-PStat $p 'deaths'), (Get-PStat $p 'assists'), (Get-PStat $p 'creepScore'), $val, (Format-ItemList $p.items))
+        $life = Player-LifeState $p
+        $lines += ("{0} {1} {2} L{3} {4}/{5}/{6} {7} {8}g | {9} | {10}" -f $pre, $p.championName, (Pos-Short "$($p.position)"), $p.level, (Get-PStat $p 'kills'), (Get-PStat $p 'deaths'), (Get-PStat $p 'assists'), (Get-PStat $p 'creepScore'), $val, (Format-ItemList $p.items), $life)
     }
     $teamTotals[$tg.Name] = $tot
     foreach ($l in $lines) { Write-Output $l }
