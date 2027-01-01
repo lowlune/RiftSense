@@ -597,6 +597,15 @@ Shutdown:
 
 The supervisor must not break standalone operation.
 
+Tray and WebView2 thread ownership:
+- The Windows tray loop runs on its dedicated pystray thread.
+- pywebview/WinForms owns the GUI thread and its message pump.
+- Tray actions, global hotkeys and JavaScript bridge requests dispatch native window operations through the WinForms form's thread-safe `BeginInvoke`; background threads must not call `show`, `hide`, `move`, `resize` or `destroy` directly.
+- Requests made before the native form exists are queued and drained when pywebview starts.
+- pywebview's FormClosing callback returns `True` to cancel closing: an ordinary user close hides/cancels, while explicit tray Quit returns `False` and allows the form to exit.
+- pystray menu actions must accept no more than its documented `(icon, item)` arguments. Captured submenu state belongs in a closure, not extra default parameters.
+- When a downloaded onedir archive carries Windows Mark-of-the-Web, .NET Framework may refuse the bundled `Python.Runtime.dll`. The frozen app removes Zone.Identifier only from its own Python.NET runtime DLL and pywebview interop DLLs before loading the GUI backend. It must not unblock arbitrary application files.
+
 ## 10. Storage Architecture
 
 Two separate storage areas exist.

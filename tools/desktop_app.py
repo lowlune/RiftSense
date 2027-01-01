@@ -195,6 +195,53 @@ def configure_logging(data_dir: Path) -> logging.Logger:
     return logger
 
 
+def clear_bundled_download_marks(resources: Path, platform=None, logger=None) -> int:
+    """Remove Mark-of-the-Web only from the app's bundled .NET runtime assemblies.
+
+    Windows can propagate Zone.Identifier from a downloaded ZIP to extracted DLLs.
+    .NET Framework refuses to load those assemblies, which prevents pywebview from
+    starting even though the files are present. Limit cleanup to Python.NET and
+    pywebview's own interop DLL directory.
+    """
+    platform = os.name if platform is None else platform
+    if platform != "nt":
+        return 0
+
+    root = Path(resources)
+    candidates = [root / "pythonnet" / "runtime" / "Python.Runtime.dll"]
+    webview_lib = root / "webview" / "lib"
+    if webview_lib.is_dir():
+        candidates.extend(sorted(webview_lib.rglob("*.dll")))
+
+    cleared = 0
+    for assembly in candidates:
+        if not assembly.is_file():
+            continue
+        try:
+            os.unlink(str(assembly) + ":Zone.Identifier")
+            cleared += 1
+            if logger:
+                logger.info("Removed Windows download mark from bundled runtime assembly: %s",
+                            assembly.name)
+        except FileNotFoundError:
+            continue
+        except OSError as exc:
+            if logger:
+                logger.warning(
+                    "Could not remove the Windows download mark from %s: %s. "
+                    "If the overlay still fails, unblock this bundled DLL in File Properties.",
+                    assembly, exc
+                )
+    return cleared
+
+
+def verification_menu_action(callback, check_id, label):
+    """Create a pystray-compatible two-argument action with captured test context."""
+    def action(icon, item):
+        callback(check_id, label)
+    return action
+
+
 def _creation_flags(console: bool) -> int:
     if os.name != "nt":
         return 0
@@ -616,19 +663,7 @@ class OverlayBridge:
     def begin_overlay_drag(self):
         if not self.application._overlay_edit_mode or os.name != "nt":
             return False
-        hwnd = find_overlay_hwnd()
-        if not hwnd:
-            return False
-        user32 = ctypes.WinDLL("user32", use_last_error=True)
-        user32.ReleaseCapture.restype = ctypes.c_int
-        user32.SendMessageW.argtypes = [
-            ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_ssize_t
-        ]
-        user32.SendMessageW.restype = ctypes.c_ssize_t
-        user32.ReleaseCapture()
-        user32.SendMessageW(ctypes.c_void_p(hwnd), 0x00A1, 2, 0)
-        self.application._record_debug_event("overlay_native_drag_requested")
-        return True
+        return self.application._dispatch_ui(self.application._begin_overlay_drag_ui)
 
     def resize_overlay(self, bounds):
         """Resize the native overlay window while layout edit mode is active."""
@@ -636,25 +671,14 @@ class OverlayBridge:
             return False
         if not isinstance(bounds, dict):
             return False
-        hwnd = find_overlay_hwnd()
-        if not hwnd:
+        try:
+            width = max(320, min(1400, int(bounds.get("width", OVERLAY_WIDTH))))
+            height = max(180, min(1000, int(bounds.get("height", OVERLAY_HEIGHT))))
+        except (TypeError, ValueError):
             return False
-        width = max(320, min(1400, int(bounds.get("width", OVERLAY_WIDTH))))
-        height = max(180, min(1000, int(bounds.get("height", OVERLAY_HEIGHT))))
-        user32 = ctypes.WinDLL("user32", use_last_error=True)
-        user32.SetWindowPos.argtypes = [
-            ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int,
-            ctypes.c_int, ctypes.c_int, ctypes.c_uint32
-        ]
-        user32.SetWindowPos.restype = ctypes.c_int
-        # SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE
-        changed = bool(user32.SetWindowPos(
-            ctypes.c_void_p(hwnd), None, 0, 0, width, height, 0x0002 | 0x0004 | 0x0010
-        ))
-        self.application._record_debug_event(
-            "overlay_resize_requested", width=width, height=height, success=changed
+        return self.application._dispatch_ui(
+            self.application._resize_overlay_ui, width, height
         )
-        return changed
 
 
 class DesktopApplication:
@@ -672,6 +696,8 @@ class DesktopApplication:
         self._hotkey_thread = None
         self._hotkey_thread_id = 0
         self._window_lock = threading.RLock()
+        self._pending_ui_actions = []
+        self._ui_ready_thread = None
         self._overlay_edit_mode = False
         self._geometry_save_timer = None
         self.debug_run = desktop_diagnostics.DebugRun(supervisor.data_dir, logger=supervisor.logger)
@@ -690,7 +716,69 @@ class DesktopApplication:
         if debug_run is not None:
             debug_run.record(event, **details)
 
+    def _native_window_ready(self, native):
+        if native is None:
+            return False
+        try:
+            return bool(native.IsHandleCreated) and not bool(native.IsDisposed)
+        except AttributeError:
+            return True
+
+    def _schedule_ui_callback(self, native, callback, args):
+        from System import Action
+        native.BeginInvoke(Action(lambda callback=callback, args=args: callback(*args)))
+
+    def _dispatch_ui(self, callback, *args):
+        """Run native WebView operations on pywebview's owning WinForms UI thread."""
+        with self._window_lock:
+            native = getattr(self.window, "native", None) if self.window is not None else None
+            if not self._native_window_ready(native):
+                self._pending_ui_actions.append((callback, args))
+                return True
+
+        try:
+            self._schedule_ui_callback(native, callback, args)
+            return True
+        except Exception:
+            self.supervisor.logger.exception(
+                "Could not dispatch a desktop action to the WebView2 UI thread"
+            )
+            return False
+
+    def _flush_pending_ui_actions(self):
+        """Schedule requests queued before pywebview created its native WinForms handle."""
+        with self._window_lock:
+            native = getattr(self.window, "native", None) if self.window is not None else None
+            if not self._native_window_ready(native):
+                return False
+            pending = self._pending_ui_actions
+            self._pending_ui_actions = []
+        for callback, args in pending:
+            try:
+                self._schedule_ui_callback(native, callback, args)
+            except Exception:
+                self.supervisor.logger.exception("Could not schedule a queued WebView2 UI action")
+        return True
+
+    def _wait_for_native_window(self):
+        """Wait briefly for pywebview to create its WinForms handle, then flush requests."""
+        deadline = time.monotonic() + 30.0
+        while time.monotonic() < deadline:
+            if self._flush_pending_ui_actions():
+                return
+            if self.window is None:
+                return
+            time.sleep(0.05)
+        if self._pending_ui_actions:
+            self.supervisor.logger.warning(
+                "WebView2 native window did not become ready; %d desktop action(s) remain queued",
+                len(self._pending_ui_actions)
+            )
+
     def _toggle_overlay(self, *_):
+        return self._dispatch_ui(self._toggle_overlay_ui)
+
+    def _toggle_overlay_ui(self):
         with self._window_lock:
             if self.window is None:
                 self.supervisor.logger.warning(
@@ -707,7 +795,9 @@ class DesktopApplication:
                     self._overlay_visible = True
                     self._record_debug_event("overlay_shown")
                     if not self.disable_clickthrough:
-                        threading.Timer(0.8, self._apply_overlay_clickthrough).start()
+                        timer = threading.Timer(0.8, self._apply_overlay_clickthrough)
+                        timer.daemon = True
+                        timer.start()
             except Exception:
                 self.supervisor.logger.exception("Could not toggle overlay")
 
@@ -733,16 +823,17 @@ class DesktopApplication:
             self.supervisor.logger.exception("Failed to apply overlay click-through styles")
 
     def _on_overlay_closing(self):
-        # Closing by the user means hide; explicit tray Quit must let WebView
-        # destroy its HWND so the GUI loop can exit instead of being vetoed.
+        # pywebview treats True as "cancel FormClosing". A user close hides
+        # the overlay; explicit tray Quit must allow the native form to close.
         if self._quit_event.is_set():
-            return True
+            return False
         try:
             self.window.hide()
             self._overlay_visible = False
-            return False
-        except Exception:
             return True
+        except Exception:
+            self.supervisor.logger.exception("Could not hide overlay during a user close")
+            return False
 
     def _on_quit(self, *_):
         if self._quit_event.is_set():
@@ -757,25 +848,44 @@ class DesktopApplication:
                 pass
         try:
             self._record_debug_event("application_shutdown_requested")
+        except Exception:
+            self.supervisor.logger.exception("Could not record the shutdown event")
+        try:
             if self.icon is not None:
                 self.icon.stop()
         except Exception:
-            pass
+            self.supervisor.logger.exception("Could not stop the system tray icon")
         try:
             self._save_overlay_geometry()
-            if self.window is not None:
-                self.window.destroy()
         except Exception:
-            pass
-        self.supervisor.shutdown()
+            self.supervisor.logger.exception("Could not save overlay geometry during shutdown")
+        try:
+            self.supervisor.shutdown()
+        except Exception:
+            self.supervisor.logger.exception("Could not stop the desktop supervisor during shutdown")
+        finally:
+            self._dispatch_ui(self._destroy_overlay_window)
+
+    def _destroy_overlay_window(self):
+        """Close the native form on its owning GUI thread, even if it was never shown."""
+        if self.window is not None:
+            try:
+                native = getattr(self.window, "native", None)
+                if native is not None:
+                    # Window.destroy() waits for pywebview's shown event. This
+                    # overlay starts hidden, so close the owning WinForms form.
+                    native.Close()
+                else:
+                    self.window.destroy()
+            except Exception:
+                self.supervisor.logger.exception("Could not destroy the WebView2 overlay window")
 
     def _make_tray(self):
         import pystray
         verification_items = [
             pystray.MenuItem(
                 label,
-                lambda icon, item, check_id=check_id, label=label:
-                    self._record_verification_result(check_id, label)
+                verification_menu_action(self._record_verification_result, check_id, label)
             )
             for check_id, label in desktop_diagnostics.VERIFICATION_CHECKS
         ]
@@ -795,11 +905,56 @@ class DesktopApplication:
         return pystray.Icon(APP_NAME, create_tray_image(self.supervisor.resources),
                             "LeagueHelper", menu)
 
+    def _begin_overlay_drag_ui(self):
+        if not self._overlay_edit_mode or os.name != "nt":
+            return False
+        hwnd = find_overlay_hwnd()
+        if not hwnd:
+            return False
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        user32.ReleaseCapture.restype = ctypes.c_int
+        user32.SendMessageW.argtypes = [
+            ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_ssize_t
+        ]
+        user32.SendMessageW.restype = ctypes.c_ssize_t
+        user32.ReleaseCapture()
+        user32.SendMessageW(ctypes.c_void_p(hwnd), 0x00A1, 2, 0)
+        self._record_debug_event("overlay_native_drag_requested")
+        return True
+
+    def _resize_overlay_ui(self, width, height):
+        if not self._overlay_edit_mode or os.name != "nt":
+            return False
+        hwnd = find_overlay_hwnd()
+        if not hwnd:
+            return False
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        user32.SetWindowPos.argtypes = [
+            ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int,
+            ctypes.c_int, ctypes.c_int, ctypes.c_uint32
+        ]
+        user32.SetWindowPos.restype = ctypes.c_int
+        # SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE
+        changed = bool(user32.SetWindowPos(
+            ctypes.c_void_p(hwnd), None, 0, 0, width, height, 0x0002 | 0x0004 | 0x0010
+        ))
+        self._record_debug_event(
+            "overlay_resize_requested", width=width, height=height, success=changed
+        )
+        return changed
+
     def _toggle_overlay_edit_mode(self, *_):
-        """Toggle pointer editing for the overlay."""
-        self._set_overlay_edit_mode(not self._overlay_edit_mode)
+        """Toggle pointer editing on the WebView2 UI thread."""
+        return self._dispatch_ui(self._toggle_overlay_edit_mode_ui)
+
+    def _toggle_overlay_edit_mode_ui(self):
+        return self._set_overlay_edit_mode_ui(not self._overlay_edit_mode)
 
     def _set_overlay_edit_mode(self, enabled):
+        """Request a pointer-editing state change on the WebView2 UI thread."""
+        return self._dispatch_ui(self._set_overlay_edit_mode_ui, bool(enabled))
+
+    def _set_overlay_edit_mode_ui(self, enabled):
         self._overlay_edit_mode = bool(enabled)
         if self.window is None:
             self._overlay_edit_mode = False
@@ -813,7 +968,9 @@ class DesktopApplication:
                 self.supervisor.logger.exception("Could not show overlay for layout editing")
                 self._overlay_edit_mode = False
                 return False
-        threading.Timer(0.25, self._apply_overlay_clickthrough).start()
+        timer = threading.Timer(0.25, self._apply_overlay_clickthrough)
+        timer.daemon = True
+        timer.start()
         self.supervisor.logger.info("Overlay layout edit mode %s",
                                     "enabled" if self._overlay_edit_mode else "disabled")
         self._record_debug_event("overlay_edit_mode", enabled=self._overlay_edit_mode)
@@ -827,7 +984,10 @@ class DesktopApplication:
         self._geometry_save_timer.start()
 
     def _reset_overlay_layout(self, *_):
-        """Restore the overlay's default top-right window and card positions."""
+        """Request a layout reset on the WebView2 UI thread."""
+        return self._dispatch_ui(self._reset_overlay_layout_ui)
+
+    def _reset_overlay_layout_ui(self):
         if self.window is None:
             return
         try:
@@ -1166,6 +1326,10 @@ class DesktopApplication:
             self._hotkey_thread.start()
 
             try:
+                if getattr(sys, "frozen", False):
+                    clear_bundled_download_marks(
+                        self.supervisor.resources, logger=self.supervisor.logger
+                    )
                 import webview
                 screen_width = 1920
                 try:
@@ -1190,6 +1354,13 @@ class DesktopApplication:
                     self.supervisor.logger.debug("Some WebView2 window events are unavailable")
                 self.supervisor.logger.info("WebView2 overlay initialized (initially hidden)")
                 self._record_debug_event("webview_overlay_initialized")
+                # pywebview creates its native WinForms STA thread inside start().
+                # Tray/hotkey requests are marshalled to that form with BeginInvoke.
+                self._ui_ready_thread = threading.Thread(
+                    target=self._wait_for_native_window,
+                    name="LeagueHelperWebViewReady", daemon=True
+                )
+                self._ui_ready_thread.start()
                 webview.start(
                     gui="edgechromium", debug=self.console, private_mode=False,
                     storage_path=str(self.supervisor.data_dir / "webview")
@@ -1249,9 +1420,22 @@ def _self_test():
     root = resource_root()
     data_dir = resolve_data_dir()
     data_dir.mkdir(parents=True, exist_ok=True)
-    import pystray  # noqa: F401
+    logger = configure_logging(data_dir)
+    if os.name == "nt":
+        clear_bundled_download_marks(root, logger=logger)
+    import pystray
     from PIL import Image  # noqa: F401
     import webview  # noqa: F401
+    if os.name == "nt":
+        # Load the exact pywebview backend used at runtime, including its
+        # Python.NET bootstrap and bundled WebView2 interop assemblies.
+        import webview.platforms.edgechromium  # noqa: F401
+
+    # Construct the complete tray menu and let pystray validate every action.
+    probe = DesktopApplication.__new__(DesktopApplication)
+    probe.supervisor = type("SelfTestSupervisor", (), {"resources": root})()
+    probe._make_tray()
+
     ok = bool(root.is_dir() and data_dir.is_dir())
     print("LeagueHelper packaged self-test: %s" % ("passed" if ok else "failed"))
     return ok

@@ -499,3 +499,21 @@ The bundle excludes API keys, configuration files, SQLite timeline/history, runt
 Diagnostic capture is opt-in. It must not become an always-on telemetry service or collect screen contents, game memory or unrelated personal data.
 
 A log event proves that code executed, not that a visual behavior worked. User-recorded results and actual Windows testing remain the acceptance evidence.
+
+## ADR-022: Tray Requests Must Respect WebView2 UI Thread Ownership
+
+Status: Accepted
+
+Decision:
+
+The Windows system tray and global hotkey loop may run outside the pywebview GUI thread, but they must not directly manipulate the native WebView2/WinForms window.
+
+- Route show, hide, move, resize and destroy operations through the owning WinForms UI thread using its thread-safe dispatcher.
+- Queue requests that arrive before the native window is initialized.
+- Respect pywebview FormClosing semantics: return True only to cancel a user-initiated close after hiding; explicit Quit returns False to allow native shutdown.
+- Keep tray callbacks within pystray's supported callback signature.
+- On shutdown, stop background services and dispatch native window destruction to the GUI thread so the main WebView2 loop can exit cleanly.
+- For downloaded onedir builds, remove Mark-of-the-Web only from the app's bundled Python.Runtime.dll and pywebview interop DLLs before loading the backend. Do not remove download marks from arbitrary files.
+
+This preserves the existing browser dashboard, local server, user-data layout and runtime contracts.
+

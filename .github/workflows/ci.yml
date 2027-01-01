@@ -94,6 +94,45 @@ jobs:
           if (-not (Test-Path './dist/LeagueHelper/workers/gemini_worker/gemini_worker.exe')) { throw 'Gemini worker executable was not bundled.' }
           if (-not (Test-Path './dist/LeagueHelper/workers/leaguehelper_packs/leaguehelper_packs.exe')) { throw 'Champion-pack helper executable was not bundled.' }
           if (-not (Test-Path './dist/LeagueHelper-Setup-1.0.0-ci.exe')) { throw 'Installer was not produced.' }
+      - name: Verify tray callbacks and downloaded-runtime recovery
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = (Resolve-Path './dist/LeagueHelper/LeagueHelper.exe').Path
+          $appDir = Split-Path -Parent $exe
+          $dll = Join-Path $appDir '_internal/pythonnet/runtime/Python.Runtime.dll'
+          if (-not (Test-Path -LiteralPath $dll)) {
+            $dll = Join-Path $appDir 'pythonnet/runtime/Python.Runtime.dll'
+          }
+          if (-not (Test-Path -LiteralPath $dll)) {
+            throw 'Bundled Python.Runtime.dll was not found.'
+          }
+          Set-Content -LiteralPath $dll -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3"
+          $webviewLib = Join-Path $appDir '_internal/webview/lib'
+          if (Test-Path -LiteralPath $webviewLib) {
+            Get-ChildItem -LiteralPath $webviewLib -Filter '*.dll' -File -Recurse | ForEach-Object {
+              Set-Content -LiteralPath $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3"
+            }
+          }
+          $selfTest = Start-Process -FilePath $exe -ArgumentList @('--self-test', '--console') -NoNewWindow -Wait -PassThru
+          if ($selfTest.ExitCode -ne 0) {
+            throw "Packaged tray/.NET runtime self-test failed (exit $($selfTest.ExitCode))."
+          }
+          $mark = Get-Item -LiteralPath $dll -Stream Zone.Identifier -ErrorAction SilentlyContinue
+          if ($mark) {
+            throw 'The packaged app did not remove the simulated Mark-of-the-Web from Python.Runtime.dll.'
+          }
+          if (Test-Path -LiteralPath $webviewLib) {
+            $remaining = @()
+            Get-ChildItem -LiteralPath $webviewLib -Filter '*.dll' -File -Recurse | ForEach-Object {
+              if (Get-Item -LiteralPath $_.FullName -Stream Zone.Identifier -ErrorAction SilentlyContinue) {
+                $remaining += $_.FullName
+              }
+            }
+            if ($remaining.Count -gt 0) {
+              throw ('The packaged app left download marks on WebView2 interop DLLs: ' + ($remaining -join ', '))
+            }
+          }
       - name: Smoke-test frozen server and AppData paths
         shell: pwsh
         run: |

@@ -1,4 +1,7 @@
 import json
+import sys
+import threading
+import types
 from pathlib import Path
 import tempfile
 import unittest
@@ -81,6 +84,40 @@ class DesktopPathTests(unittest.TestCase):
 
 
 class OverlayNativeStyleTests(unittest.TestCase):
+    def test_user_close_hides_overlay_and_cancels_form_close(self):
+        app = desktop_app.DesktopApplication.__new__(desktop_app.DesktopApplication)
+        app._quit_event = threading.Event()
+        app._overlay_visible = True
+        app.window = mock.Mock()
+        app.supervisor = mock.Mock()
+
+        self.assertTrue(app._on_overlay_closing())
+        app.window.hide.assert_called_once_with()
+        self.assertFalse(app._overlay_visible)
+
+    def test_explicit_quit_allows_native_form_close(self):
+        app = desktop_app.DesktopApplication.__new__(desktop_app.DesktopApplication)
+        app._quit_event = threading.Event()
+        app._quit_event.set()
+        app._overlay_visible = True
+        app.window = mock.Mock()
+        app.supervisor = mock.Mock()
+
+        self.assertFalse(app._on_overlay_closing())
+        app.window.hide.assert_not_called()
+        self.assertTrue(app._overlay_visible)
+
+    def test_user_close_failure_does_not_veto_form_close(self):
+        app = desktop_app.DesktopApplication.__new__(desktop_app.DesktopApplication)
+        app._quit_event = threading.Event()
+        app._overlay_visible = True
+        app.window = mock.Mock()
+        app.window.hide.side_effect = RuntimeError("hide failed")
+        app.supervisor = mock.Mock()
+
+        self.assertFalse(app._on_overlay_closing())
+        app.supervisor.logger.exception.assert_called_once()
+
     def test_overlay_is_tool_window_not_taskbar_app_window(self):
         app_window = 0x00040000
         tool_window = 0x00000080
@@ -107,6 +144,127 @@ class OverlayNativeStyleTests(unittest.TestCase):
         self.assertIn('target=self.icon.run, name="LeagueHelperTray"', source)
         self.assertNotIn("self.icon.run_detached()", source)
 
+    def test_verification_menu_action_uses_pystray_two_argument_signature(self):
+        calls = []
+        action = desktop_app.verification_menu_action(
+            lambda check_id, label: calls.append((check_id, label)),
+            "overlay", "Toggle the overlay"
+        )
+        self.assertEqual(action.__code__.co_argcount, 2)
+        action(object(), object())
+        self.assertEqual(calls, [("overlay", "Toggle the overlay")])
+
+    def test_ui_actions_are_queued_until_the_native_window_exists(self):
+        app = desktop_app.DesktopApplication.__new__(desktop_app.DesktopApplication)
+        app._window_lock = threading.RLock()
+        app._pending_ui_actions = []
+        app.window = types.SimpleNamespace(native=None)
+        app.supervisor = types.SimpleNamespace(logger=mock.Mock())
+        calls = []
+        native = types.SimpleNamespace(
+            IsHandleCreated=True, IsDisposed=False, BeginInvoke=mock.Mock()
+        )
+        system = types.ModuleType("System")
+        system.Action = lambda callback: callback
+
+        self.assertTrue(app._dispatch_ui(lambda value: calls.append(value), "queued"))
+        self.assertEqual(calls, [])
+        self.assertEqual(len(app._pending_ui_actions), 1)
+
+        app.window.native = native
+        with mock.patch.dict(sys.modules, {"System": system}):
+            self.assertTrue(app._flush_pending_ui_actions())
+
+        native.BeginInvoke.assert_called_once()
+        self.assertEqual(app._pending_ui_actions, [])
+        native.BeginInvoke.call_args.args[0]()
+        self.assertEqual(calls, ["queued"])
+
+    def test_ui_actions_from_tray_thread_use_winforms_begin_invoke(self):
+        app = desktop_app.DesktopApplication.__new__(desktop_app.DesktopApplication)
+        app._window_lock = threading.RLock()
+        app._pending_ui_actions = []
+        native = types.SimpleNamespace(
+            IsHandleCreated=True, IsDisposed=False, BeginInvoke=mock.Mock()
+        )
+        app.window = types.SimpleNamespace(native=native)
+        app.supervisor = types.SimpleNamespace(logger=mock.Mock())
+        calls = []
+        system = types.ModuleType("System")
+        system.Action = lambda callback: callback
+
+        with mock.patch.dict(sys.modules, {"System": system}):
+            self.assertTrue(app._dispatch_ui(lambda: calls.append("ran")))
+
+        native.BeginInvoke.assert_called_once()
+        self.assertEqual(calls, [])
+        native.BeginInvoke.call_args.args[0]()
+        self.assertEqual(calls, ["ran"])
+
+    def test_quit_closes_native_form_without_waiting_for_overlay_shown_event(self):
+        app = desktop_app.DesktopApplication.__new__(desktop_app.DesktopApplication)
+        native = mock.Mock()
+        app.window = types.SimpleNamespace(native=native, destroy=mock.Mock())
+        app.supervisor = types.SimpleNamespace(logger=mock.Mock())
+
+        app._destroy_overlay_window()
+
+        native.Close.assert_called_once_with()
+        app.window.destroy.assert_not_called()
+
+    def test_quit_dispatches_window_close_even_if_supervisor_shutdown_fails(self):
+        app = desktop_app.DesktopApplication.__new__(desktop_app.DesktopApplication)
+        app._quit_event = threading.Event()
+        app._hotkey_thread_id = 0
+        app.icon = mock.Mock()
+        app._record_debug_event = mock.Mock()
+        app._save_overlay_geometry = mock.Mock()
+        app._dispatch_ui = mock.Mock()
+        app.supervisor = types.SimpleNamespace(
+            logger=mock.Mock(),
+            shutdown=mock.Mock(side_effect=RuntimeError("shutdown failed"))
+        )
+
+        app._on_quit()
+
+        app.icon.stop.assert_called_once_with()
+        app.supervisor.logger.exception.assert_called_once()
+        app._dispatch_ui.assert_called_once_with(app._destroy_overlay_window)
+
+    def test_bundled_download_mark_cleanup_is_windows_only_and_scoped(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            pythonnet_dir = root / "pythonnet" / "runtime"
+            webview_dir = root / "webview" / "lib"
+            pythonnet_dir.mkdir(parents=True)
+            webview_dir.mkdir(parents=True)
+            pythonnet_dll = pythonnet_dir / "Python.Runtime.dll"
+            interop_dll = webview_dir / "Microsoft.Web.WebView2.Core.dll"
+            nested_dir = webview_dir / "win-x64"
+            nested_dir.mkdir()
+            nested_dll = nested_dir / "WebView2Loader.dll"
+            unrelated_dll = root / "other" / "unrelated.dll"
+            unrelated_dll.parent.mkdir()
+            for path in (pythonnet_dll, interop_dll, nested_dll, unrelated_dll):
+                path.write_bytes(b"test")
+
+            with mock.patch("tools.desktop_app.os.unlink") as unlink:
+                unlink.side_effect = [None, None, FileNotFoundError()]
+                cleared = desktop_app.clear_bundled_download_marks(root, platform="nt")
+
+            self.assertEqual(cleared, 2)
+            self.assertEqual(
+                [call.args[0] for call in unlink.call_args_list],
+                [str(pythonnet_dll) + ":Zone.Identifier",
+                 str(interop_dll) + ":Zone.Identifier",
+                 str(nested_dll) + ":Zone.Identifier"]
+            )
+            unlink.reset_mock()
+            self.assertEqual(
+                desktop_app.clear_bundled_download_marks(root, platform="posix"), 0
+            )
+            unlink.assert_not_called()
+
     def test_exiting_edit_mode_does_not_resurface_a_hidden_overlay(self):
         app = desktop_app.DesktopApplication.__new__(desktop_app.DesktopApplication)
         app._overlay_edit_mode = True
@@ -114,7 +272,7 @@ class OverlayNativeStyleTests(unittest.TestCase):
         app.window = mock.Mock()
         app.supervisor = mock.Mock()
         with mock.patch("tools.desktop_app.threading.Timer") as timer:
-            self.assertTrue(app._set_overlay_edit_mode(False))
+            self.assertTrue(app._set_overlay_edit_mode_ui(False))
         app.window.show.assert_not_called()
         self.assertFalse(app._overlay_edit_mode)
         timer.assert_called_once()
@@ -126,7 +284,7 @@ class OverlayNativeStyleTests(unittest.TestCase):
         app.window = mock.Mock()
         app.supervisor = mock.Mock()
         with mock.patch("tools.desktop_app.threading.Timer"):
-            self.assertTrue(app._set_overlay_edit_mode(True))
+            self.assertTrue(app._set_overlay_edit_mode_ui(True))
         app.window.show.assert_called_once()
         self.assertTrue(app._overlay_visible)
         self.assertTrue(app._overlay_edit_mode)
