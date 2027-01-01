@@ -60,7 +60,8 @@ class TimelineTestCase(unittest.TestCase):
         self.assertEqual(recent['explanations'][0]['model'], 'gemini-test')
 
     def test_v2_database_migrates_without_losing_advice(self):
-        path = timeline.DB_PATH
+        path = os.path.join(self.tmp.name, 'legacy-v2.db')
+        timeline.configure(path)
         con = sqlite3.connect(path)
         try:
             con.executescript(
