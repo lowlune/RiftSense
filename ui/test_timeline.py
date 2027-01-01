@@ -59,6 +59,17 @@ class TimelineTestCase(unittest.TestCase):
         recent = timeline.recent(10)['advice'][0]
         self.assertEqual(recent['explanations'][0]['model'], 'gemini-test')
 
+    def test_history_includes_advice_after_game_closes(self):
+        timeline.ensure_game('closed-history', champ='Neeko')
+        timeline.record_advice('coach', 'Old match recommendation', t_game=1200,
+                               session_id='closed-history',
+                               meta={'decisionContext': {'schemaVersion': 1}})
+        timeline.end_game('closed-history')
+        recent = timeline.recent(10)
+        self.assertIsNone(recent['game'])
+        self.assertEqual(recent['history'][0]['text'], 'Old match recommendation')
+        self.assertTrue(recent['history'][0]['hasDecisionContext'])
+
     def test_v2_database_migrates_without_losing_advice(self):
         path = os.path.join(self.tmp.name, 'legacy-v2.db')
         timeline.configure(path)
