@@ -480,8 +480,9 @@ It selects the highest-priority eligible action while considering:
 - Age.
 - Expiration.
 - Session identity.
+- Optional client-supplied dismissal filters (`exclude` action IDs and `afterMs` timestamp).
 
-The response contains the selected action, status, current timestamp, TTL configuration and priority configuration.
+The response contains the selected action, its stable session-scoped identity, status, current timestamp, TTL configuration and priority configuration. The dashboard's Dismiss and Next controls send filters to this shared selector; they do not create an independent frontend arbitration system.
 
 The action interface is the shared delivery boundary for the dashboard and overlay.
 
