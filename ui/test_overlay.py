@@ -133,8 +133,11 @@ class OverlayMarkupTest(unittest.TestCase):
         self.assertIn('max-height: 36vh', self.html)
 
     def test_objective_timers_are_visually_separated_from_advice(self):
-        self.assertIn('border-top: 1px solid rgba(255,255,255,.16)', self.html)
-        self.assertIn('margin-top: calc(10px * var(--scale))', self.html)
+        # Objectives live in their own top glass card, not inside the advice column.
+        self.assertIn('<div class="top" id="ovlTop">', self.html)
+        self.assertIn('<section class="actions" id="actions"', self.html)
+        self.assertLess(self.html.index('id="objs"'), self.html.index('id="actions"'))
+        self.assertIn('border-radius: clamp(8px, calc(12px * var(--scale)), 14px);', self.html)
 
 
 class IndexControlsTest(unittest.TestCase):

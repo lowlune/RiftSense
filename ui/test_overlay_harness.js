@@ -208,10 +208,13 @@ assert(savedPrefs.T.config.actionFontSize === 23, 'saved advice font size is res
 assert(savedPrefs.body.style['--action-font-size'] === '23px', 'saved advice font size is applied');
 assert(savedPrefs.T.config.hideWhenIdle === true, 'hide-when-idle preference is restored');
 assert(savedPrefs.body.classList.contains('hide-no-game'), 'overlay content hides outside a game when enabled');
+assert(savedPrefs.body.classList.contains('idle'), 'overlay starts in compact idle state');
 savedPrefs.T.applyGame({ status: 'live', inGame: true, time: 25 });
 assert(!savedPrefs.body.classList.contains('hide-no-game'), 'overlay content appears when a live game starts');
+assert(!savedPrefs.body.classList.contains('idle'), 'overlay leaves compact idle state during a game');
 savedPrefs.T.applyGame({ status: 'no_game', inGame: false });
 assert(savedPrefs.body.classList.contains('hide-no-game'), 'overlay content hides again after the game');
+assert(savedPrefs.body.classList.contains('idle'), 'overlay returns to compact idle state after the game');
 
 const second = loadOverlay('?preset=second-monitor');
 assert(second.T.config.preset === 'second-monitor', 'preset=second-monitor parsed');

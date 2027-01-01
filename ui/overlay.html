@@ -27,33 +27,38 @@
     --action-scale: var(--scale);
     --timer-scale: var(--scale);
     --chroma: #00B140;
-    --text: #F5F1E6;
-    --dim: #A9B4C4;
-    --gold: #E8C878;
-    --red: #FF8A8A;
-    --green: #6FE3A0;
-    --amber: #F2C15C;
-    --panel: rgba(0,0,0,.52);
-    --border: rgba(255,255,255,.18);
+    /* Obsidian glass system — matches the dashboard design tokens. */
+    --obsidian: #080A0F;
+    --glass-alpha: .76;
+    --glass: rgba(8,10,15,var(--glass-alpha));
+    --glass-border: rgba(255,255,255,0.08);
+    --teal: #14B8A6;
+    --indigo: #6366F1;
+    --emerald: #10B981;
+    --rose: #F43F5E;
+    --text: #E9EEF5;
+    --dim: #8A95A8;
+    --panel: var(--glass);
+    --border: var(--glass-border);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; background: transparent; }
   body {
     color: var(--text);
-    font: 600 calc(16px * var(--scale))/1.3 "Segoe UI", "Inter", system-ui, sans-serif;
+    font: 600 clamp(12px, calc(16px * var(--scale)), 20px)/1.3 "Segoe UI", "Inter", system-ui, sans-serif;
     overflow: hidden;
   }
-  body.bg-dark { background: #05090F; }
+  body.bg-dark { background: var(--obsidian); }
   body.bg-transparent { background: transparent; }
   body.bg-chroma { background: var(--chroma); }
   .wrap {
     height: 100%;
     min-height: 0;
-    padding: calc(18px * var(--scale)) calc(24px * var(--scale));
+    padding: clamp(8px, calc(18px * var(--scale)), 28px) clamp(10px, calc(24px * var(--scale)), 40px);
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: calc(12px * var(--scale));
+    gap: clamp(6px, calc(12px * var(--scale)), 18px);
     text-shadow: 0 2px calc(8px * var(--scale)) rgba(0,0,0,.65);
     overflow: auto;
     overscroll-behavior: contain;
@@ -72,48 +77,28 @@
   }
   body.bg-chroma .wrap { text-shadow: none; color: #06210F; }
   body.bg-chroma .dim, body.bg-chroma .clock, body.bg-chroma .val,
-  body.bg-chroma .state, body.bg-chroma .sources { color: #06210F; }
+  body.bg-chroma .state, body.bg-chroma .sources, body.bg-chroma .conn { color: #06210F; }
 
-  .top { display: flex; align-items: baseline; justify-content: space-between; gap: calc(18px * var(--scale)); flex-wrap: wrap; }
-  .clock {
-    font: 700 calc(64px * var(--clock-scale))/1 "Cascadia Mono", Consolas, monospace;
-    color: #FFFFFF;
-    letter-spacing: .02em;
-  }
-  .clock.stale { color: var(--amber); }
-  .conn { font-size: calc(20px * var(--scale)); font-weight: 700; letter-spacing: .18em; text-transform: uppercase; white-space: nowrap; }
-  .conn.conn-live { color: var(--green); }
-  .conn.conn-wait { color: var(--amber); }
-  .conn.conn-warn { color: var(--amber); }
-  .conn.conn-dead { color: var(--red); }
-  .conn.conn-idle { color: var(--dim); }
-
-  .actions { display: flex; flex-direction: column; gap: calc(12px * var(--scale)); }
-  .line {
+  /* Compact top row: one glass card holding clock + objectives + pill. */
+  .top {
     display: flex;
-    align-items: flex-start;
-    gap: calc(14px * var(--scale));
+    align-items: center;
+    justify-content: space-between;
+    gap: clamp(10px, calc(18px * var(--scale)), 24px);
+    flex-wrap: wrap;
     min-width: 0;
-    max-width: 100%;
-    max-height: 42vh;
-    overflow: hidden;
     background: var(--panel);
-    border: calc(2px * var(--scale)) solid var(--border);
-    border-radius: calc(12px * var(--scale));
-    padding: calc(12px * var(--scale)) calc(16px * var(--scale));
+    border: 1px solid var(--border);
+    border-radius: clamp(8px, calc(12px * var(--scale)), 14px);
+    padding: clamp(5px, calc(8px * var(--scale)), 10px) clamp(10px, calc(14px * var(--scale)), 16px);
   }
-  body.bg-chroma .line { background: rgba(255,255,255,.6); border-color: rgba(0,0,0,.3); }
-  .line .tag {
-    flex: 0 0 auto;
-    font: 700 calc(16px * var(--scale))/1 "Cascadia Mono", Consolas, monospace;
-    letter-spacing: .1em;
-    padding: calc(5px * var(--scale)) calc(8px * var(--scale));
-    border-radius: calc(6px * var(--scale));
-    background: rgba(255,255,255,.16);
+  body.bg-chroma .top { background: rgba(255,255,255,.6); border-color: rgba(0,0,0,.3); }
+  .clock {
+    font: 700 clamp(26px, calc(52px * var(--clock-scale)), 64px)/1 "Cascadia Mono", Consolas, monospace;
     color: #FFFFFF;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
   }
-  #donow .tag { background: var(--gold); color: #131313; }
-  #death .tag { background: #E05D6F; color: #1A0707; }
   .line .text {
     flex: 1 1 auto;
     min-width: 0;
@@ -126,41 +111,128 @@
     font-size: calc(var(--action-font-size) * var(--action-scale));
     line-height: 1.35;
   }
-  #death .text { font-size: calc(var(--action-font-size) * var(--action-scale) * .92); color: var(--red); }
-  body.bg-chroma #death .text { color: #4A0D17; }
+  #death .text,
+  #death .dtext { font-size: calc(var(--action-font-size) * var(--action-scale) * .92); color: var(--rose); }
+  body.bg-chroma #death .text,
+  body.bg-chroma #death .dtext { color: #4A0D17; }
+  .clock.stale { color: var(--indigo); }
 
-  .objs {
-    display: flex;
-    gap: calc(28px * var(--scale));
-    flex-wrap: wrap;
-    margin-top: calc(10px * var(--scale));
-    padding-top: calc(10px * var(--scale));
-    border-top: 1px solid rgba(255,255,255,.16);
+  .objs { display: flex; gap: clamp(12px, calc(24px * var(--scale)), 32px); flex-wrap: wrap; min-width: 0; }
+  .obj { display: flex; align-items: baseline; gap: clamp(6px, calc(10px * var(--scale)), 12px); }
+  .obj .lab { font-size: clamp(10px, calc(14px * var(--scale)), 15px); font-weight: 700; letter-spacing: .12em; color: var(--dim); }
+  .obj .val {
+    font: 700 clamp(16px, calc(30px * var(--timer-scale)), 40px)/1 "Cascadia Mono", Consolas, monospace;
+    color: #FFFFFF;
+    font-variant-numeric: tabular-nums;
   }
-  .obj { display: flex; align-items: baseline; gap: calc(10px * var(--scale)); }
-  .obj .lab { font-size: calc(16px * var(--scale)); font-weight: 700; letter-spacing: .2em; color: var(--dim); }
-  .obj .val { font: 700 calc(40px * var(--timer-scale))/1 "Cascadia Mono", Consolas, monospace; color: #FFFFFF; }
-  .obj .state { font-size: calc(15px * var(--timer-scale)); font-weight: 700; letter-spacing: .14em; color: var(--dim); }
-  .obj.up .val { color: var(--green); }
-  .obj.up .state { color: var(--green); }
-  .obj.soon .val { color: var(--amber); }
-  .obj.soon .state { color: var(--amber); }
+  .obj .state { font-size: clamp(9px, calc(13px * var(--timer-scale)), 14px); font-weight: 700; letter-spacing: .12em; color: var(--dim); }
+  .obj.up .val { color: var(--emerald); }
+  .obj.up .state { color: var(--emerald); }
+  .obj.soon .val { color: var(--teal); }
+  .obj.soon .state { color: var(--teal); }
   .obj.stale .val { color: var(--dim); }
   .obj.stale .state { color: var(--dim); }
   body.bg-chroma .obj .val, body.bg-chroma .obj .state { color: #06210F; }
 
-  .sources { font-size: calc(12px * var(--scale)); font-weight: 600; letter-spacing: .08em; color: var(--dim); text-transform: lowercase; }
+  /* Connection pill — the single clean idle element. */
+  .conn {
+    display: inline-flex;
+    align-items: center;
+    padding: clamp(3px, calc(5px * var(--scale)), 6px) clamp(8px, calc(14px * var(--scale)), 18px);
+    border-radius: 999px;
+    background: var(--glass);
+    border: 1px solid var(--border);
+    font-size: clamp(10px, calc(13px * var(--scale)), 15px);
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  body.bg-chroma .conn { background: rgba(255,255,255,.55); }
+  .conn.conn-live { color: var(--emerald); border-color: rgba(16,185,129,.4); }
+  .conn.conn-wait { color: var(--indigo); }
+  .conn.conn-warn { color: var(--rose); border-color: rgba(244,63,94,.4); }
+  .conn.conn-dead { color: var(--rose); }
+  .conn.conn-idle { color: var(--dim); }
+  body.bg-chroma .conn.conn-live, body.bg-chroma .conn.conn-warn,
+  body.bg-chroma .conn.conn-dead { color: #06210F; border-color: rgba(0,0,0,.35); }
+
+  /* Card column: DO NOW, NEXT, death. Auto-fit to content. */
+  .actions { display: flex; flex-direction: column; gap: clamp(6px, calc(10px * var(--scale)), 14px); min-width: 0; }
+  .line {
+    display: flex;
+    gap: clamp(10px, calc(14px * var(--scale)), 18px);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: clamp(8px, calc(12px * var(--scale)), 14px);
+    padding: clamp(8px, calc(12px * var(--scale)), 16px) clamp(10px, calc(16px * var(--scale)), 20px);
+    min-width: 0;
+    overflow: hidden;
+  }
+  body.bg-chroma .line { background: rgba(255,255,255,.6); border-color: rgba(0,0,0,.3); }
+
+  /* DO NOW — 2px teal left bar + teal tint. */
+  #donow { border-left: 2px solid var(--teal); background: linear-gradient(90deg, rgba(20,184,166,.14), var(--glass)); }
+  body.bg-chroma #donow { border-left-color: #0a7d6f; background: rgba(255,255,255,.6); }
+  #donow .text { color: var(--text); font-weight: 600; }
+
+  .line .glyph {
+    flex: 0 0 auto;
+    align-self: flex-start;
+    font: 700 clamp(9px, calc(13px * var(--scale)), 14px)/1 "Cascadia Mono", Consolas, monospace;
+    letter-spacing: .1em;
+    padding: clamp(3px, calc(5px * var(--scale)), 6px) clamp(6px, calc(8px * var(--scale)), 10px);
+    border-radius: clamp(5px, calc(7px * var(--scale)), 9px);
+  }
+  #donow .glyph { color: var(--teal); background: rgba(20,184,166,.16); }
+  body.bg-chroma #donow .glyph { color: #0a7d6f; background: rgba(0,0,0,.1); }
+
+  /* NEXT / build strip — indigo, secondary, thinner. */
+  #nextrec { border-left: 2px solid var(--indigo); }
+  #nextrec .glyph { color: var(--indigo); background: rgba(99,102,241,.18); }
+  body.bg-chroma #nextrec .glyph { color: #3a3ea8; background: rgba(0,0,0,.08); }
+  #nextrec .text { color: var(--dim); }
+
+  /* Death card — rose bar, headline + WHY/NOW/NEXT/DO NOW detail. */
+  #death { border-left: 2px solid var(--rose); flex-direction: column; gap: clamp(6px, calc(8px * var(--scale)), 10px); }
+  body.bg-chroma #death { border-left-color: #b91d31; }
+  #death .dhead { display: flex; align-items: baseline; gap: clamp(8px, calc(12px * var(--scale)), 14px); min-width: 0; }
+  #death .dtag {
+    flex: 0 0 auto;
+    font: 700 clamp(9px, calc(12px * var(--scale)), 13px)/1 "Cascadia Mono", Consolas, monospace;
+    letter-spacing: .1em;
+    padding: clamp(3px, calc(4px * var(--scale)), 5px) clamp(6px, calc(8px * var(--scale)), 9px);
+    border-radius: clamp(5px, calc(7px * var(--scale)), 8px);
+    background: rgba(244,63,94,.18);
+    color: var(--rose);
+  }
+  body.bg-chroma #death .dtag { background: rgba(0,0,0,.12); color: #b91d31; }
+  #death .dtext { color: var(--rose); font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+  body.bg-chroma #death .dtext { color: #7d1421; }
+  #death .ddetail { display: flex; flex-direction: column; gap: clamp(2px, calc(4px * var(--scale)), 6px); min-width: 0; }
+  #death .drow { display: flex; gap: clamp(8px, calc(10px * var(--scale)), 12px); font-size: clamp(10px, calc(14px * var(--action-scale)), 20px); line-height: 1.35; }
+  #death .drow .k { flex: 0 0 auto; font-weight: 700; letter-spacing: .08em; color: var(--dim); text-transform: uppercase; font-size: .82em; min-width: 3.4em; }
+  #death .drow .v { min-width: 0; overflow-wrap: anywhere; }
+  #death .drow.do .k { color: var(--rose); }
+  body.bg-chroma #death .drow .k { color: #06210F; }
+
+  .sources { font-size: clamp(9px, calc(11px * var(--scale)), 12px); font-weight: 600; letter-spacing: .06em; color: var(--dim); text-transform: lowercase; }
+
+  /* Idle (no game): collapse to a single connection pill. */
+  body.idle .clock, body.idle .objs, body.idle .actions, body.idle .sources { display: none; }
+  body.idle .top { justify-content: center; }
+  body.idle.hide-outside { visibility: hidden; }
 
   body.preset-corner .wrap {
     justify-content: flex-end;
     align-items: flex-start;
-    gap: calc(6px * var(--scale));
+    gap: clamp(4px, calc(6px * var(--scale)), 8px);
   }
-  body.preset-corner .clock { font-size: calc(40px * var(--clock-scale)); }
+  body.preset-corner .clock { font-size: clamp(22px, calc(36px * var(--clock-scale)), 44px); }
   body.preset-corner .line .text { font-size: calc(var(--action-font-size) * var(--action-scale)); }
-  body.preset-corner #death .text { font-size: calc(var(--action-font-size) * var(--action-scale) * .92); }
-  body.preset-corner .obj .val { font-size: calc(28px * var(--timer-scale)); }
-  body.preset-corner .obj .state { font-size: calc(13px * var(--timer-scale)); }
+  body.preset-corner #death .dtext { font-size: calc(var(--action-font-size) * var(--action-scale) * .92); }
+  body.preset-corner .obj .val { font-size: clamp(14px, calc(24px * var(--timer-scale)), 30px); }
+  body.preset-corner .obj .state { font-size: clamp(8px, calc(11px * var(--timer-scale)), 13px); }
   body.preset-corner .sources { display: none; }
 
   body.preset-strip .wrap {
@@ -168,56 +240,57 @@
     align-items: center;
     justify-content: flex-start;
     flex-wrap: nowrap;
-    gap: calc(14px * var(--scale));
+    gap: clamp(8px, calc(14px * var(--scale)), 18px);
   }
-  body.preset-strip .top { flex-wrap: nowrap; gap: calc(10px * var(--scale)); }
-  body.preset-strip .clock { font-size: calc(32px * var(--clock-scale)); }
-  body.preset-strip .actions { flex-direction: row; flex-wrap: nowrap; gap: calc(10px * var(--scale)); min-width: 0; }
-  body.preset-strip .line { min-width: 0; max-width: 42vw; padding: calc(6px * var(--scale)) calc(10px * var(--scale)); }
+  body.preset-strip .top { flex-wrap: nowrap; gap: clamp(6px, calc(10px * var(--scale)), 12px); }
+  body.preset-strip .clock { font-size: clamp(20px, calc(28px * var(--clock-scale)), 34px); }
+  body.preset-strip .actions { flex-direction: row; flex-wrap: nowrap; gap: clamp(6px, calc(10px * var(--scale)), 12px); min-width: 0; }
+  body.preset-strip .line { min-width: 0; max-width: 42vw; padding: clamp(4px, calc(6px * var(--scale)), 8px) clamp(6px, calc(10px * var(--scale)), 14px); }
   body.preset-strip .line .text { font-size: calc(var(--action-font-size) * var(--action-scale)); max-height: 30vh; }
-  body.preset-strip #death .text { font-size: calc(var(--action-font-size) * var(--action-scale) * .92); }
-  body.preset-strip .objs { margin-top: 0; padding-top: 0; padding-left: calc(12px * var(--scale)); border-top: 0; border-left: 1px solid rgba(255,255,255,.16); }
-  body.preset-strip .objs { flex-wrap: nowrap; gap: calc(16px * var(--scale)); }
-  body.preset-strip .obj .val { font-size: calc(24px * var(--timer-scale)); }
+  body.preset-strip #death .dtext { font-size: calc(var(--action-font-size) * var(--action-scale) * .92); }
+  body.preset-strip #death .ddetail { display: none; }
+  body.preset-strip .objs { flex-wrap: nowrap; gap: clamp(8px, calc(16px * var(--scale)), 18px); }
+  body.preset-strip .obj .val { font-size: clamp(13px, calc(20px * var(--timer-scale)), 26px); }
   body.preset-strip .sources { display: none; }
 
   body.preset-second-monitor .wrap {
     justify-content: center;
-    padding: calc(28px * var(--scale)) calc(40px * var(--scale));
-    gap: calc(16px * var(--scale));
+    padding: clamp(18px, calc(28px * var(--scale)), 40px) clamp(24px, calc(40px * var(--scale)), 56px);
+    gap: clamp(8px, calc(16px * var(--scale)), 24px);
   }
-  body.preset-second-monitor .clock { font-size: calc(76px * var(--clock-scale)); }
+  body.preset-second-monitor .clock { font-size: clamp(40px, calc(72px * var(--clock-scale)), 120px); }
   body.preset-second-monitor .line .text { font-size: calc(var(--action-font-size) * var(--action-scale)); }
-  body.preset-second-monitor #death .text { font-size: calc(var(--action-font-size) * var(--action-scale) * .92); }
-  body.preset-second-monitor .obj .val { font-size: calc(48px * var(--timer-scale)); }
+  body.preset-second-monitor #death .dtext { font-size: calc(var(--action-font-size) * var(--action-scale) * .92); }
+  body.preset-second-monitor .obj .val { font-size: clamp(28px, calc(44px * var(--timer-scale)), 72px); }
 
-  /* Temporary functional editor; visual redesign is intentionally separate. */
+  /* Overlay control panel — visible in layout-edit mode only, bottom-left glass bar. */
   #editorToolbar { display: none; }
   body.layout-edit #editorToolbar {
-    display: flex; position: fixed; top: 5px; left: 5px; right: 25px; z-index: 10000;
-    align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px;
-    color: #F5F1E6; background: rgba(5,12,24,.96);
-    border: 1px solid rgba(0,235,190,.8); border-radius: 6px;
-    font: 600 11px/1.2 "Segoe UI",sans-serif; pointer-events: auto;
+    display: flex; position: fixed; left: 10px; bottom: 10px; z-index: 10000;
+    align-items: center; flex-wrap: wrap; gap: 8px; padding: 6px 10px;
+    background: var(--glass); border: 1px solid var(--border); border-radius: 999px;
+    color: var(--text); font: 600 11px/1 "Segoe UI", sans-serif; pointer-events: auto;
   }
   #overlayDragHandle {
-    padding: 6px 8px; color: #071321; background: #00ebbe; border-radius: 4px;
-    font-weight: 800; letter-spacing: .08em; cursor: move;
+    padding: 5px 9px; color: #071321; background: var(--teal); border-radius: 999px;
+    font: 800 10px/1 "Segoe UI", sans-serif; letter-spacing: .08em; cursor: move;
     user-select: none; -webkit-user-select: none;
   }
-  #editorToolbar label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-  #editorToolbar input[type="range"] { width: 76px; }
+  #editorToolbar label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; color: var(--dim); font-size: 10px; }
+  #editorToolbar input[type="range"] { width: 88px; accent-color: var(--teal); cursor: pointer; }
+  #editorToolbar input[type="checkbox"] { accent-color: var(--teal); cursor: pointer; }
   #editorToolbar select, #editorToolbar button {
-    max-width: 128px; padding: 5px 6px; color: #F5F1E6; background: #17283D;
-    border: 1px solid rgba(255,255,255,.25); border-radius: 4px; font: inherit;
+    max-width: 140px; padding: 5px 9px; color: var(--text); background: rgba(255,255,255,.06);
+    border: 1px solid var(--border); border-radius: 999px; font: 700 10px/1.2 "Segoe UI", sans-serif;
+    letter-spacing: .04em; cursor: pointer;
   }
-  #editorToolbar button { cursor: pointer; }
+  #editorToolbar button:hover { border-color: rgba(20,184,166,.6); color: var(--teal); }
+  body.bg-chroma #editorToolbar { background: rgba(255,255,255,.7); color: #06210F; }
   body.hide-no-game:not(.layout-edit) #wrap { visibility: hidden; }
 
   /* Edit mode is enabled from the LeagueHelper tray menu. */
-  body.layout-edit .top,
-  body.layout-edit .actions,
-  body.layout-edit .objs {
+  body.layout-edit #ovlTop,
+  body.layout-edit #actions {
     position: relative;
     outline: 1px dashed rgba(0, 235, 190, .9);
     outline-offset: 3px;
@@ -227,9 +300,8 @@
     -webkit-user-select: none;
     touch-action: none;
   }
-  body.layout-edit .top::after,
-  body.layout-edit .actions::after,
-  body.layout-edit .objs::after {
+  body.layout-edit #ovlTop::after,
+  body.layout-edit #actions::after {
     content: "DRAG";
     position: absolute;
     top: -15px;
@@ -265,41 +337,44 @@
   }
 
   @media (max-width: 640px) {
-    .wrap { padding: calc(10px * var(--scale)) calc(12px * var(--scale)); gap: calc(8px * var(--scale)); }
-    .clock { font-size: calc(44px * var(--clock-scale)); }
+    .wrap { padding: clamp(6px, calc(10px * var(--scale)), 12px) clamp(8px, calc(12px * var(--scale)), 14px); gap: clamp(5px, calc(8px * var(--scale)), 10px); }
+    .clock { font-size: clamp(20px, calc(36px * var(--clock-scale)), 40px); }
     .line .text { font-size: calc(var(--action-font-size) * var(--action-scale)); }
-    #death .text { font-size: calc(var(--action-font-size) * var(--action-scale) * .92); }
-    .obj .val { font-size: calc(30px * var(--timer-scale)); }
+    #death .dtext { font-size: calc(var(--action-font-size) * var(--action-scale) * .92); }
+    .obj .val { font-size: clamp(13px, calc(24px * var(--timer-scale)), 30px); }
   }
   @media (max-height: 320px) {
-    .wrap { justify-content: flex-start; gap: calc(6px * var(--scale)); }
-    .clock { font-size: calc(34px * var(--clock-scale)); }
+    .wrap { justify-content: flex-start; gap: clamp(4px, calc(6px * var(--scale)), 8px); }
+    .clock { font-size: clamp(18px, calc(28px * var(--clock-scale)), 34px); }
     .line .text { font-size: calc(var(--action-font-size) * var(--action-scale)); }
-    #death .text { font-size: calc(var(--action-font-size) * var(--action-scale) * .92); }
-    .obj .val { font-size: calc(26px * var(--timer-scale)); }
+    #death .dtext { font-size: calc(var(--action-font-size) * var(--action-scale) * .92); }
+    .obj .val { font-size: clamp(12px, calc(20px * var(--timer-scale)), 24px); }
   }
   @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; transition: none !important; }
   }
 </style>
 </head>
-<body class="bg-transparent preset-default">
+<body class="bg-transparent preset-default idle">
 <div class="wrap" id="wrap">
   <h1 class="sr-only">LeagueHelper live overlay</h1>
-  <div class="top">
+  <div class="top" id="ovlTop">
     <div class="clock" id="clock" role="timer" aria-label="game clock">--:--</div>
+    <div class="objs" id="objs" role="group" aria-label="objective timers">
+      <div class="obj" id="objDragon"><h2 class="lab">DRAGON</h2><span class="val" id="dragonVal">--:--</span><span class="state" id="dragonState"></span></div>
+      <div class="obj" id="objBaron"><h2 class="lab">BARON</h2><span class="val" id="baronVal">--:--</span><span class="state" id="baronState"></span></div>
+    </div>
     <div class="conn conn-wait" id="conn" role="status" aria-live="polite">connecting</div>
     <button class="card-resize-handle" type="button" data-card-resize="top" aria-label="Resize clock card"></button>
   </div>
-  <section class="actions" aria-label="active coaching">
-    <article class="line" id="donow" role="status" aria-live="polite" aria-atomic="true" style="display:none"><span class="tag">DO NOW</span><span class="text" id="donowText"></span></article>
-    <article class="line" id="death" aria-label="death report" style="display:none"><span class="tag">DIED</span><span class="text" id="deathText"></span></article>
+  <section class="actions" id="actions" aria-label="active coaching">
+    <article class="line" id="donow" role="status" aria-live="polite" aria-atomic="true" style="display:none"><span class="glyph" aria-hidden="true">DO NOW</span><span class="text" id="donowText"></span></article>
+    <article class="line" id="nextrec" style="display:none"><span class="glyph" aria-hidden="true">ALT</span><span class="text" id="nextText"></span></article>
+    <article class="line" id="death" aria-label="death report" style="display:none">
+      <div class="dhead"><span class="dtag" aria-hidden="true">DIED</span><span class="dtext" id="deathText"></span></div>
+      <div class="ddetail" id="deathDetail"></div>
+    </article>
     <button class="card-resize-handle" type="button" data-card-resize="actions" aria-label="Resize coaching card"></button>
-  </section>
-  <section class="objs" role="group" aria-label="objective timers">
-    <div class="obj" id="objDragon"><h2 class="lab">DRAGON</h2><span class="val" id="dragonVal">--:--</span><span class="state" id="dragonState"></span></div>
-    <div class="obj" id="objBaron"><h2 class="lab">BARON</h2><span class="val" id="baronVal">--:--</span><span class="state" id="baronState"></span></div>
-    <button class="card-resize-handle" type="button" data-card-resize="objs" aria-label="Resize objective card"></button>
   </section>
   <div class="sources" id="sources"></div>
 </div>
@@ -427,8 +502,14 @@ var deathState = null;
 var actionState = null;
 var refreshCount = 0;
 var renderedActionKey = '';
+var renderedAltKey = '';
+var renderedAltDeclared = true;
 var renderedDeathKey = '';
 var pollBusy = {};
+var hideOutside = false;
+var glassAlpha = 0.76;
+var HIDE_OUT_KEY = 'leaguehelper.overlay.hide-outside.v1';
+var GLASS_ALPHA_KEY = 'leaguehelper.overlay.glass-alpha.v1';
 
 function hardFailure(){ return gameStatus === 'offline' || gameStatus === 'api_error' || gameStatus === 'malformed'; }
 
@@ -585,6 +666,15 @@ function coachDoNow(text){
   return null;
 }
 
+function coachAlt(text){
+  var lines = String(text == null ? '' : text).split(/\r?\n/);
+  for (var i = 0; i < lines.length; i++) {
+    var m = tidy(lines[i]).trim().match(/^ALT\s*:\s*(.*)$/i);
+    if (m && m[1].trim()) return m[1].trim();
+  }
+  return null;
+}
+
 function localCoachCandidate(now){
   var c = coachState;
   if (!c || !inGame) return null;
@@ -653,12 +743,24 @@ function refreshAction(){
   var a = null;
   try { a = pickAction(performance.now()); } catch (e) { a = null; }
   var key = a ? (a.priority + '|' + a.kind + '|' + a.text) : '';
-  if (key === renderedActionKey) return;
-  renderedActionKey = key;
-  if (!el || !txt) return;
-  if (!a) { el.style.display = 'none'; txt.textContent = ''; return; }
-  txt.innerHTML = esc(a.text);
-  el.style.display = 'flex';
+  if (key !== renderedActionKey) {
+    renderedActionKey = key;
+    if (el && txt) {
+      if (!a) { el.style.display = 'none'; txt.textContent = ''; }
+      else { txt.innerHTML = esc(a.text); el.style.display = 'flex'; }
+    }
+  }
+  var altEl = document.getElementById('nextrec');
+  var altTxt = document.getElementById('nextText');
+  var alt = inGame && coachState ? coachAlt(coachState.text) : null;
+  alt = alt ? privacyText(alt, privacyStrict) : '';
+  if (alt !== renderedAltKey) {
+    renderedAltKey = alt;
+    if (altEl && altTxt) {
+      altTxt.innerHTML = alt ? esc(alt) : '';
+      altEl.style.display = alt ? 'flex' : 'none';
+    }
+  }
 }
 function applyCoach(j){
   if (!isObj(j)) {
@@ -717,6 +819,41 @@ function deathDoNowText(j){
   return d ? d : null;
 }
 
+function deathDetailRows(j){
+  var st = isObj(j.structured) ? j.structured : null;
+  if (!st) return null;
+  var why = [];
+  if (Array.isArray(st.facts)) why = why.concat(st.facts);
+  if (Array.isArray(st.hypotheses)) why = why.concat(st.hypotheses);
+  var whyOut = [];
+  for (var i = 0; i < why.length; i++) {
+    var t = privacyText(why[i], false);
+    if (t && whyOut.length < 4) whyOut.push(t);
+  }
+  var rows = [];
+  if (whyOut.length) rows.push({ k: 'WHY', v: whyOut.join(' \u00b7 ') });
+  var nowText = String(st.now == null ? '' : st.now).trim();
+  if (nowText) rows.push({ k: 'NOW', v: nowText });
+  var nextText = String(st.next == null ? '' : st.next).trim();
+  if (nextText) rows.push({ k: 'NEXT', v: nextText });
+  var doNowText = String(st.doNow == null ? '' : st.doNow).trim();
+  if (doNowText) rows.push({ k: 'DO NOW', v: doNowText, do: true });
+  return rows.length ? rows : null;
+}
+
+function buildDeathDetailHtml(j){
+  var rows = deathDetailRows(j);
+  if (!rows || !rows.length) return '';
+  var html = '';
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    var v = esc(privacyText(r.v, privacyStrict));
+    if (!v) continue;
+    html += '<div class="drow' + (r.do ? ' do' : '') + '"><span class="k">' + esc(r.k) + '</span><span class="v">' + v + '</span></div>';
+  }
+  return html;
+}
+
 function deathCandidate(now){
   var d = deathState;
   if (!d || !inGame) return null;
@@ -725,20 +862,22 @@ function deathCandidate(now){
   var age = ageAt(d.age, d.fetchedAt, now);
   if (age > KIND_TTL_MS.death / 1000) return null;
   if (!sessionMatches(d.sessionId)) return null;
-  return { headline: d.headline, age: age };
+  return { headline: d.headline, detail: d.detail, age: age };
 }
 
 function renderDeath(){
   var el = document.getElementById('death');
   var txt = document.getElementById('deathText');
+  var detail = document.getElementById('deathDetail');
   var c = null;
   try { c = deathCandidate(performance.now()); } catch (e) { c = null; }
   var key = c ? c.headline : '';
   if (key === renderedDeathKey) return;
   renderedDeathKey = key;
   if (!el || !txt) return;
-  if (!c) { el.style.display = 'none'; txt.textContent = ''; return; }
+  if (!c) { el.style.display = 'none'; txt.textContent = ''; if (detail) detail.innerHTML = ''; return; }
   txt.innerHTML = esc(c.headline);
+  if (detail) detail.innerHTML = c.detail || '';
   el.style.display = 'flex';
 }
 
@@ -755,6 +894,7 @@ function applyDeath(j){
   deathState = {
     headline: usable ? deathHeadline(j) : null,
     doNow: usable ? deathDoNowText(j) : null,
+    detail: usable ? buildDeathDetailHtml(j) : '',
     status: status,
     age: num(j.age),
     sessionId: j.sessionId == null ? null : String(j.sessionId),
@@ -794,9 +934,12 @@ function clearTransient(){
   deathState = null;
   actionState = null;
   renderedActionKey = '';
+  renderedAltKey = '';
   renderedDeathKey = '';
   var d = document.getElementById('donow');
   if (d) d.style.display = 'none';
+  var alt = document.getElementById('nextrec');
+  if (alt) alt.style.display = 'none';
   var dd = document.getElementById('death');
   if (dd) dd.style.display = 'none';
 }
@@ -981,6 +1124,7 @@ function applyPreset(name){
 }
 function renderOverlayVisibility(){
   if (!document.body) return;
+  document.body.classList.toggle('idle', !inGame);
   document.body.classList.toggle('hide-no-game',
     !!overlayPrefs.hideWhenIdle && !inGame && !layoutEditMode);
 }
@@ -1088,8 +1232,7 @@ function installCardDragging(){
   }
   cardNodes = [
     document.querySelector('.top'),
-    document.querySelector('.actions'),
-    document.querySelector('.objs')
+    document.querySelector('.actions')
   ].filter(Boolean);
   cardPositions = readCardPositions();
   applyCardPositions();
