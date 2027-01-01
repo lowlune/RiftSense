@@ -114,6 +114,8 @@ if (T) {
   assert(T.config.scale === 2, 'query param scale=2 applied');
   assert(T.config.poll === 3000, 'query param poll=3000 applied');
   assert(T.config.preset === 'default', 'default preset applied');
+  assert(T.config.actionFontSize === 19, 'default advice font size is readable');
+  assert(main.body.style['--action-font-size'] === '19px', 'advice font size is applied independently');
   assert(T.config.clockScale === 2 && T.config.actionScale === 2 && T.config.timerScale === 2, 'global scale feeds independent scales');
   assert(T.esc('<img src=x onerror=alert(1)>') === '&lt;img src=x onerror=alert(1)&gt;', 'esc encodes tags');
   assert(T.esc('"x" & \'y\'') === '&quot;x&quot; &amp; &#39;y&#39;', 'esc encodes quotes and ampersand');
@@ -178,7 +180,7 @@ if (T) {
   assert(T.parsePreset(null) === 'default', 'parsePreset handles missing value');
 
   assert(T.privacyText('Faker#EUW is here', false).indexOf('Faker#EUW') >= 0, 'normal privacy keeps Name#TAG');
-  assert(T.privacyText('word '.repeat(200), false).length <= 400, 'normal text capped at 400');
+  assert(T.privacyText('word '.repeat(200), false).length === 1000, 'normal advice is not silently truncated');
 }
 
 const strip = loadOverlay('?preset=strip&clockScale=1.5&privacy=strict&bg=chroma&scale=1&poll=5000');
@@ -197,11 +199,13 @@ assert(corner.T.config.clockScale === 0.8 && corner.T.config.actionScale === 0.8
 
 const savedPrefs = loadOverlay('', {
   'leaguehelper.overlay.preferences.v1': JSON.stringify({
-    opacity: 70, preset: 'strip', hideWhenIdle: true
+    opacity: 70, actionFontSize: 23, preset: 'strip', hideWhenIdle: true
   })
 });
 assert(savedPrefs.T.config.preset === 'strip', 'saved layout preset overrides default URL preset');
 assert(savedPrefs.T.config.opacity === 70, 'saved overlay opacity is restored');
+assert(savedPrefs.T.config.actionFontSize === 23, 'saved advice font size is restored');
+assert(savedPrefs.body.style['--action-font-size'] === '23px', 'saved advice font size is applied');
 assert(savedPrefs.T.config.hideWhenIdle === true, 'hide-when-idle preference is restored');
 assert(savedPrefs.body.classList.contains('hide-no-game'), 'overlay content hides outside a game when enabled');
 savedPrefs.T.applyGame({ status: 'live', inGame: true, time: 25 });
