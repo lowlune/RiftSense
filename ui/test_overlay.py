@@ -157,6 +157,16 @@ class IndexControlsTest(unittest.TestCase):
         self.assertIn('system-tray menu to check for updates', self.html)
         self.assertIn('autoCheckRow.hidden = managed', self.html)
 
+    def test_active_advice_can_be_dismissed_or_advanced(self):
+        for marker in ('actionDismiss', 'actionNext', 'dismissedActionIds',
+                       'afterMs=', 'exclude='):
+            self.assertIn(marker, self.html)
+
+    def test_dashboard_does_not_cut_advice_at_400_characters(self):
+        self.assertIn(".trim().slice(0, 2000)", self.html)
+        self.assertNotIn(".trim().slice(0, 400)", self.html)
+        self.assertIn('overflow-wrap: anywhere', self.html)
+
     def test_voice_controls(self):
         for marker in ('id="voiceBtn"', 'id="voiceState"', 'speechSynthesis',
                        'SpeechSynthesisUtterance', 'TTS_MIN_INTERVAL_MS'):
