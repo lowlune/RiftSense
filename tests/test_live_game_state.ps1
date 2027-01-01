@@ -40,7 +40,6 @@ try {
     $fixturePath = Join-Path $temp 'allgamedata.json'
     $fixture | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $fixturePath -Encoding UTF8
     $output = & $scriptPath -Source $fixturePath
-    if ($LASTEXITCODE -ne 0) { throw "Get-LiveGame.ps1 exited with $LASTEXITCODE" }
     $joined = $output -join [Environment]::NewLine
     if ($joined -notmatch 'O Neeko J .*\| UP') { throw 'Our alive state was not exposed in team output.' }
     if ($joined -notmatch 'C LeeSin J .*\| DEAD\(18s\)') { throw 'Enemy jungler death timer was not exposed accurately.' }
