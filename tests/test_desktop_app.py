@@ -462,6 +462,155 @@ class HealthAndLifecycleTests(unittest.TestCase):
         self.assertEqual(command[:4], ["taskkill.exe", "/PID", "1234", "/T"])
         self.assertIn("/F", command)
 
+    def test_shutdown_terminates_owned_server_tree_and_closes_jobs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            supervisor = desktop_app.DesktopSupervisor(
+                resources=temp, data_dir=Path(temp) / "data", logger=mock.Mock()
+            )
+            coach = FakeProcess()
+            server = FakeProcess()
+            coach_job = mock.Mock()
+            server_job = mock.Mock()
+            supervisor.coach_process = coach
+            supervisor.coach_job = coach_job
+            supervisor.server_process = server
+            supervisor.server_owned = True
+            supervisor.server_job = server_job
+
+            with mock.patch(
+                "tools.desktop_app.terminate_process_tree", return_value=True
+            ) as stop:
+                supervisor.shutdown()
+
+            self.assertEqual(
+                [call.args[0] for call in stop.call_args_list], [coach, server]
+            )
+            coach_job.close.assert_called_once_with()
+            server_job.close.assert_called_once_with()
+            self.assertIsNone(supervisor.coach_process)
+            self.assertIsNone(supervisor.server_process)
+            self.assertFalse(supervisor.server_owned)
+
+    def test_terminate_child_processes_kills_matching_webview_and_worker_trees(self):
+        runner = mock.Mock()
+        with mock.patch("tools.desktop_app.os.name", "nt"), mock.patch(
+            "tools.desktop_app.list_child_pids", return_value=[4242, 5151]
+        ):
+            killed = desktop_app.terminate_child_processes(runner=runner)
+
+        self.assertEqual(killed, [4242, 5151])
+        self.assertEqual(
+            [call.args[0][:5] for call in runner.call_args_list],
+            [
+                ["taskkill.exe", "/PID", "4242", "/T", "/F"],
+                ["taskkill.exe", "/PID", "5151", "/T", "/F"],
+            ]
+        )
+
+    def test_quit_cleans_process_tree_before_releasing_instance_guard(self):
+        order = []
+        app = desktop_app.DesktopApplication.__new__(desktop_app.DesktopApplication)
+        app._quit_event = threading.Event()
+        app._quit_done = threading.Event()
+        app._overlay_destroyed = threading.Event()
+        app._hotkey_thread_id = 0
+        app.window = mock.Mock()
+        app.icon = mock.Mock(stop=lambda: order.append("icon_stop"))
+        app._record_debug_event = mock.Mock()
+        app.instance_guard = mock.Mock(close=lambda: order.append("guard_close"))
+        app.supervisor = types.SimpleNamespace(
+            logger=mock.Mock(),
+            shutdown=lambda: order.append("supervisor_shutdown")
+        )
+
+        def dispatch(callback, *args):
+            order.append("overlay_destroy")
+            callback(*args)
+            return True
+
+        app._dispatch_ui = dispatch
+        with mock.patch(
+            "tools.desktop_app.terminate_child_processes",
+            side_effect=lambda **kwargs: order.append("child_cleanup")
+        ):
+            app._on_quit()
+
+        self.assertEqual(
+            order,
+            ["icon_stop", "supervisor_shutdown", "overlay_destroy", "child_cleanup", "guard_close"]
+        )
+        self.assertTrue(app._overlay_destroyed.is_set())
+        self.assertTrue(app._quit_done.is_set())
+
+    def test_main_enforces_single_instance_guard_on_all_platforms(self):
+        guard = mock.Mock()
+        data_dir = Path("C:/tmp/lh-test")
+        with mock.patch("tools.desktop_app.resolve_data_dir", return_value=data_dir), \
+             mock.patch("tools.desktop_app.resource_root", return_value=data_dir), \
+             mock.patch("tools.desktop_app.configure_logging", return_value=mock.Mock()), \
+             mock.patch("tools.desktop_app.single_instance.InstanceGuard", return_value=guard), \
+             mock.patch("tools.desktop_app.claim_single_instance", return_value=False) as claim, \
+             mock.patch("tools.desktop_app.DesktopSupervisor") as sup, \
+             mock.patch("tools.desktop_app.os.name", "posix"):
+            sup.return_value.logger = mock.Mock()
+            self.assertEqual(desktop_app.main([]), 0)
+        claim.assert_called_once_with(guard, sup.return_value.logger)
+
+    def test_probe_game_active_distinguishes_live_idle_and_unknown(self):
+        def response_for(payload, status=200):
+            class Response:
+                def __enter__(self): return self
+                def __exit__(self, *args): return False
+                def read(self): return json.dumps(payload).encode("utf-8")
+            resp = Response()
+            resp.status = status
+            return resp
+
+        self.assertIs(desktop_app.probe_game_active(
+            7777, opener=lambda *a, **k: response_for({"inGame": True, "status": "live"})
+        ), True)
+        self.assertIs(desktop_app.probe_game_active(
+            7777, opener=lambda *a, **k: response_for({"inGame": False, "status": "no_game"})
+        ), False)
+        self.assertIsNone(desktop_app.probe_game_active(
+            7777, opener=lambda *a, **k: response_for({"inGame": False, "status": "api_error"})
+        ))
+        self.assertIsNone(desktop_app.probe_game_active(
+            7777, opener=mock.Mock(side_effect=OSError("offline"))
+        ))
+
+    def test_overlay_stays_hidden_outside_active_match_unless_editing(self):
+        app = desktop_app.DesktopApplication.__new__(desktop_app.DesktopApplication)
+        app._window_lock = threading.RLock()
+        app._overlay_visible = False
+        app._overlay_edit_mode = False
+        app._overlay_game_active = False
+        app.disable_clickthrough = True
+        app.window = mock.Mock()
+        app.supervisor = mock.Mock()
+        app._record_debug_event = mock.Mock()
+        app._dispatch_ui = lambda callback, *args: callback(*args)
+
+        # Showing outside a match is blocked when not editing.
+        app._toggle_overlay_ui()
+        app.window.show.assert_not_called()
+        self.assertFalse(app._overlay_visible)
+
+        # Match ends while overlay is visible -> auto-hides.
+        app._overlay_visible = True
+        app._sync_overlay_visibility_for_game(False)
+        app.window.hide.assert_called_once_with()
+        self.assertFalse(app._overlay_visible)
+
+        # Entering Edit Mode outside a match still shows the overlay; exiting hides it.
+        app.window.hide.reset_mock()
+        with mock.patch("tools.desktop_app.threading.Timer"):
+            self.assertTrue(app._set_overlay_edit_mode_ui(True))
+            self.assertTrue(app._overlay_visible)
+            self.assertTrue(app._set_overlay_edit_mode_ui(False))
+        self.assertFalse(app._overlay_visible)
+        app.window.hide.assert_called_once_with()
+
 
 
 class AutomaticUpdateTests(unittest.TestCase):

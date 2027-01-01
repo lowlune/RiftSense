@@ -40,6 +40,9 @@ HEALTH_INTERVAL = 0.25
 HANG_DUMP_SECONDS = 30.0
 HEARTBEAT_SECONDS = 5.0
 QUIT_LIMIT_SECONDS = 45.0
+GAME_STATE_POLL_SECONDS = 3.0
+OVERLAY_DESTROY_TIMEOUT_SECONDS = 3.0
+CHILD_CLEANUP_NAMES = ("msedgewebview2.exe", "gemini_worker.exe", "leaguehelper_packs.exe")
 AUTO_UPDATE_START_DELAY = 60.0
 AUTO_UPDATE_INTERVAL = 6 * 60 * 60.0
 AUTO_UPDATE_GAME_RETRY = 15 * 60.0
@@ -93,6 +96,32 @@ def dashboard_url(port: int) -> str:
 
 def health_url(port: int) -> str:
     return dashboard_url(port) + "/api/health"
+
+
+def game_state_url(port: int) -> str:
+    return dashboard_url(port) + "/api/game"
+
+
+def probe_game_active(port: int, timeout: float = 2.0, opener=None):
+    """Return True during an active match, False when idle, or None when unknown."""
+    open_url = urllib.request.urlopen if opener is None else opener
+    try:
+        with open_url(game_state_url(port), timeout=timeout) as response:
+            if getattr(response, "status", 200) != 200:
+                return None
+            payload = json.loads(response.read().decode("utf-8"))
+    except (OSError, ValueError, TypeError, urllib.error.URLError, json.JSONDecodeError):
+        return None
+    if not isinstance(payload, dict):
+        return None
+    status = str(payload.get("status") or "")
+    if payload.get("inGame") is True and status == "live":
+        return True
+    if status == "api_error":
+        return None
+    if status == "no_game" or payload.get("inGame") is False:
+        return False
+    return None
 
 
 def league_game_running(runner=None):
@@ -357,6 +386,84 @@ def terminate_process_tree(process, logger=None, timeout: float = 12.0) -> bool:
     return process.poll() is not None
 
 
+def list_child_pids(parent_pid=None, names=CHILD_CLEANUP_NAMES):
+    """Return descendant PIDs of parent_pid matching allowed worker/WebView2 image names."""
+    if os.name != "nt":
+        return []
+    root_pid = os.getpid() if parent_pid is None else int(parent_pid)
+    allowed = {name.casefold() for name in names}
+
+    class Entry(ctypes.Structure):
+        _fields_ = [("dwSize", ctypes.c_uint32), ("cntUsage", ctypes.c_uint32),
+                    ("pid", ctypes.c_uint32), ("heap", ctypes.c_size_t),
+                    ("module", ctypes.c_uint32), ("threads", ctypes.c_uint32),
+                    ("parent", ctypes.c_uint32), ("priority", ctypes.c_long),
+                    ("flags", ctypes.c_uint32), ("name", ctypes.c_wchar * 260)]
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateToolhelp32Snapshot.argtypes = [ctypes.c_uint32, ctypes.c_uint32]
+    kernel.CreateToolhelp32Snapshot.restype = ctypes.c_void_p
+    kernel.Process32FirstW.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    kernel.Process32FirstW.restype = ctypes.c_int
+    kernel.Process32NextW.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    kernel.Process32NextW.restype = ctypes.c_int
+    kernel.CloseHandle.argtypes = [ctypes.c_void_p]
+    kernel.CloseHandle.restype = ctypes.c_int
+
+    snapshot = kernel.CreateToolhelp32Snapshot(0x2, 0)
+    if not snapshot or snapshot == ctypes.c_void_p(-1).value:
+        return []
+    children_by_parent = {}
+    names_by_pid = {}
+    try:
+        entry = Entry()
+        entry.dwSize = ctypes.sizeof(Entry)
+        more = kernel.Process32FirstW(snapshot, ctypes.byref(entry))
+        while more:
+            pid = int(entry.pid)
+            parent = int(entry.parent)
+            children_by_parent.setdefault(parent, []).append(pid)
+            names_by_pid[pid] = entry.name.casefold()
+            more = kernel.Process32NextW(snapshot, ctypes.byref(entry))
+    finally:
+        kernel.CloseHandle(snapshot)
+
+    found = []
+    seen = {root_pid}
+    queue = list(children_by_parent.get(root_pid, ()))
+    while queue:
+        pid = queue.pop(0)
+        if pid in seen:
+            continue
+        seen.add(pid)
+        if names_by_pid.get(pid) in allowed:
+            found.append(pid)
+        queue.extend(children_by_parent.get(pid, ()))
+    return found
+
+
+def terminate_child_processes(parent_pid=None, names=CHILD_CLEANUP_NAMES,
+                              logger=None, timeout: float = 8.0, runner=None) -> list:
+    """Force-terminate leftover WebView2 and worker descendant process trees."""
+    if os.name != "nt":
+        return []
+    pids = list_child_pids(parent_pid=parent_pid, names=names)
+    run = subprocess.run if runner is None else runner
+    terminated = []
+    for pid in pids:
+        try:
+            run(
+                ["taskkill.exe", "/PID", str(pid), "/T", "/F"],
+                check=False, capture_output=True, text=True, timeout=timeout,
+                creationflags=_creation_flags(False)
+            )
+            terminated.append(pid)
+        except (OSError, subprocess.SubprocessError) as exc:
+            if logger:
+                logger.warning("Could not terminate child process tree PID %s: %s", pid, exc)
+    return terminated
+
+
 def open_child_log(data_dir: Path, label: str):
     """Open logs/<label>.log as a child's direct output.
 
@@ -467,6 +574,7 @@ class DesktopSupervisor:
         self.logger = logger or configure_logging(self.data_dir)
         self.server_process = None
         self.server_owned = False
+        self.server_job = None
         self.coach_process = None
         self.coach_job = None
         self._lock = threading.RLock()
@@ -504,6 +612,20 @@ class DesktopSupervisor:
         finally:
             output.close()
 
+    def _assign_job(self, process, label):
+        if os.name != "nt" or process is None:
+            return None
+        try:
+            job = WindowsJob()
+            if not job.assign(process):
+                self.logger.warning("%s Job Object assignment failed; using taskkill /T fallback", label)
+                job.close()
+                return None
+            return job
+        except Exception:
+            self.logger.exception("Could not assign %s to a Job Object; using taskkill /T fallback", label)
+            return None
+
     def ensure_server(self, timeout=SERVER_START_TIMEOUT):
         if probe_health(self.port, opener=self.opener):
             self.server_owned = False
@@ -514,11 +636,15 @@ class DesktopSupervisor:
         self.logger.info("Starting server: %s", command[0])
         self.server_process = self._spawn(command, "server")
         self.server_owned = True
+        self.server_job = self._assign_job(self.server_process, "Server")
         if not wait_for_health(self.port, timeout=timeout, process=self.server_process,
                                opener=self.opener):
             code = self.server_process.poll()
             if code is None:
                 terminate_process_tree(self.server_process, self.logger)
+            if self.server_job is not None:
+                self.server_job.close()
+                self.server_job = None
             self.server_process = None
             self.server_owned = False
             raise RuntimeError(
@@ -548,16 +674,7 @@ class DesktopSupervisor:
                 command.append("-NoUpdateCheck")
             self.logger.info("Starting AutoCoach")
             self.coach_process = self._spawn(command, "autocoach")
-            if os.name == "nt":
-                try:
-                    self.coach_job = WindowsJob()
-                    if not self.coach_job.assign(self.coach_process):
-                        self.logger.warning("AutoCoach Job Object assignment failed; using taskkill /T fallback")
-                        self.coach_job.close()
-                        self.coach_job = None
-                except Exception:
-                    self.logger.exception("Could not assign AutoCoach to a Job Object; using taskkill /T fallback")
-                    self.coach_job = None
+            self.coach_job = self._assign_job(self.coach_process, "AutoCoach")
             return self.coach_process
 
     def restart_autocoach(self):
@@ -600,25 +717,25 @@ class DesktopSupervisor:
                 return
             self._shutdown = True
             self.logger.info("Shutting down LeagueHelper")
-            if self.coach_process is not None:
-                stopped = terminate_process_tree(self.coach_process, self.logger)
-                self.logger.info("AutoCoach process tree stopped: %s", stopped)
-                self.coach_process = None
-            if self.coach_job is not None:
-                self.coach_job.close()
-                self.coach_job = None
-            if self.server_owned and self.server_process is not None:
-                try:
-                    self.server_process.terminate()
-                    self.server_process.wait(timeout=8)
-                except subprocess.TimeoutExpired:
-                    self.server_process.kill()
-                    self.server_process.wait(timeout=5)
-                except OSError as exc:
-                    self.logger.warning("Could not stop server process: %s", exc)
-                self.logger.info("Owned server stopped")
-                self.server_process = None
-                self.server_owned = False
+            try:
+                if self.coach_process is not None:
+                    stopped = terminate_process_tree(self.coach_process, self.logger)
+                    self.logger.info("AutoCoach process tree stopped: %s", stopped)
+                    self.coach_process = None
+            finally:
+                if self.coach_job is not None:
+                    self.coach_job.close()
+                    self.coach_job = None
+            try:
+                if self.server_owned and self.server_process is not None:
+                    stopped = terminate_process_tree(self.server_process, self.logger)
+                    self.logger.info("Owned server process tree stopped: %s", stopped)
+                    self.server_process = None
+                    self.server_owned = False
+            finally:
+                if self.server_job is not None:
+                    self.server_job.close()
+                    self.server_job = None
 
 
 def create_tray_image(resources: Path):
@@ -761,6 +878,9 @@ class DesktopApplication:
         self.icon = None
         self.window = None
         self._overlay_visible = False
+        self._overlay_destroyed = threading.Event()
+        self._overlay_game_active = None
+        self._game_watch_thread = None
         self._quit_event = threading.Event()
         self._quit_done = threading.Event()
         self._tray_thread = None
@@ -869,6 +989,15 @@ class DesktopApplication:
                     self._overlay_visible = False
                     self._record_debug_event("overlay_hidden")
                 else:
+                    if not getattr(self, "_overlay_edit_mode", False) and getattr(
+                        self, "_overlay_game_active", None
+                    ) is False:
+                        self.supervisor.logger.info(
+                            "Overlay kept hidden outside an active match "
+                            "(use Edit Overlay Layout to preview)"
+                        )
+                        self._record_debug_event("overlay_show_blocked_no_game")
+                        return
                     self._show_overlay_ui()
                     self._record_debug_event("overlay_shown")
                     if not self.disable_clickthrough:
@@ -877,6 +1006,37 @@ class DesktopApplication:
                         timer.start()
             except Exception:
                 self.supervisor.logger.exception("Could not toggle overlay")
+
+    def _hide_overlay_ui(self):
+        """Hide the overlay outside an active match unless Edit Mode is active."""
+        with self._window_lock:
+            if self.window is None:
+                return
+            if getattr(self, "_overlay_edit_mode", False) or getattr(
+                self, "_overlay_game_active", None
+            ) is True:
+                return
+            try:
+                self.window.hide()
+                self._overlay_visible = False
+                self.supervisor.logger.info("Overlay hidden: no active match")
+                self._record_debug_event("overlay_hidden_no_game")
+            except Exception:
+                self.supervisor.logger.exception("Could not hide overlay outside an active match")
+
+    def _sync_overlay_visibility_for_game(self, active):
+        self._overlay_game_active = active
+        if active is False and getattr(self, "_overlay_visible", False) and not getattr(
+            self, "_overlay_edit_mode", False
+        ):
+            self._dispatch_ui(self._hide_overlay_ui)
+
+    def _game_visibility_loop(self):
+        while not self._quit_event.wait(GAME_STATE_POLL_SECONDS):
+            active = probe_game_active(
+                self.supervisor.port, opener=getattr(self.supervisor, "opener", None)
+            )
+            self._sync_overlay_visibility_for_game(active)
 
     def _show_overlay_ui(self):
         """Show the overlay transparent and covering its display (GUI thread)."""
@@ -934,13 +1094,16 @@ class DesktopApplication:
 
     def _settle_overlay_ui(self):
         # pywebview shows a transparent window on navigation even when it was
-        # created hidden. Keep the documented "starts hidden" behaviour.
+        # created hidden. Keep the documented "starts hidden" behaviour and
+        # keep the overlay hidden outside active matches unless Edit Mode is active.
         if self.window is None:
             return
         self._prepare_overlay_surface_ui()
-        if not self._overlay_visible and not self._overlay_edit_mode:
+        outside_game = getattr(self, "_overlay_game_active", None) is False
+        if (not self._overlay_visible or outside_game) and not self._overlay_edit_mode:
             try:
                 self.window.hide()
+                self._overlay_visible = False
             except Exception:
                 self.supervisor.logger.exception("Could not hide the overlay after loading")
 
@@ -1004,7 +1167,19 @@ class DesktopApplication:
         except Exception:
             self.supervisor.logger.exception("Could not stop the desktop supervisor during shutdown")
         finally:
-            self._dispatch_ui(self._destroy_overlay_window)
+            dispatched = self._dispatch_ui(self._destroy_overlay_window)
+            destroyed = getattr(self, "_overlay_destroyed", None)
+            if (
+                dispatched
+                and destroyed is not None
+                and getattr(self, "window", None) is not None
+                and threading.current_thread() is not threading.main_thread()
+            ):
+                destroyed.wait(OVERLAY_DESTROY_TIMEOUT_SECONDS)
+            try:
+                terminate_child_processes(logger=self.supervisor.logger)
+            except Exception:
+                self.supervisor.logger.exception("Could not clean up overlay/worker child processes")
             guard = getattr(self, "instance_guard", None)
             if guard is not None:
                 guard.close()
@@ -1068,17 +1243,23 @@ class DesktopApplication:
 
     def _destroy_overlay_window(self):
         """Close the native form on its owning GUI thread, even if it was never shown."""
-        if self.window is not None:
-            try:
-                native = getattr(self.window, "native", None)
-                if native is not None:
-                    # Window.destroy() waits for pywebview's shown event. This
-                    # overlay starts hidden, so close the owning WinForms form.
-                    native.Close()
-                else:
-                    self.window.destroy()
-            except Exception:
-                self.supervisor.logger.exception("Could not destroy the WebView2 overlay window")
+        try:
+            if self.window is not None:
+                try:
+                    native = getattr(self.window, "native", None)
+                    if native is not None:
+                        # Window.destroy() waits for pywebview's shown event. This
+                        # overlay starts hidden, so close the owning WinForms form.
+                        native.Close()
+                    else:
+                        self.window.destroy()
+                except Exception:
+                    self.supervisor.logger.exception("Could not destroy the WebView2 overlay window")
+        finally:
+            self._overlay_visible = False
+            destroyed = getattr(self, "_overlay_destroyed", None)
+            if destroyed is not None:
+                destroyed.set()
 
     def _make_tray(self):
         import pystray
@@ -1135,6 +1316,16 @@ class DesktopApplication:
                 self.supervisor.logger.exception("Could not show overlay for layout editing")
                 self._overlay_edit_mode = False
                 return False
+        if not self._overlay_edit_mode and self._overlay_visible and getattr(
+            self, "_overlay_game_active", None
+        ) is False:
+            try:
+                self.window.hide()
+                self._overlay_visible = False
+                self.supervisor.logger.info("Overlay hidden after exiting edit mode (no active match)")
+                self._record_debug_event("overlay_hidden_no_game")
+            except Exception:
+                self.supervisor.logger.exception("Could not hide overlay after exiting edit mode")
         timer = threading.Timer(0.25, self._apply_overlay_clickthrough)
         timer.daemon = True
         timer.start()
@@ -1474,6 +1665,13 @@ class DesktopApplication:
                 return 0
             self._record_debug_event("desktop_supervisor_started", app_version=self._app_version())
             self._backend_ready = True
+            self._overlay_game_active = probe_game_active(
+                self.supervisor.port, opener=getattr(self.supervisor, "opener", None)
+            )
+            self._game_watch_thread = threading.Thread(
+                target=self._game_visibility_loop, name="LeagueHelperGameWatch", daemon=True
+            )
+            self._game_watch_thread.start()
             self._set_tray_status("running")
             if self._dashboard_requested or not self.no_browser:
                 self.supervisor.open_dashboard()
@@ -1681,11 +1879,9 @@ def main(argv=None):
             resources=resource_root(), data_dir=data_dir,
             port=resolve_port(), console=args.console
         )
-        guard = None
-        if os.name == "nt":
-            guard = single_instance.InstanceGuard(data_dir)
-            if not claim_single_instance(guard, supervisor.logger):
-                return 0
+        guard = single_instance.InstanceGuard(data_dir)
+        if not claim_single_instance(guard, supervisor.logger):
+            return 0
         try:
             app = DesktopApplication(
                 supervisor, console=args.console, no_browser=args.no_browser,
