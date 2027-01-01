@@ -624,11 +624,30 @@ def recent(limit=50):
                     ' WHERE advice_id=? ORDER BY id DESC LIMIT 3', (item['id'],)).fetchall()]
         events.reverse()
         advice.reverse()
+        history = [dict(r) for r in con.execute(
+            'SELECT a.id, a.game_id, g.champ, g.started_at, a.t_game, a.at_ts,'
+            ' a.kind, a.text, a.session_id, a.meta_json'
+            ' FROM advice a LEFT JOIN games g ON g.id=a.game_id'
+            ' ORDER BY a.id DESC LIMIT ?', (limit,)).fetchall()]
+        for item in history:
+            try:
+                meta = json.loads(item.get('meta_json') or '{}')
+                if not isinstance(meta, dict):
+                    meta = {}
+            except (TypeError, ValueError):
+                meta = {}
+            item['hasDecisionContext'] = bool(meta.get('decisionContext'))
+            item['hasDecision'] = bool(meta.get('decision'))
+            item.pop('meta_json', None)
+            item['explanationCount'] = int(con.execute(
+                'SELECT COUNT(*) FROM advice_explanations WHERE advice_id=?',
+                (item['id'],)).fetchone()[0])
         return {
             'ok': True,
             'game': game,
             'events': events,
             'advice': advice,
+            'history': history,
             'inference': _budget(con, game_id),
             'coverage': coverage(game_id=game_id) if game_id else _empty_coverage(con),
             'quarantine': {'count': _quarantine_count(con)},
