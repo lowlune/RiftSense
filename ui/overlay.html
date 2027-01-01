@@ -91,8 +91,12 @@
   .actions { display: flex; flex-direction: column; gap: calc(12px * var(--scale)); }
   .line {
     display: flex;
-    align-items: baseline;
+    align-items: flex-start;
     gap: calc(14px * var(--scale));
+    min-width: 0;
+    max-width: 100%;
+    max-height: 42vh;
+    overflow: hidden;
     background: var(--panel);
     border: calc(2px * var(--scale)) solid var(--border);
     border-radius: calc(12px * var(--scale));
@@ -110,11 +114,29 @@
   }
   #donow .tag { background: var(--gold); color: #131313; }
   #death .tag { background: #E05D6F; color: #1A0707; }
-  .line .text { font-size: calc(34px * var(--action-scale)); line-height: 1.25; min-width: 0; overflow-wrap: anywhere; }
-  #death .text { font-size: calc(30px * var(--action-scale)); color: var(--red); }
+  .line .text {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-height: 36vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: calc(var(--action-font-size) * var(--action-scale));
+    line-height: 1.35;
+  }
+  #death .text { font-size: calc(var(--action-font-size) * var(--action-scale) * .92); color: var(--red); }
   body.bg-chroma #death .text { color: #4A0D17; }
 
-  .objs { display: flex; gap: calc(28px * var(--scale)); flex-wrap: wrap; }
+  .objs {
+    display: flex;
+    gap: calc(28px * var(--scale));
+    flex-wrap: wrap;
+    margin-top: calc(10px * var(--scale));
+    padding-top: calc(10px * var(--scale));
+    border-top: 1px solid rgba(255,255,255,.16);
+  }
   .obj { display: flex; align-items: baseline; gap: calc(10px * var(--scale)); }
   .obj .lab { font-size: calc(16px * var(--scale)); font-weight: 700; letter-spacing: .2em; color: var(--dim); }
   .obj .val { font: 700 calc(40px * var(--timer-scale))/1 "Cascadia Mono", Consolas, monospace; color: #FFFFFF; }
@@ -135,8 +157,8 @@
     gap: calc(6px * var(--scale));
   }
   body.preset-corner .clock { font-size: calc(40px * var(--clock-scale)); }
-  body.preset-corner .line .text { font-size: calc(24px * var(--action-scale)); }
-  body.preset-corner #death .text { font-size: calc(22px * var(--action-scale)); }
+  body.preset-corner .line .text { font-size: calc(var(--action-font-size) * var(--action-scale)); }
+  body.preset-corner #death .text { font-size: calc(var(--action-font-size) * var(--action-scale) * .92); }
   body.preset-corner .obj .val { font-size: calc(28px * var(--timer-scale)); }
   body.preset-corner .obj .state { font-size: calc(13px * var(--timer-scale)); }
   body.preset-corner .sources { display: none; }
@@ -150,15 +172,11 @@
   }
   body.preset-strip .top { flex-wrap: nowrap; gap: calc(10px * var(--scale)); }
   body.preset-strip .clock { font-size: calc(32px * var(--clock-scale)); }
-  body.preset-strip .actions { flex-direction: row; flex-wrap: nowrap; gap: calc(10px * var(--scale)); }
-  body.preset-strip .line { padding: calc(6px * var(--scale)) calc(10px * var(--scale)); }
-  body.preset-strip .line .text {
-    font-size: calc(20px * var(--action-scale));
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  body.preset-strip #death .text { font-size: calc(20px * var(--action-scale)); }
+  body.preset-strip .actions { flex-direction: row; flex-wrap: nowrap; gap: calc(10px * var(--scale)); min-width: 0; }
+  body.preset-strip .line { min-width: 0; max-width: 42vw; padding: calc(6px * var(--scale)) calc(10px * var(--scale)); }
+  body.preset-strip .line .text { font-size: calc(var(--action-font-size) * var(--action-scale)); max-height: 30vh; }
+  body.preset-strip #death .text { font-size: calc(var(--action-font-size) * var(--action-scale) * .92); }
+  body.preset-strip .objs { margin-top: 0; padding-top: 0; padding-left: calc(12px * var(--scale)); border-top: 0; border-left: 1px solid rgba(255,255,255,.16); }
   body.preset-strip .objs { flex-wrap: nowrap; gap: calc(16px * var(--scale)); }
   body.preset-strip .obj .val { font-size: calc(24px * var(--timer-scale)); }
   body.preset-strip .sources { display: none; }
@@ -169,8 +187,8 @@
     gap: calc(16px * var(--scale));
   }
   body.preset-second-monitor .clock { font-size: calc(76px * var(--clock-scale)); }
-  body.preset-second-monitor .line .text { font-size: calc(38px * var(--action-scale)); }
-  body.preset-second-monitor #death .text { font-size: calc(34px * var(--action-scale)); }
+  body.preset-second-monitor .line .text { font-size: calc(var(--action-font-size) * var(--action-scale)); }
+  body.preset-second-monitor #death .text { font-size: calc(var(--action-font-size) * var(--action-scale) * .92); }
   body.preset-second-monitor .obj .val { font-size: calc(48px * var(--timer-scale)); }
 
   /* Temporary functional editor; visual redesign is intentionally separate. */
@@ -249,15 +267,15 @@
   @media (max-width: 640px) {
     .wrap { padding: calc(10px * var(--scale)) calc(12px * var(--scale)); gap: calc(8px * var(--scale)); }
     .clock { font-size: calc(44px * var(--clock-scale)); }
-    .line .text { font-size: calc(24px * var(--action-scale)); }
-    #death .text { font-size: calc(22px * var(--action-scale)); }
+    .line .text { font-size: calc(var(--action-font-size) * var(--action-scale)); }
+    #death .text { font-size: calc(var(--action-font-size) * var(--action-scale) * .92); }
     .obj .val { font-size: calc(30px * var(--timer-scale)); }
   }
   @media (max-height: 320px) {
     .wrap { justify-content: flex-start; gap: calc(6px * var(--scale)); }
     .clock { font-size: calc(34px * var(--clock-scale)); }
-    .line .text { font-size: calc(22px * var(--action-scale)); }
-    #death .text { font-size: calc(20px * var(--action-scale)); }
+    .line .text { font-size: calc(var(--action-font-size) * var(--action-scale)); }
+    #death .text { font-size: calc(var(--action-font-size) * var(--action-scale) * .92); }
     .obj .val { font-size: calc(26px * var(--timer-scale)); }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -288,6 +306,7 @@
 <div id="editorToolbar" role="group" aria-label="Overlay layout controls">
   <div id="overlayDragHandle" class="pywebview-drag-region" title="Drag to move the entire overlay">MOVE OVERLAY</div>
   <label>Opacity <input id="overlayOpacity" type="range" min="35" max="100" step="5" value="100"></label>
+  <label>Advice size <input id="overlayActionFontSize" type="range" min="14" max="30" step="1" value="19"></label>
   <label>Layout
     <select id="overlayPreset" aria-label="Overlay layout preset">
       <option value="corner">Corner</option><option value="default">Default</option>
@@ -322,7 +341,6 @@ var PRESET_DEFAULTS = {
 var KIND_PRIORITY = { death: 3, objective: 2, coach: 1 };
 var KIND_TTL_MS = { death: 60000, objective: 90000, coach: 90000 };
 var DEFAULT_TTL_MS = 90000;
-var TEXT_MAX = 400;
 var STRICT_TEXT_MAX = 120;
 var TAG_RE = /\b[\w\u00c0-\u024f]{2,24}#[A-Za-z0-9]{2,8}\b/g;
 var HASH_RE = /#[A-Za-z0-9]{2,8}\b/g;
@@ -379,10 +397,11 @@ function readOverlayPrefs(){
     if (!value || typeof value !== 'object' || Array.isArray(value)) value = {};
     return {
       opacity: clamp(num(value.opacity) == null ? 100 : num(value.opacity), 35, 100),
+      actionFontSize: clamp(num(value.actionFontSize) == null ? 19 : num(value.actionFontSize), 14, 30),
       preset: PRESETS.indexOf(String(value.preset || '')) >= 0 ? String(value.preset) : '',
       hideWhenIdle: value.hideWhenIdle === true
     };
-  } catch (e) { return { opacity: 100, preset: '', hideWhenIdle: false }; }
+  } catch (e) { return { opacity: 100, actionFontSize: 19, preset: '', hideWhenIdle: false }; }
 }
 var overlayPrefs = readOverlayPrefs();
 var presetName = overlayPrefs.preset || parsePreset(qp('preset'));
@@ -449,9 +468,12 @@ function epochMs(v){
 function privacyText(s, strict){
   var x = tidy(String(s == null ? '' : s)).replace(CONTROL_RE, ' ');
   x = x.replace(/\s+/g, ' ').trim();
-  var max = strict ? STRICT_TEXT_MAX : TEXT_MAX;
-  if (strict) x = x.replace(TAG_RE, '[name]').replace(HASH_RE, '[tag]');
-  if (x.length > max) x = x.slice(0, Math.max(0, max - 1)).replace(/\s+\S*$/, '') + '\u2026';
+  if (strict) {
+    x = x.replace(TAG_RE, '[name]').replace(HASH_RE, '[tag]');
+    if (x.length > STRICT_TEXT_MAX) {
+      x = x.slice(0, Math.max(0, STRICT_TEXT_MAX - 1)).replace(/\s+\S*$/, '') + '\u2026';
+    }
+  }
   return x;
 }
 function connInfo(){
@@ -963,6 +985,15 @@ function renderOverlayVisibility(){
     !!overlayPrefs.hideWhenIdle && !inGame && !layoutEditMode);
 }
 function installOverlayEditorControls(){
+  var actionFontSize = document.getElementById('overlayActionFontSize');
+  if (actionFontSize) {
+    actionFontSize.value = String(overlayPrefs.actionFontSize);
+    actionFontSize.addEventListener('input', function(){
+      overlayPrefs.actionFontSize = clamp(num(actionFontSize.value) || 19, 14, 30);
+      saveOverlayPrefs();
+      applyConfig();
+    });
+  }
   var opacity = document.getElementById('overlayOpacity');
   if (opacity) {
     opacity.value = String(overlayPrefs.opacity);
@@ -1154,6 +1185,7 @@ function applyConfig(){
     body.style.setProperty('--scale', String(scaleParam));
     body.style.setProperty('--clock-scale', String(clockScaleParam));
     body.style.setProperty('--action-scale', String(actionScaleParam));
+    body.style.setProperty('--action-font-size', String(overlayPrefs.actionFontSize) + 'px');
     body.style.setProperty('--timer-scale', String(timerScaleParam));
     if (bgMode === 'chroma') body.style.setProperty('--chroma', '#' + chromaHex);
   } catch (e) {}
@@ -1200,7 +1232,8 @@ var testApi = {
   config: {
     bg: bgMode, chroma: chromaHex, scale: scaleParam, poll: pollParam,
     preset: presetName, privacy: privacyStrict ? 'strict' : 'normal',
-    opacity: overlayPrefs.opacity, hideWhenIdle: overlayPrefs.hideWhenIdle,
+    opacity: overlayPrefs.opacity, actionFontSize: overlayPrefs.actionFontSize,
+    hideWhenIdle: overlayPrefs.hideWhenIdle,
     clockScale: clockScaleParam, actionScale: actionScaleParam, timerScale: timerScaleParam
   }
 };
