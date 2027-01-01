@@ -619,6 +619,9 @@ def recent(limit=50):
                 except (TypeError, ValueError):
                     item['meta'] = {}
                 item.pop('meta_json', None)
+                item['explanations'] = [dict(saved) for saved in con.execute(
+                    'SELECT id, question, answer, model, created_at FROM advice_explanations'
+                    ' WHERE advice_id=? ORDER BY id DESC LIMIT 3', (item['id'],)).fetchall()]
         events.reverse()
         advice.reverse()
         return {
@@ -675,6 +678,9 @@ def game_summary(game_id):
             except (TypeError, ValueError):
                 item['meta'] = {}
             item.pop('meta_json', None)
+            item['explanations'] = [dict(saved) for saved in con.execute(
+                'SELECT id, question, answer, model, created_at FROM advice_explanations'
+                ' WHERE advice_id=? ORDER BY id DESC LIMIT 3', (item['id'],)).fetchall()]
         summary['inference'] = _budget(con, game_id)
         return summary
     finally:
