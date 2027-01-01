@@ -159,7 +159,7 @@ class IndexControlsTest(unittest.TestCase):
 
     def test_coaching_history_explains_only_saved_decision_context(self):
         for marker in ('Coaching History', 'adviceExplainPanel', 'data-advice-id',
-                       '/api/advice/explain', 'decisionContext',
+                       '/api/advice/detail?id=', '/api/advice/explain', 'decisionContext',
                        'Historical evidence unavailable for this recommendation.'):
             self.assertIn(marker, self.html)
 
