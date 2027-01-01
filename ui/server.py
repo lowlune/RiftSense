@@ -2382,6 +2382,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 except (TypeError, ValueError):
                     limit = 50
             self._send(build_timeline(limit))
+        elif path == '/api/advice/detail':
+            query = urllib.parse.parse_qs(self.path.split('?', 1)[1]) if '?' in self.path else {}
+            raw_id = (query.get('id') or [''])[0]
+            detail = timeline.advice_detail(raw_id)
+            if detail:
+                self._send({'ok': True, 'advice': detail})
+            else:
+                self._send({'ok': False, 'error': 'advice_not_found'}, code=404)
         elif path == '/api/timeline/current':
             self._send(build_timeline_current())
         elif path == '/api/review/latest':
