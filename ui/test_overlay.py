@@ -157,6 +157,12 @@ class IndexControlsTest(unittest.TestCase):
         self.assertIn('system-tray menu to check for updates', self.html)
         self.assertIn('autoCheckRow.hidden = managed', self.html)
 
+    def test_coaching_history_explains_only_saved_decision_context(self):
+        for marker in ('Coaching History', 'adviceExplainPanel', 'data-advice-id',
+                       '/api/advice/explain', 'decisionContext',
+                       'Historical evidence unavailable for this recommendation.'):
+            self.assertIn(marker, self.html)
+
     def test_active_advice_can_be_dismissed_or_advanced(self):
         for marker in ('actionDismiss', 'actionNext', 'dismissedActionIds',
                        'afterMs=', 'exclude='):
