@@ -521,7 +521,7 @@ It stores:
 
 A successful coach readout stores a compact decision-time snapshot (champions, roles, levels, K/D/A, CS, items, player life state, recent objective/kill events, player resources and known objective state). It excludes summoner identities, full prompts and unrelated personal data. A concise model-authored decision summary records the selected action, alternatives, evidence, risks, unknowns and confidence; it is not private chain-of-thought.
 
-Dashboard → Coaching History lets the user ask a question about one saved recommendation. This explicitly invokes Gemini using only that advice row's historical decision record. Explanations are stored in the advice_explanations table. Legacy advice without a decision snapshot is shown as not reliably explainable; no retrospective reason is fabricated.
+Dashboard → Coaching History lists advice across games using compact metadata from timeline polling; the full decision record is loaded on demand through GET /api/advice/detail. The user can then ask a question about one saved recommendation, explicitly invoking Gemini using only that advice row's historical decision record. Explanations are stored in the advice_explanations table. Legacy advice without a decision snapshot is shown as not reliably explainable; no retrospective reason is fabricated.
 
 AutoCoach does not open the database. It sends records to POST /api/events, so history is only recorded while the server is running.
 
