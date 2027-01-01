@@ -2120,7 +2120,7 @@ def explain_advice(advice_id, question):
     saved = timeline.record_explanation(advice_id, question, answer, model=gemini.MODEL)
     if not saved.get('ok'):
         raise RuntimeError('The explanation was generated but could not be saved to history.')
-    return {'ok': True, 'status': 'explained', 'adviceId': int(advice_id),
+    return {'ok': True, 'status': 'explained', 'adviceId': int(record['id']),
             'question': question, 'answer': answer, 'model': gemini.MODEL,
             'explanationId': saved.get('id')}
 
