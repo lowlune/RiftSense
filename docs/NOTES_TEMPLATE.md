@@ -131,6 +131,21 @@ Improve jungle tracking and predictions using observed information.
 [BACKLOG]
 Improve decisions around invades, counter-ganks, objectives, rotations and farming.
 
+[HEAVY TASK]
+Build evidence-backed enemy-jungle invade opportunity intelligence.
+
+Desired behavior:
+Identify when stealing an enemy camp is a worthwhile option, weighing camp availability, enemy-jungler threat, nearby lane support, timing, escape route and opportunity cost. Recommend the invade only when the evidence supports it; otherwise abstain or present it as a conditional opportunity.
+
+Current prerequisite gap (verified against the documented Live Client Data API on 2027-01-01): the player list exposes assigned role, alive/dead state, level, CS and items, but not live champion coordinates; the documented event sample includes champion/objective events but no jungle-camp-clear events. Enemy-jungler CS/level deltas do not identify which camp was cleared or whether a particular camp is available. Do not claim a camp is confirmed up or a jungler is on a particular side from these fields.
+
+Research allowed data sources and feasible evidence models before implementation. Preserve ADR-006/007: read-only permitted interfaces only; no minimap pixels, memory, or gameplay automation. Any inferred camp state must be labelled as a prediction with confidence and must never be presented as observed fact.
+
+References:
+- https://support-developer.riotgames.com/hc/en-us/articles/22698698001939-League-of-Legends (Live Client Data API)
+- https://static.developer.riotgames.com/docs/lol/liveclientdata_events.json (documented event sample)
+
+
 [BACKLOG]
 Improve dynamic item advice when enemy threats justify meaningful adjustments.
 
@@ -260,6 +275,20 @@ Work:
 - Improve expiration behavior.
 - Validate urgent recommendations can replace outdated advice.
 
+[HEAVY TASK]
+Historical decision explainability for Dashboard → Coaching History.
+
+Desired behavior:
+Let the user open a historical recommendation, ask why it was chosen over an alternative, and receive an explanation grounded only in the evidence available when that recommendation was generated. Preserve a compact decision record (observed state, evidence/inference labels, candidate alternatives, confidence and unknowns) with the advice. Explanations must not use current game state or invent missing evidence. User-initiated Gemini requests only; persist successful explanations for revisit.
+
+Prerequisites:
+- Trace the full inference-to-timeline write path and existing SQLite schema.
+- Define the minimum decision snapshot that is actually available at generation time.
+- Design a backward-compatible migration and preserve all existing history.
+- Test legacy advice records with missing decision evidence; the UI must say when the historical reason cannot be reconstructed.
+
+Status: planned; no implementation or migration yet.
+
 ### Other Priority 2 tasks
 
 [BACKLOG]
@@ -289,6 +318,23 @@ Refinement of existing champion logic (new champion-specific reasoning remains P
 Improve knowledge freshness and patch maintenance.
 
 ---
+
+[BUG]
+The live overlay's normal advice renderer imposed a 400-character hard cap, and the compact-strip preset hid overflow with an ellipsis. The default coaching text was 34px, making ordinary advice difficult to fit in the card.
+
+[FIX]
+Round 2 overlay readability correction: remove normal-mode hard truncation, retain strict-privacy name/tag scrubbing and its 120-character cap, add a persistent independent advice-font-size preference (14–30px, default 19px), allow long advice to scroll inside a bounded card, and visually separate objective timers from advice.
+
+Status: implementation and automated validation pending; real Windows/WebView2 and in-game layout verification still required.
+
+[BACKLOG]
+Add explicit Dismiss and Next controls for the active advice. Dismiss should clear the current advice without treating it as a successful recommendation; Next should skip only the current item and reveal the next eligible action. Preserve /api/action as the single server-side selector and keep normal overlay click-through behavior.
+
+[BUG]
+The user confirmed that Neeko's Pop Blossom (R) was used, but LeagueHelper still recommended casting it 10–15 seconds later. The documented Live Client Data API's active-player ability payload exposes ability rank/name/id, not cooldown remaining or a cast event. Do not infer R is ready or used from ability rank or CS/level. The coach must not issue an unconditional cast-now recommendation when readiness is unknown.
+
+[FIX]
+Add an explicit prompt guardrail: distinguish learned ability from cooldown readiness; only recommend an immediate cast when readiness is directly observed from an allowed source. Otherwise phrase the play conditionally or recommend a different action. Do not add an external ability-event feed or enemy cooldown tracking under the current architecture.
 
 ## PRIORITY 3 - SUPPORTING AND OPTIONAL FEATURES
 
