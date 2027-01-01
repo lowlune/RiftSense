@@ -139,7 +139,9 @@ Identify when stealing an enemy camp is a worthwhile option, weighing camp avail
 
 Current prerequisite gap (verified against the documented Live Client Data API on 2027-01-01): the player list exposes assigned role, alive/dead state, level, CS and items, but not live champion coordinates; the documented event sample includes champion/objective events but no jungle-camp-clear events. Enemy-jungler CS/level deltas do not identify which camp was cleared or whether a particular camp is available. Do not claim a camp is confirmed up or a jungler is on a particular side from these fields.
 
-Research allowed data sources and feasible evidence models before implementation. Preserve ADR-006/007: read-only permitted interfaces only; no minimap pixels, memory, or gameplay automation. Any inferred camp state must be labelled as a prediction with confidence and must never be presented as observed fact.
+Research allowed data sources and feasible evidence models before claiming camp availability. Preserve ADR-006/007: read-only permitted interfaces only; no minimap pixels, memory, or gameplay automation. Any inferred camp state must be labelled as a prediction with confidence and must never be presented as observed fact.
+
+Phase 1 implementation on the Round 2 branch exposes observed UP/DEAD and respawn timers in team rows and adds prompt rules for conditional invade windows. A PowerShell fixture test covers the life-state formatter. This is not full camp detection: camp availability and live positions remain unavailable in the current permitted feed; automated validation is pending.
 
 References:
 - https://support-developer.riotgames.com/hc/en-us/articles/22698698001939-League-of-Legends (Live Client Data API)
@@ -287,7 +289,7 @@ Prerequisites:
 - Design a backward-compatible migration and preserve all existing history.
 - Test legacy advice records with missing decision evidence; the UI must say when the historical reason cannot be reconstructed.
 
-Status: planned; no implementation or migration yet.
+Status: Round 2 implementation added: privacy-minimized decision-time snapshots, concise model-authored decision summaries, SQLite schema v3 explanation storage, a user-initiated Gemini endpoint and Coaching History UI. Timeline migration, legacy abstention and API tests have been added; automated validation is pending. No existing history is intentionally rewritten.
 
 ### Other Priority 2 tasks
 
@@ -337,6 +339,8 @@ The user confirmed that Neeko's Pop Blossom (R) was used, but LeagueHelper still
 
 [FIX]
 Add an explicit prompt guardrail: distinguish learned ability from cooldown readiness; only recommend an immediate cast when readiness is directly observed from an allowed source. Otherwise phrase the play conditionally or recommend a different action. Do not add an external ability-event feed or enemy cooldown tracking under the current architecture.
+
+Status: prompt guardrail implemented on the Round 2 branch; it prevents unsupported immediate ultimate-cast instructions but does not track cooldowns. Automated validation and an in-game retest are pending.
 
 ## PRIORITY 3 - SUPPORTING AND OPTIONAL FEATURES
 
