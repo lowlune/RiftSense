@@ -152,7 +152,7 @@
   .disclosure[aria-expanded="true"] { color: var(--gold); border-color: var(--line); }
   .drawerbody { margin-top: 5px; border: 1px solid rgba(255,255,255,.07); border-radius: 9px; background: rgba(8,16,28,.65); padding: 7px 10px; }
   .histlist { list-style: none; display: flex; flex-direction: column; gap: 3px; max-height: 150px; overflow-y: auto; }
-  .histlist li { font-size: 12px; color: var(--text); }
+  .histlist li { max-height: 96px; overflow-y: auto; overflow-wrap: anywhere; font-size: 12px; color: var(--text); scrollbar-width: thin; }
   .histlist .htime { color: var(--dim); font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; margin-right: 7px; }
   .histlist .hkind { display: inline-block; min-width: 74px; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-dim); }
   .histlist .hkind.death { color: #FF9A9A; }
@@ -1450,7 +1450,7 @@ function renderActionHistory(){
     const t = new Date(h.at);
     const hh = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0') + ':' + String(t.getSeconds()).padStart(2, '0');
     return '<li><span class="htime">' + hh + '</span><span class="hkind ' + esc(h.kind) + '">' + esc(h.kind) + '</span>' +
-      highlight(h.text.slice(0, 240)) + (h.displaced ? ' <span class="htime">(not shown)</span>' : '') + '</li>';
+      highlight(h.text) + (h.displaced ? ' <span class="htime">(not shown)</span>' : '') + '</li>';
   }).join('');
 }
 
