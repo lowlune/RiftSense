@@ -1561,9 +1561,191 @@ function Test-LiveDataAvailable {
     return $true
 }
 
+function Limit-DecisionValue {
+    param($Value, [int]$Max = 180)
+    if ($null -eq $Value) { return '' }
+    $text = "$Value".Trim()
+    if ($text.Length -gt $Max) { $text = $text.Substring(0, $Max) }
+    return $text
+}
+
+function Normalize-DecisionRecord {
+    param($Value)
+    if (-not $Value) { return $null }
+    $selected = Limit-DecisionValue $Value.selected 220
+    if (-not $selected) { return $null }
+    $alternatives = @()
+    foreach ($alt in (@($Value.alternatives) | Select-Object -First 3)) {
+        $option = Limit-DecisionValue $alt.option 120
+        if (-not $option) { continue }
+        $altEvidence = @()
+        foreach ($item in (@($alt.evidence) | Select-Object -First 3)) {
+            $line = Limit-DecisionValue $item 140
+            if ($line) { $altEvidence += $line }
+        }
+        $alternatives += [pscustomobject]@{
+            option = $option
+            status = Limit-DecisionValue $alt.status 24
+            reason = Limit-DecisionValue $alt.reason 180
+            evidence = @($altEvidence)
+        }
+    }
+    $evidence = @()
+    foreach ($item in (@($Value.evidence) | Select-Object -First 6)) {
+        $line = Limit-DecisionValue $item 160
+        if ($line) { $evidence += $line }
+    }
+    $risks = @()
+    foreach ($item in (@($Value.risks) | Select-Object -First 4)) {
+        $line = Limit-DecisionValue $item 160
+        if ($line) { $risks += $line }
+    }
+    $unknowns = @()
+    foreach ($item in (@($Value.unknowns) | Select-Object -First 6)) {
+        $line = Limit-DecisionValue $item 160
+        if ($line) { $unknowns += $line }
+    }
+    $confidence = (Limit-DecisionValue $Value.confidence 16).ToLowerInvariant()
+    if ($confidence -notin @('high', 'medium', 'low')) { $confidence = 'unknown' }
+    return [pscustomobject]@{
+        schemaVersion = 1
+        selected = $selected
+        alternatives = @($alternatives)
+        evidence = @($evidence)
+        risks = @($risks)
+        unknowns = @($unknowns)
+        confidence = $confidence
+    }
+}
+
+function Get-DecisionSnapshot {
+    param([string]$SourceFile)
+    if (-not $SourceFile -or -not (Test-Path -LiteralPath $SourceFile)) { return $null }
+    try {
+        $rawText = Get-Content -LiteralPath $SourceFile -Raw -Encoding UTF8 -ErrorAction Stop
+        $raw = $rawText | ConvertFrom-Json
+    } catch { return $null }
+    if (-not $raw -or -not $raw.gameData -or -not $raw.allPlayers) { return $null }
+
+    $players = @()
+    foreach ($p in @($raw.allPlayers)) {
+        if (-not $p) { continue }
+        $level = $null
+        if ($null -ne $p.level) { try { $level = [int]$p.level } catch { } }
+        $items = @()
+        foreach ($it in (@($p.items) | Select-Object -First 6)) {
+            $itemId = 0
+            if ($null -ne $it.itemID) { try { $itemId = [int]$it.itemID } catch { } }
+            if ($itemId -gt 0) { $items += $itemId }
+        }
+        $life = 'unknown'
+        if ($p.PSObject.Properties.Name -contains 'isDead') {
+            if ($p.isDead -eq $true) { $life = 'dead' } else { $life = 'up' }
+        }
+        $respawn = $null
+        if ($p.PSObject.Properties.Name -contains 'respawnTimer') {
+            try { $respawn = [math]::Round([double]$p.respawnTimer, 1) } catch { }
+        }
+        $players += [pscustomobject]@{
+            team = "$($p.team)"
+            role = "$($p.position)"
+            champion = "$($p.championName)"
+            level = $level
+            kills = Get-PStat $p 'kills'
+            deaths = Get-PStat $p 'deaths'
+            assists = Get-PStat $p 'assists'
+            cs = Get-PStat $p 'creepScore'
+            life = $life
+            respawnSec = $respawn
+            items = @($items)
+        }
+    }
+
+    $active = $raw.activePlayer
+    $me = $null
+    foreach ($p in @($raw.allPlayers)) {
+        if (Test-SamePlayer $p $active) { $me = $p; break }
+    }
+    $activeItems = @()
+    foreach ($it in (@($me.items) | Select-Object -First 6)) {
+        $itemId = 0
+        if ($null -ne $it.itemID) { try { $itemId = [int]$it.itemID } catch { } }
+        if ($itemId -gt 0) { $activeItems += $itemId }
+    }
+    $abilityRanks = [ordered]@{}
+    foreach ($slot in @('Q', 'W', 'E', 'R')) {
+        $rank = $null
+        if ($active -and $active.abilities) {
+            if ($active.abilities.PSObject.Properties.Name -contains $slot) {
+                try { $rank = [int]$active.abilities.$slot.abilityLevel } catch { }
+            } else {
+                foreach ($ability in @($active.abilities)) {
+                    if ("$($ability.id)" -eq $slot) {
+                        try { $rank = [int]$ability.abilityLevel } catch { }
+                    }
+                }
+            }
+        }
+        $abilityRanks[$slot] = $rank
+    }
+    $gold = $null
+    if ($active -and ($null -ne $active.currentGold)) {
+        try { $gold = [int][math]::Round([double]$active.currentGold) } catch { }
+    }
+    $hp = $null
+    $maxHp = $null
+    if ($active -and $active.championStats) {
+        try { $hp = [int][math]::Round([double]$active.championStats.currentHealth) } catch { }
+        try { $maxHp = [int][math]::Round([double]$active.championStats.maxHealth) } catch { }
+    }
+
+    $events = @()
+    $eventList = @($raw.events.Events)
+    $startAt = [math]::Max(0, $eventList.Count - 6)
+    for ($i = $startAt; $i -lt $eventList.Count; $i++) {
+        $event = $eventList[$i]
+        $eventName = "$($event.EventName)"
+        if ($eventName -notin @('ChampionKill', 'DragonKill', 'BaronKill', 'HeraldKill', 'HordeKill', 'TurretKilled', 'InhibKilled')) { continue }
+        $entry = [ordered]@{ time = [math]::Round([double]$event.EventTime, 1); type = $eventName }
+        if ($eventName -eq 'ChampionKill') {
+            foreach ($p in @($raw.allPlayers)) {
+                $label = Get-PlayerLabel $p
+                if ($label -and ($label -ieq "$($event.KillerName)")) { $entry.killerChampion = "$($p.championName)" }
+                if ($label -and ($label -ieq "$($event.VictimName)")) { $entry.victimChampion = "$($p.championName)" }
+            }
+        } elseif ($eventName -eq 'DragonKill') {
+            $entry.dragonType = "$($event.DragonType)"
+        }
+        $events += [pscustomobject]$entry
+    }
+
+    $objectives = $null
+    try { $objectives = Get-DragonObjectiveState -Data $raw } catch { }
+    return [pscustomobject]@{
+        schemaVersion = 1
+        gameTime = [math]::Round([double]$raw.gameData.gameTime, 1)
+        mode = "$($raw.gameData.gameMode)"
+        activePlayer = [pscustomobject]@{
+            champion = "$($me.championName)"
+            role = "$($me.position)"
+            level = if ($null -ne $me.level) { [int]$me.level } else { $null }
+            spendableGold = $gold
+            health = $hp
+            maxHealth = $maxHp
+            abilityRanks = $abilityRanks
+            items = @($activeItems)
+        }
+        players = @($players)
+        recentEvents = @($events)
+        objectiveState = $objectives
+        limitations = @('no_live_champion_coordinates', 'no_jungle_camp_availability', 'no_ability_cooldowns')
+    }
+}
+
 function New-CoachPrompt {
     param([string]$BasePrompt, [string]$Champ, [string]$Role = '')
     $data = Get-LiveText -SourceFile $script:liveTmp
+    $decisionContext = Get-DecisionSnapshot -SourceFile $script:liveTmp
     if (-not (Test-LiveDataAvailable -Text $data)) {
         $why = 'empty formatter output'
         if ($data -and ("$data".Trim() -match '^Not in a live game')) { $why = 'not in a live game' }
@@ -1682,7 +1864,7 @@ function New-CoachPrompt {
     if ($argLine.Length -gt $MaxCommandLineChars) {
         return [pscustomobject]@{ Ok = $false; Error = ("prompt too large: {0} chars (limit {1})" -f $argLine.Length, $MaxCommandLineChars); Prompt = ''; ArgLine = '' }
     }
-    return [pscustomobject]@{ Ok = $true; Error = ''; Prompt = $full; ArgLine = $argLine }
+    return [pscustomobject]@{ Ok = $true; Error = ''; Prompt = $full; ArgLine = $argLine; DecisionContext = $decisionContext }
 }
 
 function Start-CoachRun {
