@@ -157,6 +157,22 @@
   .histlist .hkind { display: inline-block; min-width: 74px; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gold-dim); }
   .histlist .hkind.death { color: #FF9A9A; }
   .histlist .hkind.objective { color: var(--blue); }
+  .why-advice { margin-left: 8px; padding: 2px 7px; border: 1px solid rgba(200,170,110,.25); border-radius: 5px; background: transparent; color: var(--gold); font: 700 10px/1.3 "Segoe UI", system-ui, sans-serif; cursor: pointer; }
+  .why-advice:hover { border-color: var(--gold); background: rgba(200,170,110,.08); }
+  .advice-explain { margin-top: 7px; padding: 10px 12px; border: 1px solid rgba(200,170,110,.25); border-radius: 10px; background: rgba(8,16,28,.78); display: flex; flex-direction: column; gap: 7px; }
+  .advice-explain[hidden] { display: none; }
+  .aex-head { display: flex; align-items: flex-start; gap: 12px; }
+  .aex-head > div { min-width: 0; flex: 1 1 auto; }
+  .aex-recommendation { max-height: 76px; overflow-y: auto; overflow-wrap: anywhere; color: var(--text); font-size: 13px; line-height: 1.4; }
+  .aex-note { color: var(--dim); font-size: 11px; line-height: 1.4; }
+  .aex-saved { display: flex; flex-direction: column; gap: 7px; max-height: 220px; overflow-y: auto; }
+  .aex-saved article { padding: 7px 9px; border-radius: 7px; background: rgba(255,255,255,.035); font-size: 12px; line-height: 1.45; }
+  .aex-saved .aex-question { color: var(--gold); font-weight: 600; }
+  .aex-saved p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+  .aex-form { display: flex; gap: 7px; align-items: center; }
+  .aex-form input { flex: 1 1 auto; min-width: 0; }
+  .aex-form button { flex: 0 0 auto; }
+  .aex-status { color: var(--dim); font-size: 11px; min-height: 15px; }
   .caption { margin-top: 5px; padding-top: 5px; border-top: 1px dashed rgba(255,255,255,.08); font-size: 11.5px; color: var(--dim); }
   .caption b { color: var(--text); font-weight: 600; }
 
@@ -481,12 +497,30 @@
     </section>
 
     <div class="drawer">
-      <button class="disclosure" id="actionDrawerToggle" aria-expanded="false" aria-controls="actionDrawerBody"><i class="ph-fill ph-clock-counter-clockwise"></i>advice history <span id="actionCount"></span></button>
+      <button class="disclosure" id="actionDrawerToggle" aria-expanded="false" aria-controls="actionDrawerBody"><i class="ph-fill ph-clock-counter-clockwise"></i>Coaching History <span id="actionCount"></span></button>
       <div class="drawerbody" id="actionDrawerBody" hidden>
         <ol class="histlist" id="actionHistory"><li>no advice recorded yet</li></ol>
         <div class="caption" id="ttsCaption">spoken captions appear here</div>
       </div>
     </div>
+
+    <section class="advice-explain" id="adviceExplainPanel" hidden aria-label="Historical advice explanation">
+      <div class="aex-head">
+        <div>
+          <div class="review-sec">WHY THIS ADVICE?</div>
+          <div class="aex-recommendation" id="adviceExplainRecommendation"></div>
+        </div>
+        <button class="review-close" id="adviceExplainClose" type="button" aria-label="Close explanation">×</button>
+      </div>
+      <div class="aex-note" id="adviceExplainContextNote"></div>
+      <div class="aex-saved" id="adviceExplainSaved"></div>
+      <label for="adviceExplainQuestion">Ask a question or compare an alternative</label>
+      <div class="aex-form">
+        <input id="adviceExplainQuestion" type="text" maxlength="500" placeholder="Why Herald instead of second Mountain Drake?">
+        <button class="mbtn primary" id="adviceExplainSubmit" type="button">Ask Gemini</button>
+      </div>
+      <div class="aex-status" id="adviceExplainStatus" role="status" aria-live="polite"></div>
+    </section>
 
     <section class="purchasepanel" id="purchasePanel" hidden>
       <div class="pphead"><i class="ph-fill ph-coins"></i>Next recall</div>
@@ -1443,8 +1477,20 @@ function recordAdvice(entry, displaced){
 function renderActionHistory(){
   const list = document.getElementById('actionHistory');
   const count = document.getElementById('actionCount');
-  if (count) count.textContent = actionHistory.length ? '(' + actionHistory.length + ')' : '';
   if (!list) return;
+  const saved = lastTimeline && Array.isArray(lastTimeline.advice)
+    ? lastTimeline.advice.slice().reverse().slice(0, 30) : [];
+  if (saved.length) {
+    if (count) count.textContent = '(' + saved.length + ')';
+    list.innerHTML = saved.map(a => {
+      const id = num(a.id);
+      const why = id != null ? ' <button class="why-advice" type="button" data-advice-id="' + Math.round(id) + '">Why?</button>' : '';
+      return '<li><span class="htime">' + tlClock(a.t_game) + '</span><span class="hkind">' + esc(a.kind || 'coach') + '</span>' +
+        highlight(String(a.text || '')) + why + '</li>';
+    }).join('');
+    return;
+  }
+  if (count) count.textContent = actionHistory.length ? '(' + actionHistory.length + ')' : '';
   if (!actionHistory.length) { list.innerHTML = '<li>no advice recorded yet</li>'; return; }
   list.innerHTML = actionHistory.map(h => {
     const t = new Date(h.at);
@@ -1662,6 +1708,23 @@ const actionDismissBtn = document.getElementById('actionDismiss');
 if (actionDismissBtn) actionDismissBtn.addEventListener('click', dismissActiveAction);
 const actionNextBtn = document.getElementById('actionNext');
 if (actionNextBtn) actionNextBtn.addEventListener('click', skipActiveAction);
+const actionHistoryList = document.getElementById('actionHistory');
+if (actionHistoryList) actionHistoryList.addEventListener('click', event => {
+  const button = event.target && event.target.closest ? event.target.closest('[data-advice-id]') : null;
+  if (button) openAdviceExplain(Number(button.getAttribute('data-advice-id')));
+});
+const adviceExplainClose = document.getElementById('adviceExplainClose');
+if (adviceExplainClose) adviceExplainClose.addEventListener('click', () => {
+  const panel = document.getElementById('adviceExplainPanel');
+  if (panel) panel.hidden = true;
+  currentExplainAdviceId = null;
+});
+const adviceExplainSubmit = document.getElementById('adviceExplainSubmit');
+if (adviceExplainSubmit) adviceExplainSubmit.addEventListener('click', submitAdviceExplanation);
+const adviceExplainQuestion = document.getElementById('adviceExplainQuestion');
+if (adviceExplainQuestion) adviceExplainQuestion.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); submitAdviceExplanation(); }
+});
 
 const geminiKeyInput = document.getElementById('geminiApiKey');
 const geminiConnectBtn = document.getElementById('geminiConnectBtn');
@@ -2562,6 +2625,7 @@ async function pollPurchase(){
 let tlOpen = false;
 let tlAvailable = null;
 let lastTimeline = null;
+let currentExplainAdviceId = null;
 let reviewAvailable = null;
 let lastReview = null;
 let reviewDismissedGame = null;
@@ -2642,7 +2706,86 @@ async function pollTimeline(){
     }
     lastTimeline = j;
     renderTimeline();
+    renderActionHistory();
   } catch (e) { /* keep the last timeline view */ }
+}
+
+function findTimelineAdvice(adviceId){
+  const rows = lastTimeline && Array.isArray(lastTimeline.advice) ? lastTimeline.advice : [];
+  return rows.find(a => Number(a && a.id) === Number(adviceId)) || null;
+}
+
+function renderSavedAdviceExplanations(row){
+  const target = document.getElementById('adviceExplainSaved');
+  if (!target) return;
+  const saved = row && Array.isArray(row.explanations) ? row.explanations.slice().reverse() : [];
+  target.innerHTML = saved.map(item =>
+    '<article><div class="aex-question">Q: ' + esc(String(item.question || '')) + '</div>' +
+    '<p>' + esc(String(item.answer || '')) + '</p></article>'
+  ).join('');
+}
+
+function openAdviceExplain(adviceId){
+  const row = findTimelineAdvice(adviceId);
+  const panel = document.getElementById('adviceExplainPanel');
+  if (!row || !panel) return;
+  currentExplainAdviceId = Number(row.id);
+  const recommendation = document.getElementById('adviceExplainRecommendation');
+  const note = document.getElementById('adviceExplainContextNote');
+  const question = document.getElementById('adviceExplainQuestion');
+  const submit = document.getElementById('adviceExplainSubmit');
+  const status = document.getElementById('adviceExplainStatus');
+  const meta = isObj(row.meta) ? row.meta : {};
+  const hasContext = isObj(meta.decisionContext) && Object.keys(meta.decisionContext).length > 0;
+  if (recommendation) recommendation.textContent = String(row.text || '');
+  if (note) note.textContent = hasContext
+    ? (isObj(meta.decision)
+      ? 'Decision-time snapshot and a concise original decision summary were saved. Explanation uses that historical record only.'
+      : 'Decision-time snapshot was saved. The original alternative analysis was not recorded; comparisons will be labelled retrospective.')
+    : 'This is older advice without a decision-time snapshot. Its original reasoning cannot be reliably reconstructed.';
+  if (question) question.value = '';
+  if (status) status.textContent = hasContext ? '' : 'Historical evidence unavailable for this recommendation.';
+  if (submit) submit.disabled = !hasContext;
+  renderSavedAdviceExplanations(row);
+  panel.hidden = false;
+}
+
+async function submitAdviceExplanation(){
+  if (currentExplainAdviceId == null) return;
+  const question = document.getElementById('adviceExplainQuestion');
+  const submit = document.getElementById('adviceExplainSubmit');
+  const status = document.getElementById('adviceExplainStatus');
+  const value = question ? question.value.trim() : '';
+  if (!value) { if (status) status.textContent = 'Enter a question first.'; return; }
+  if (submit) submit.disabled = true;
+  if (status) status.textContent = 'Asking Gemini using the saved decision-time evidence…';
+  try {
+    const result = await postJson('/api/advice/explain', { adviceId: currentExplainAdviceId, question: value }, 90000);
+    if (result.ok && result.json && result.json.ok) {
+      const row = findTimelineAdvice(currentExplainAdviceId);
+      if (row) {
+        if (!Array.isArray(row.explanations)) row.explanations = [];
+        row.explanations.unshift({
+          id: result.json.explanationId,
+          question: result.json.question,
+          answer: result.json.answer,
+          model: result.json.model,
+          created_at: Date.now()
+        });
+        row.explanations = row.explanations.slice(0, 3);
+        renderSavedAdviceExplanations(row);
+      }
+      if (status) status.textContent = 'Explanation saved to Coaching History.';
+      if (question) question.value = '';
+    } else {
+      const message = result.json && result.json.message ? result.json.message : 'Could not explain this recommendation.';
+      if (status) status.textContent = message;
+    }
+  } catch (e) {
+    if (status) status.textContent = 'Explanation request failed: ' + String(e && e.message ? e.message : e);
+  } finally {
+    if (submit) submit.disabled = false;
+  }
 }
 
 function reviewGameLabel(j){
