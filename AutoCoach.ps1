@@ -1361,7 +1361,7 @@ function Handle-TickFailure {
 }
 
 function Start-TickWorker {
-    $tickPrompt = 'Live tick. The live game data and your build intent are included below. Output exactly two blocks in this order: ===DECISION=== followed by one compact JSON object with selected, up to 2 alternatives (option/status/reason/evidence), evidence, risks, unknowns, and confidence (high/medium/low); then ===COACH=== followed by the normal readout exactly per your format. Keep the decision JSON concise (under 1500 characters). This is a brief evidence summary, NOT private chain-of-thought. Never invent missing state.'
+    $tickPrompt = 'Live tick. The live game data and your build intent are included below. Output exactly two blocks in this order: ===DECISION=== followed by one compact JSON object shaped like {"selected":"...","alternatives":[{"option":"...","status":"rejected","reason":"...","evidence":["..."]}],"evidence":["..."],"risks":["..."],"unknowns":["..."],"confidence":"medium"}; then ===COACH=== followed by the normal readout exactly per your format. Include up to 2 real alternatives, not invented options. Keep the decision JSON concise (under 1500 characters). This is a brief evidence summary, NOT private chain-of-thought. Never invent missing state.'
     $prep = New-CoachPrompt -BasePrompt $tickPrompt -Champ $script:sessionChamp -Role $script:myPosition
     if (-not $prep.Ok) {
         Handle-TickFailure -Reason ("live snapshot unusable: {0}" -f $prep.Error)
@@ -1658,10 +1658,10 @@ function Get-DecisionSnapshot {
             role = "$($p.position)"
             champion = "$($p.championName)"
             level = $level
-            kills = Get-PStat $p 'kills'
-            deaths = Get-PStat $p 'deaths'
-            assists = Get-PStat $p 'assists'
-            cs = Get-PStat $p 'creepScore'
+            kills = (Get-PStat $p 'kills')
+            deaths = (Get-PStat $p 'deaths')
+            assists = (Get-PStat $p 'assists')
+            cs = (Get-PStat $p 'creepScore')
             life = $life
             respawnSec = $respawn
             items = @($items)
